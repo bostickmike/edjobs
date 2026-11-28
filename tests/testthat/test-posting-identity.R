@@ -1,16 +1,22 @@
-test_that("a posting's own link is its ID; a link shared by two titles in a run is not", {
-  rows <- data.frame(District = "A SD", date_posted = "2026-11-02",
-                     title = c("Grade 3 Teacher", "Para", "Cook"),
-                     url = c("https://a.schoolspring.com/jobs/101", "https://a.schoolspring.com/jobs/202",
-                             "https://a.schoolspring.com/jobs/202"))
+test_that("a posting's own link is its ID; a job number keeps it under two titles, another shared link doesn't", {
+  # A SchoolSpring job number under two wordings in one run (WY 11-24: the board's title and WSBA's copy with
+  # "Closes 1/24" added) is one posting: one ID, which collapse_duplicate_posting_ids() then counts once.
+  rows <- data.frame(District = "Natrona School District 1", date_posted = "2026-11-24",
+                     title = c("Kelly Walsh High School Principal to begin 27-28 SY", "Kelly Walsh High School Principal to begin 27-28 SY  Closes 1/24", "Cook"),
+                     url = c("https://natronaschools.schoolspring.com/jobs/5997010", "https://natronaschools.schoolspring.com/?jobid=5997010",
+                             "https://natronaschools.schoolspring.com/jobs/101"))
   out <- k12_posting_identity(rows)
-  expect_equal(out$Posting_ID[1], "schoolspring:101")
-  expect_equal(out$Posting_Identity_Method[1], "Stable per-posting ID")
-  expect_equal(out$Posting_Identity_Method[2:3], rep("Source fallback: district + board + title + posted date", 2))
-  expect_false(out$Posting_ID[2] == out$Posting_ID[3])
-  # The same link in two runs, one title each: an ID in both.
-  two <- k12_posting_identity(rows[c(2, 3), ], run = c("2026-11-02", "2026-11-09"))
-  expect_equal(two$Posting_ID, rep("schoolspring:202", 2))
+  expect_equal(out$Posting_ID, c("schoolspring:5997010", "schoolspring:5997010", "schoolspring:101"))
+  expect_equal(unique(out$Posting_Identity_Method), "Stable per-posting ID")
+  # A link that is no job number (a state's own link ID, e.g. a PDF) held by two titles is a board page: fallback.
+  pdf <- data.frame(District = "A SD", date_posted = "2026-11-02", title = c("Para", "Cook"),
+                    url = "https://4.files.edl.io/ab/jobs.pdf")
+  shared <- k12_posting_identity(pdf, link_id = rep("url:https://4.files.edl.io/ab/jobs.pdf", 2))
+  expect_equal(shared$Posting_Identity_Method, rep("Source fallback: district + board + title + posted date", 2))
+  expect_false(shared$Posting_ID[1] == shared$Posting_ID[2])
+  # The same such link in two runs, one title each: an ID in both.
+  two <- k12_posting_identity(pdf, run = c("2026-11-02", "2026-11-09"), link_id = rep("url:https://4.files.edl.io/ab/jobs.pdf", 2))
+  expect_equal(two$Posting_ID, rep("url:https://4.files.edl.io/ab/jobs.pdf", 2))
 })
 
 test_that("the fetcher's posting_id is used when the link isn't a posting's", {

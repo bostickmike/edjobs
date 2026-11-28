@@ -36,10 +36,15 @@ k12_source_posting_id <- function(posting_id) {
   sub("^schoolspring:[^0-9]*?(\\d+)$", "schoolspring:\\1", p)
 }
 
+# The link IDs k12_link_posting_id() and k12_source_posting_id() give: a platform's own job number (or GUID).
+K12_NUMBERED_LINK_ID_RX <- "^(applitrack|schoolspring|paylocity|redrover|tedk12|tylerportico):"
+
 #' One ID per posting per run
 #'
 #' A posting's ID is its own per-posting link ([k12_link_posting_id()], else the fetcher's [k12_source_posting_id()]).
-#' A link held by two or more titles in one run is a board page, not a posting's, and is not used. A posting with no
+#' A link held by two or more titles in one run is a board page, not a posting's, and is not used, unless it is a
+#' platform's job number (`applitrack:`, `schoolspring:`, ...), which names one posting however its title is worded
+#' (0.117.0). A posting with no
 #' such link gets **district + board + title + posted date, numbered within the run** (`"#1"`, `"#2"` for two rows
 #' alike in all four). Mike chose this rule on 2026-11-28 from a replay of every update since 2026-08-01
 #' (`claude-notes/2026-11-28_gap2-posting-id/README.md`): it split one posting into two IDs 65 times in Montana and 3 in
@@ -81,7 +86,12 @@ k12_posting_identity <- function(rows, run = NULL, link_id = NULL, board = NULL)
   run <- as.character(run)
   stopifnot(length(link_id) == n, length(board) == n, length(run) == n)
   t <- spell_key(rows$title)
-  shared <- !is.na(link_id) & stats::ave(t, run, link_id, FUN = function(x) length(unique(x)) > 1) == "TRUE"
+  # A link held by two titles in one run is a board page, not a posting's -- except a platform job number, which names
+  # one posting however the title is worded (WY 08-01 to 11-27: 62 of 62 such cases were one posting, a WSBA copy
+  # with "Closes 1/24" added, a title edited between two link forms, or one Red Rover opening listed twice).
+  numbered <- !is.na(link_id) & grepl(K12_NUMBERED_LINK_ID_RX, link_id)
+  shared <- !is.na(link_id) & !numbered &
+    stats::ave(t, run, link_id, FUN = function(x) length(unique(x)) > 1) == "TRUE"
   link_id[shared] <- NA_character_
   stable <- !is.na(link_id)
   posted <- as.character(rows$date_posted)
