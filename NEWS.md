@@ -1,3 +1,12 @@
+# edjobs 0.118.0
+
+* `k12_page_posting_id()`: a posting's own page or file as its ID, `"url:<link>"` (a PDF, a Trakstar posting, a slug
+  page, a page keyed by `?id=`), moved from Montana's `is_stable_posting_url()`. `k12_posting_identity()` uses it after
+  the job-number link and the fetcher's ID; held by two titles in one run it is a board page (fallback). Mike's
+  decision 2 (2026-11-28): measured on both states' updates since 2026-08-01, of the same district + title held once
+  in consecutive updates (MT 353, WY 96) the link changed in none, while the fallback key would give a re-dated posting
+  a new ID. `k12_link_posting_id()` is unchanged (the presence check and the WSBA dedupe read job numbers only).
+
 # edjobs 0.117.0
 
 * `k12_posting_identity()`: a platform job-number link (`applitrack:`, `schoolspring:`, `paylocity:`, `redrover:`,
