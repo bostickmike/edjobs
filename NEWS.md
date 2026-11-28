@@ -1,3 +1,14 @@
+# edjobs 0.119.0
+
+* `scrape_he()` and `run_he(frames)`: the weekly college run (Utah phase 0, gap 3 slice 1a). `scrape_he()` scrapes
+  every registry college and the state's extra sources in the state's order; `run_he()` binds ([combine_he_frames()]), place ([place_he_postings()]), write the raw archive, the
+  dashboard rows ([finish_he_rows()] then the state's `after_finish`) and the history ([write_he_history()], canonical
+  names). The state's differences are `state_config(he = he_config(...))`: platform groups, per-platform expected
+  columns and `after` hooks, extra sources (`function(registry, scrape)`, `scrape` being the caller's `safe_scrape()`), the frames' order, the places and campus
+  departments files, the institution-name function, `after_finish` (Mike's option A, 2026-11-28: data plus named
+  hooks, not stages a state swaps). Posting status and the coverage calendar read the K-12 side too and stay outside.
+  `writexl` (Suggests) is needed to run it.
+
 # edjobs 0.118.0
 
 * `k12_page_posting_id()`: a posting's own page or file as its ID, `"url:<link>"` (a PDF, a Trakstar posting, a slug

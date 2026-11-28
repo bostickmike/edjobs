@@ -23,7 +23,8 @@ state_config(
   canonical_source_name = NULL,
   drift_intro = NULL,
   salary_checks = NULL,
-  stale_rule = stale_board_rule()
+  stale_rule = stale_board_rule(),
+  he = NULL
 )
 }
 \arguments{
@@ -98,6 +99,8 @@ package's.}
 (its school-year start, how many school years back the cutoff is, and the titles it never flags). The default is
 \code{stale_board_rule()}: ads from before the July 1 that began the previous school year, other than standing pools
 and ongoing roles.}
+
+\item{he}{The college run's settings, a \code{\link[=he_config]{he_config()}} (\code{\link[=run_he]{run_he()}}); \code{NULL} is \code{he_config()}'s defaults.}
 }
 \value{
 A list of class \code{edjobs_state_config}.
