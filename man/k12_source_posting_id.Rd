@@ -13,6 +13,7 @@ k12_source_posting_id(posting_id)
 Character vector, \code{NA} where there is no ID.
 }
 \description{
-Lower case and trimmed; blank, \code{NA} and the old \code{"fallback..."} IDs are \code{NA}; SchoolSpring's \code{"schoolspring:<slug>-<n>"}
+Lower case and trimmed; blank, \code{NA} and fallback IDs (Wyoming's old \code{"fallback | ..."}, \code{\link[=k12_posting_identity]{k12_posting_identity()}}'s
+\code{"fb | ..."}) are \code{NA}, so a rebuild from the archives builds a fallback again from the fields; SchoolSpring's \code{"schoolspring:<slug>-<n>"}
 is \code{"schoolspring:<n>"}, as its link gives. Moved from Wyoming's \code{k12_he_classification.R}.
 }

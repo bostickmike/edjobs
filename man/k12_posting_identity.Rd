@@ -29,7 +29,9 @@ alike in all four). Mike chose this rule on 2026-11-28 from a replay of every up
 Wyoming, all from a changed posted date, against 591 / 168 for Montana's old key (which also held location and the
 source label, fields the pipeline's own changes kept moving), and it keeps every row. The posted date stays in: a
 re-dated ad or a same-title relisting is a new posting. Wyoming's Listing Duration used this rule
-(\code{assign_posting_identity()}); the only difference is the date, now written \code{YYYY-MM-DD}, which groups the same rows.
+(\code{assign_posting_identity()}); the differences are the date, now written \code{YYYY-MM-DD}, and the parts joined with
+\code{" | "} (printable in the published files; 0.116.0), neither of which changes which rows group together. A fallback
+ID reads \code{"fb | <district> | <board> | <title> | <posted>#<n>"}.
 }
 \details{
 Two postings alike in all four are told apart only by their order on the board: counts are right, but if the board

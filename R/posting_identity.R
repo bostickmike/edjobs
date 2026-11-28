@@ -24,14 +24,15 @@ k12_posting_board <- function(url, feeds = NULL) {
 
 #' A fetcher's own posting ID, in the form [k12_link_posting_id()] gives
 #'
-#' Lower case and trimmed; blank, `NA` and the old `"fallback..."` IDs are `NA`; SchoolSpring's `"schoolspring:<slug>-<n>"`
+#' Lower case and trimmed; blank, `NA` and fallback IDs (Wyoming's old `"fallback | ..."`, [k12_posting_identity()]'s
+#' `"fb | ..."`) are `NA`, so a rebuild from the archives builds a fallback again from the fields; SchoolSpring's `"schoolspring:<slug>-<n>"`
 #' is `"schoolspring:<n>"`, as its link gives. Moved from Wyoming's `k12_he_classification.R`.
 #' @param posting_id Character vector (a raw row's `posting_id`).
 #' @return Character vector, `NA` where there is no ID.
 #' @export
 k12_source_posting_id <- function(posting_id) {
   p <- tolower(trimws(as.character(posting_id)))
-  p[is.na(p) | !nzchar(p) | startsWith(p, "fallback")] <- NA_character_
+  p[is.na(p) | !nzchar(p) | startsWith(p, "fallback") | startsWith(p, "fb | ")] <- NA_character_
   sub("^schoolspring:[^0-9]*?(\\d+)$", "schoolspring:\\1", p)
 }
 
@@ -45,7 +46,9 @@ k12_source_posting_id <- function(posting_id) {
 #' Wyoming, all from a changed posted date, against 591 / 168 for Montana's old key (which also held location and the
 #' source label, fields the pipeline's own changes kept moving), and it keeps every row. The posted date stays in: a
 #' re-dated ad or a same-title relisting is a new posting. Wyoming's Listing Duration used this rule
-#' (`assign_posting_identity()`); the only difference is the date, now written `YYYY-MM-DD`, which groups the same rows.
+#' (`assign_posting_identity()`); the differences are the date, now written `YYYY-MM-DD`, and the parts joined with
+#' `" | "` (printable in the published files; 0.116.0), neither of which changes which rows group together. A fallback
+#' ID reads `"fb | <district> | <board> | <title> | <posted>#<n>"`.
 #'
 #' Two postings alike in all four are told apart only by their order on the board: counts are right, but if the board
 #' reorders them their IDs swap.
@@ -83,7 +86,7 @@ k12_posting_identity <- function(rows, run = NULL, link_id = NULL, board = NULL)
   stable <- !is.na(link_id)
   posted <- as.character(rows$date_posted)
   posted[is.na(posted)] <- ""
-  base <- paste("fb", spell_key(rows$District), board, t, posted, sep = "\u001f")
+  base <- paste("fb", spell_key(rows$District), board, t, posted, sep = " | ")
   occ <- stats::ave(seq_len(n), base, run, FUN = seq_along)
   rows$Posting_ID <- ifelse(stable, link_id, paste0(base, "#", occ))
   rows$Posting_Identity_Method <- ifelse(stable, "Stable per-posting ID",

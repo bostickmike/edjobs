@@ -18,7 +18,7 @@ test_that("the fetcher's posting_id is used when the link isn't a posting's", {
                      posting_id = c("SchoolSpring:para-aide-5569023"))
   expect_equal(k12_posting_identity(rows)$Posting_ID, "schoolspring:5569023")
   expect_true(is.na(k12_source_posting_id(c("fallback|x", "", NA))[1]))
-  expect_true(all(is.na(k12_source_posting_id(c("fallback|x", "", NA)))))
+  expect_true(all(is.na(k12_source_posting_id(c("fallback|x", "", NA, "fb | a sd | a.example | para | #1")))))
 })
 
 test_that("the fallback ignores location and source label, keeps the posted date, and numbers alike rows", {
@@ -55,4 +55,14 @@ test_that("k12_posting_identity() checks its columns and handles no rows", {
   empty <- k12_posting_identity(data.frame(District = character(0), title = character(0), url = character(0),
                                            date_posted = character(0)))
   expect_named(empty, c("District", "title", "url", "date_posted", "Posting_ID", "Posting_Identity_Method"))
+})
+
+test_that("a fallback ID is printable and a rebuild passing it back in gives it again", {
+  rows <- data.frame(District = "A SD", title = c("Para", "Para"), url = "https://a.example/jobs", date_posted = "2026-11-02")
+  first <- k12_posting_identity(rows)
+  expect_equal(first$Posting_ID, c("fb | a sd | a.example | para | 2026-11-02#1", "fb | a sd | a.example | para | 2026-11-02#2"))
+  expect_false(any(grepl("[[:cntrl:]]", first$Posting_ID)))
+  again <- k12_posting_identity(transform(rows, posting_id = first$Posting_ID))
+  expect_equal(again$Posting_ID, first$Posting_ID)
+  expect_equal(again$Posting_Identity_Method, first$Posting_Identity_Method)
 })

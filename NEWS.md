@@ -1,3 +1,11 @@
+# edjobs 0.116.0
+
+* `k12_posting_identity()` joins a fallback ID's parts with `" | "` (`"fb | <district> | <board> | <title> |
+  <posted>#<n>"`), not a control character: the states write the weekly ID to their published files, where Wyoming
+  keeps IDs printable. The same rows group together.
+* `k12_source_posting_id()` reads a stored `"fb | ..."` ID as no ID, as it did Wyoming's `"fallback | ..."`, so a
+  rebuild from the archives builds the fallback again from the fields.
+
 # edjobs 0.115.0
 
 * `k12_posting_identity(rows, run = NULL)`: one ID per posting per run, the same rule in every state (Utah phase 0,
