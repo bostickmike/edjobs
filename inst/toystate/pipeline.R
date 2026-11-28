@@ -5,26 +5,7 @@
 #
 # Needs: library(edjobs), and state_config.R sourced with `toy_dir` set.
 
-# GAP 1: each fetcher returns its own columns ("title"/"Title", "url"/"Link", "job_id"/"Posting_ID"); a state maps
-# them to one raw row before archiving. WY's per-platform switch does this inline.
-toy_raw_rows <- function(df, platform, district) {
-  if (is.null(df) || !nrow(df)) return(NULL)
-  pick <- function(...) {
-    for (n in c(...)) if (n %in% names(df)) return(as.character(df[[n]]))
-    rep(NA_character_, nrow(df))
-  }
-  url <- pick("url", "Link")
-  if (platform == "AppliTrack") {
-    registry <- read_k12_registry(toy_registry_csv)
-    tenant <- registry$Platform_Key[registry$District == district]
-    url <- dplyr::coalesce(applitrack_posting_url(tenant, pick("job_id")), url)
-  }
-  out <- data.frame(title = pick("title", "Title"), date_posted = pick("date_posted", "Posted_Date"),
-                    position = pick("position"), location = pick("location", "Location"), url = url,
-                    District = district, Posting_Source = platform, Close_Date = pick("closing_date", "Close_Date"),
-                    stringsAsFactors = FALSE)
-  cbind(out, ensure_posted_pay_columns(df)[POSTED_PAY_COLUMNS])
-}
+# GAP 1 (was toy_raw_rows()) is edjobs k12_raw_rows() since 0.114.0: one raw row from any board's fetch.
 
 # GAP 2: posting identity. The package reads a stable ID from a posting's own link (k12_link_posting_id()); a posting
 # with none (a district page like Apptegy's) needs a fallback, and each state writes its own (MT's
@@ -51,7 +32,7 @@ toy_k12_run <- function(out_dir, run_date, session_factory = NULL) {
     call <- resolve_scraper_call(row$District)
     df <- safe_scrape(row$District, function() run_scraper_call(call, session_factory, envir = asNamespace("edjobs")),
                       expected_cols = "title", log_path = file.path(out_dir, "scrape_log.csv"))
-    toy_raw_rows(df, row$Platform, row$District)
+    k12_raw_rows(df, row)
   })
   rows <- dplyr::bind_rows(raw)
   rows$date_posted <- standardize_date(rows$date_posted)

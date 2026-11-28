@@ -60,18 +60,20 @@ test_that("the toy state runs end to end: two runs, a same-day re-run, its run e
   expect_setequal(names(by_district), read_k12_registry(env$toy_registry_csv)$District)
   expect_true(all(by_district > 0))
   methods <- tapply(c1$Posting_Identity_Method, c1$Posting_Source, unique)
-  expect_equal(methods[["AppliTrack"]], "link"); expect_equal(methods[["SchoolSpring"]], "link")
-  expect_equal(methods[["TedK12"]], "link"); expect_equal(methods[["Apptegy"]], "fallback")
+  lab <- function(p) k12_posting_source_label(p)   # the labels k12_raw_rows() writes (0.114.0)
+  expect_equal(methods[[lab("AppliTrack")]], "link"); expect_equal(methods[[lab("SchoolSpring")]], "link")
+  expect_equal(methods[[lab("TedK12")]], "link"); expect_equal(methods[[lab("Apptegy")]], "fallback")
   expect_true(any(c1$position == "Teacher"))
-  expect_true(any(!is.na(c1$Pay_Min) & c1$Posting_Source == "AppliTrack"))      # posted pay read and kept
+  expect_true(any(!is.na(c1$Pay_Min) & c1$Posting_Source == lab("AppliTrack")))      # posted pay read and kept
   expect_true(any(!is.na(c1$Est_Pay)))                                          # the state's own OEWS areas used
 
   c2 <- toy_run(env, out, 2, "2026-11-09")
   expect_false("Cedar Flats School District" %in% c2$District)                  # an empty board: no rows, no error
-  spring1 <- c1$Posting_ID[c1$Posting_Source == "SchoolSpring"]; spring2 <- c2$Posting_ID[c2$Posting_Source == "SchoolSpring"]
+  spring1 <- c1$Posting_ID[c1$Posting_Source == lab("SchoolSpring")]
+  spring2 <- c2$Posting_ID[c2$Posting_Source == lab("SchoolSpring")]
   expect_equal(length(spring2), length(spring1) - 1)
   expect_true(all(spring2 %in% spring1))                                         # ids stay put across runs
-  expect_setequal(c2$Posting_ID[c2$Posting_Source == "Apptegy"], c1$Posting_ID[c1$Posting_Source == "Apptegy"])
+  expect_setequal(c2$Posting_ID[c2$Posting_Source == lab("Apptegy")], c1$Posting_ID[c1$Posting_Source == lab("Apptegy")])
   log <- utils::read.csv(file.path(out, "scrape_log.csv"))
   expect_true(any(log$status == "empty"))
 
@@ -95,7 +97,7 @@ test_that("what a new state still writes: the toy's own functions (shrinks as st
                                        identical(x[[3]][[1]], as.name("function"))) as.character(x[[2]])))
   }
   expect_setequal(c(defined(file.path(toy_dir, "state_config.R")), defined(file.path(toy_dir, "pipeline.R"))),
-                  c("toy_raw_rows", "toy_posting_identity", "toy_k12_run"))
+                  c("toy_posting_identity", "toy_k12_run"))
 })
 
 test_that("a state's own OEWS area rows come in through state_config()", {
