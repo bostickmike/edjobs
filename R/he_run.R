@@ -23,15 +23,21 @@
 #' @param after_finish A function run on the dashboard's rows after [finish_he_rows()] (Wyoming's UW salary book), or
 #'   `NULL`.
 #' @param archive_dir The raw archive folder (`hedata_<date>.xlsx`).
+#' @param ipeds_gaps Colleges known to have no IPEDS unit ID of their own (Montana's Missoula College, reported inside
+#'   the University of Montana's figures), left out of [he_salarymap_rows()]'s message.
+#' @param refresh_extra A function (no arguments) [refresh_he_context()] runs after IPEDS staff pay (Wyoming's UW
+#'   salary book refresh), or `NULL`.
 #' @return An `edjobs_he_config`.
 #' @export
 he_config <- function(platforms = NULL, expected_cols = list(), after = list(), extra_sources = list(), frame_order = NULL,
                       places = "places.csv", campus_departments = NULL, canonicalize = identity, after_finish = NULL,
-                      archive_dir = "Archived_HE_Data") {
+                      archive_dir = "Archived_HE_Data", refresh_extra = NULL,
+                      ipeds_gaps = character(0)) {
   stopifnot(is.null(platforms) || is.list(platforms), is.list(expected_cols), is.list(after), is.list(extra_sources),
             is.null(frame_order) || is.character(frame_order), is.character(places), length(places) == 1,
             is.null(campus_departments) || (is.character(campus_departments) && length(campus_departments) == 1),
-            is.function(canonicalize), is.null(after_finish) || is.function(after_finish))
+            is.function(canonicalize), is.null(after_finish) || is.function(after_finish),
+            is.null(refresh_extra) || is.function(refresh_extra), is.character(ipeds_gaps))
   if (length(extra_sources) && (is.null(names(extra_sources)) || !all(vapply(extra_sources, is.function, logical(1)))))
     stop("extra_sources must be a named list of functions(registry, scrape)")
   if (!is.null(platforms) && !is.null(frame_order)) {
@@ -40,7 +46,8 @@ he_config <- function(platforms = NULL, expected_cols = list(), after = list(), 
   }
   structure(list(platforms = platforms, expected_cols = expected_cols, after = after, extra_sources = extra_sources,
                  frame_order = frame_order, places = places, campus_departments = campus_departments,
-                 canonicalize = canonicalize, after_finish = after_finish, archive_dir = archive_dir),
+                 canonicalize = canonicalize, after_finish = after_finish, archive_dir = archive_dir,
+                 refresh_extra = refresh_extra, ipeds_gaps = ipeds_gaps),
             class = "edjobs_he_config")
 }
 
@@ -107,4 +114,79 @@ run_he <- function(frames, config = current_state_config(), registry = read_he_r
   out$Institution <- he$canonicalize(out$Institution)
   write_he_history(out, config$app_dir)
   invisible(list(archived = archived, hedata = out))
+}
+
+#' salarymap.csv's rows and fixed columns from the college registry
+#'
+#' The registry is the list of colleges (Mike, 2026-11-28, Montana's way): a registry college missing from
+#' `salarymap` gets a row, a row no longer in the registry goes, and each is named in a message. `County`, `Latitude`,
+#' `Longitude` and the map's `Link` (the registry's `Job_Link`) are the registry's; every other column and the
+#' columns' order are kept (a new row's other columns are `NA` until the refreshes fill them). A college with no
+#' `unitid_map` row is named too: its IPEDS columns would stay blank without a word (the refreshes left-join on
+#' `Name`), which is how a misspelled name shows up. Montana's join and Wyoming's `refresh_he_static_columns()` (which
+#' stopped the run when the lists differed) before 0.120.0; measured 2026-11-28: the two lists last differed during
+#' Montana's build-out (08-06/08-07).
+#' @param salarymap The current `salarymap.csv` (`NULL` or zero rows: built from the registry).
+#' @param registry The college registry ([read_he_registry()]).
+#' @param unitid_map The state's IPEDS unit IDs (`Name`, `unitid`), or `NULL` to skip that check.
+#' @param ipeds_gaps Colleges known to have no unit ID ([he_config()]), not named.
+#' @return The data frame to write.
+#' @export
+he_salarymap_rows <- function(salarymap, registry = read_he_registry(), unitid_map = NULL, ipeds_gaps = character(0)) {
+  static <- c("County", "Longitude", "Latitude")
+  reg <- data.frame(Name = registry$Institution, County = registry$County, Longitude = registry$Longitude,
+                    Latitude = registry$Latitude, Link = registry$Job_Link, stringsAsFactors = FALSE)
+  if (is.null(salarymap) || !nrow(salarymap)) {
+    out <- reg
+  } else {
+    added <- setdiff(reg$Name, salarymap$Name); removed <- setdiff(salarymap$Name, reg$Name)
+    if (length(added)) message("salarymap.csv: added from the college registry: ", paste(added, collapse = "; "))
+    if (length(removed)) message("salarymap.csv: removed (no longer in the college registry): ", paste(removed, collapse = "; "))
+    out <- salarymap[salarymap$Name %in% reg$Name, , drop = FALSE]
+    if (length(added)) out <- dplyr::bind_rows(out, data.frame(Name = added, stringsAsFactors = FALSE))
+    i <- match(out$Name, reg$Name)
+    for (col in c(static, "Link")) out[[col]] <- reg[[col]][i]
+    out <- out[, union(names(salarymap), c("Name", static, "Link")), drop = FALSE]
+    rownames(out) <- NULL
+  }
+  if (!is.null(unitid_map)) {
+    none <- setdiff(out$Name, c(unitid_map$Name, ipeds_gaps))
+    if (length(none)) message("salarymap.csv: no IPEDS unitid for ", paste(none, collapse = "; "),
+                              " (its IPEDS columns stay blank; add it to the state's IPEDS unitid map, or check the name)")
+  }
+  out
+}
+
+#' The weekly college context: IPEDS, Pell and county columns in salarymap.csv
+#'
+#' In order: IPEDS staff pay ([refresh_ipeds_staff_pay()]), the state's `refresh_extra` step if any (Wyoming's UW
+#' salary book), salarymap.csv's rows and fixed columns ([he_salarymap_rows()]), IPEDS instructional salaries
+#' ([refresh_ipeds_he_salaries()]), fall enrollment and its 5-year trend, the Pell share (each [refresh_file_columns()],
+#' logged under the state's abbreviation), and the Census county context ([refresh_county_context()]). Each refresh
+#' keeps last run's columns when its fetch fails.
+#' @param unitid_map The state's IPEDS unit IDs (`unitid`, `Name`, optional `Salary_Note`).
+#' @param config The [state_config()].
+#' @param registry The college registry.
+#' @return Invisibly, the county context [refresh_county_context()] returns.
+#' @export
+refresh_he_context <- function(unitid_map, config = current_state_config(), registry = read_he_registry()) {
+  he <- he_settings(config)
+  abbrev <- datasets::state.abb[match(config$state, datasets::state.name)]
+  refresh_ipeds_staff_pay(config = config)
+  if (!is.null(he$refresh_extra)) he$refresh_extra()
+  path <- file.path(config$app_dir, "salarymap.csv")
+  old <- if (file.exists(path)) utils::read.csv(path, fileEncoding = "UTF-8") else NULL
+  utils::write.csv(he_salarymap_rows(old, registry, unitid_map, he$ipeds_gaps), path, row.names = FALSE)
+  refresh_ipeds_he_salaries(unitid_map, config = config)
+  label <- function(x) paste0(x, " (", abbrev, ")")
+  refresh_file_columns("salarymap.csv", label("IPEDS fall enrollment FTE"), fetch = function() fetch_ipeds_he_enrollment(unitid_map),
+                       expected_cols = c("Name", "Enrollment", "Enrollment_Year"), by = "Name", retrieved_source = "Urban IPEDS",
+                       config = config)
+  refresh_file_columns("salarymap.csv", label("IPEDS fall enrollment 5-year trend"),
+                       fetch = function() fetch_ipeds_he_enrollment_trend(unitid_map),
+                       expected_cols = c("Name", "Enrollment_Change_Pct"), by = "Name", retrieved_source = "Urban IPEDS", config = config)
+  refresh_file_columns("salarymap.csv", label("FSA Pell Grant recipient share"), fetch = function() fetch_ipeds_he_pell_share(unitid_map),
+                       expected_cols = c("Name", "Pell_Recipient_Share", "Pell_Year"), by = "Name", retrieved_source = "Urban FSA",
+                       config = config)
+  invisible(refresh_county_context("salarymap.csv", label("Census ACS county context for HE institutions"), config = config))
 }

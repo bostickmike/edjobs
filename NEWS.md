@@ -1,3 +1,16 @@
+# edjobs 0.120.0
+
+* `refresh_he_context(unitid_map)`: the college context as one call (gap 3 slice 1b): IPEDS staff pay, the state's
+  `he_config(refresh_extra =)` step (Wyoming's UW salary book), salarymap.csv's rows and fixed columns, IPEDS
+  salaries, fall enrollment and its trend, the Pell share and the Census county context, logged under the state's
+  abbreviation.
+* `he_salarymap_rows()`: the college registry is salarymap.csv's list (Mike, 2026-11-28, Montana's way): a new
+  registry college gets a row, a removed one goes, each named in a message; `County`/`Latitude`/`Longitude`/`Link`
+  from the registry, other columns and their order kept. A college with no IPEDS unit ID is named too (the IPEDS
+  refreshes left-join, so a misspelled name would otherwise just get blank columns), less `he_config(ipeds_gaps =)`.
+  Replaces Montana's inline join and Wyoming's `refresh_he_static_columns()` (which stopped the run when the lists
+  differed); on both states' files today the written salarymap.csv is byte-identical to theirs.
+
 # edjobs 0.119.0
 
 * `scrape_he()` and `run_he(frames)`: the weekly college run (Utah phase 0, gap 3 slice 1a). `scrape_he()` scrapes
