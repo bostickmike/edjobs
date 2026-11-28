@@ -1,3 +1,12 @@
+# edjobs 0.117.0
+
+* `k12_posting_identity()`: a platform job-number link (`applitrack:`, `schoolspring:`, `paylocity:`, `redrover:`,
+  `tedk12:`, `tylerportico:`) held by two titles in one run stays the posting's ID. The shared-link rule (two titles,
+  one link: a board page) is for other links. Measured on WY's archives since 2026-08-01: the rule fired 124 times on
+  job numbers, in 62 groups, and every one was one posting under two wordings (a WSBA copy with "Closes 1/24" added,
+  a title edited between SchoolSpring's two link forms, one Red Rover opening listed twice); each became two
+  fallback IDs and counted twice. MT: 0.
+
 # edjobs 0.116.0
 
 * `k12_posting_identity()` joins a fallback ID's parts with `" | "` (`"fb | <district> | <board> | <title> |

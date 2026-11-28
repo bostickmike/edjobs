@@ -22,7 +22,9 @@ k12_posting_identity(rows, run = NULL, link_id = NULL, board = NULL)
 }
 \description{
 A posting's ID is its own per-posting link (\code{\link[=k12_link_posting_id]{k12_link_posting_id()}}, else the fetcher's \code{\link[=k12_source_posting_id]{k12_source_posting_id()}}).
-A link held by two or more titles in one run is a board page, not a posting's, and is not used. A posting with no
+A link held by two or more titles in one run is a board page, not a posting's, and is not used, unless it is a
+platform's job number (\verb{applitrack:}, \verb{schoolspring:}, ...), which names one posting however its title is worded
+(0.117.0). A posting with no
 such link gets \strong{district + board + title + posted date, numbered within the run} (\code{"#1"}, \code{"#2"} for two rows
 alike in all four). Mike chose this rule on 2026-11-28 from a replay of every update since 2026-08-01
 (\verb{claude-notes/2026-11-28_gap2-posting-id/README.md}): it split one posting into two IDs 65 times in Montana and 3 in
