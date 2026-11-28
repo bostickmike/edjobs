@@ -45,3 +45,22 @@ test_that("he_config() checks its hooks and frame names", {
   expect_error(state_config("Montana", "30", "app", he = list()), "he_config")
   expect_s3_class(he_config(), "edjobs_he_config")
 })
+
+test_that("he_salarymap_rows(): the registry is the list; fixed columns from it; names a college with no IPEDS unit ID", {
+  reg <- he_run_registry()
+  old <- data.frame(Name = c("Gone College", "Beta U", "Alpha College"), IPEDS_UNITID = c(1L, 2L, 3L),
+                    County = c("X", "stale", "stale"), Longitude = 0, Latitude = 0, Link = "old", Enrollment = c(9, 8, 7))
+  expect_message(out <- he_salarymap_rows(old, reg), "removed.*Gone College")
+  expect_equal(out$Name, c("Beta U", "Alpha College"))            # kept rows in the file's order, the gone one out
+  expect_equal(names(out), names(old))                            # columns as the file had them
+  expect_equal(out$County, c("South", "North")); expect_equal(out$Link, c("https://beta.example", "https://alpha.example"))
+  expect_equal(out$Enrollment, c(8, 7))                           # every other column kept
+  new_reg <- rbind(reg, transform(reg[1, ], Institution = "Gamma Colege"))
+  expect_message(out2 <- he_salarymap_rows(out, new_reg, data.frame(Name = c("Alpha College", "Beta U"), unitid = 1:2)),
+                 "no IPEDS unitid for Gamma Colege")
+  expect_equal(out2$Name[3], "Gamma Colege"); expect_true(is.na(out2$Enrollment[3]))
+  expect_silent(he_salarymap_rows(out, reg, data.frame(Name = c("Alpha College", "Beta U"), unitid = 1:2)))
+  expect_silent(he_salarymap_rows(out, reg, data.frame(Name = "Alpha College", unitid = 1L), ipeds_gaps = "Beta U"))
+  fresh <- he_salarymap_rows(NULL, reg)
+  expect_equal(names(fresh), c("Name", "County", "Longitude", "Latitude", "Link"))
+})

@@ -14,7 +14,9 @@ he_config(
   campus_departments = NULL,
   canonicalize = identity,
   after_finish = NULL,
-  archive_dir = "Archived_HE_Data"
+  archive_dir = "Archived_HE_Data",
+  refresh_extra = NULL,
+  ipeds_gaps = character(0)
 )
 }
 \arguments{
@@ -42,6 +44,12 @@ binds the groups in order, then the extra sources. The order is the archive's ro
 \code{NULL}.}
 
 \item{archive_dir}{The raw archive folder (\verb{hedata_<date>.xlsx}).}
+
+\item{refresh_extra}{A function (no arguments) \code{\link[=refresh_he_context]{refresh_he_context()}} runs after IPEDS staff pay (Wyoming's UW
+salary book refresh), or \code{NULL}.}
+
+\item{ipeds_gaps}{Colleges known to have no IPEDS unit ID of their own (Montana's Missoula College, reported inside
+the University of Montana's figures), left out of \code{\link[=he_salarymap_rows]{he_salarymap_rows()}}'s message.}
 }
 \value{
 An \code{edjobs_he_config}.
