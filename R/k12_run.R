@@ -5,7 +5,8 @@
 #' A state's K-12 board-scrape settings
 #'
 #' What [scrape_k12()] takes from the state.
-#' @param platforms Named list of registry platform groups (`list(applitrack = "AppliTrack", ...)`).
+#' @param platforms Named list of registry platform groups (`list(applitrack = "AppliTrack", ...)`), or `NULL` for one
+#'   group per registry row in file order (named by the row), for a state whose boards are bound in registry order.
 #' @param expected_cols Per-platform expected columns for [safe_scrape()] (named list); others use
 #'   `c("Title", "Location", "Posted_Date", "Link")`.
 #' @param after Per-platform functions run on a row's fetch before it is mapped (`function(df, row)`; SchoolSpring's
@@ -17,14 +18,14 @@
 #' @param frame_order Names of the frames in order; `NULL`: the groups, then the extra sources.
 #' @return An `edjobs_k12_config`.
 #' @export
-k12_config <- function(platforms = list(), expected_cols = list(), after = list(), extra = list(), keep = list(),
+k12_config <- function(platforms = NULL, expected_cols = list(), after = list(), extra = list(), keep = list(),
                        extra_sources = list(), frame_order = NULL) {
-  stopifnot(is.list(platforms), is.list(expected_cols), is.list(after), is.list(extra), is.list(keep),
+  stopifnot(is.null(platforms) || is.list(platforms), is.list(expected_cols), is.list(after), is.list(extra), is.list(keep),
             is.list(extra_sources), is.null(frame_order) || is.character(frame_order))
   if (length(platforms) && is.null(names(platforms))) stop("platforms must be a named list of platform groups")
   if (length(extra_sources) && (is.null(names(extra_sources)) || !all(vapply(extra_sources, is.function, logical(1)))))
     stop("extra_sources must be a named list of functions(registry, scrape)")
-  if (!is.null(frame_order)) {
+  if (!is.null(frame_order) && !is.null(platforms)) {
     unknown <- setdiff(frame_order, c(names(platforms), names(extra_sources)))
     if (length(unknown)) stop("frame_order names no platform group or extra source: ", paste(unknown, collapse = ", "))
   }
@@ -54,8 +55,10 @@ scrape_k12 <- function(config = current_state_config(), registry = read_k12_regi
   pcol <- src$platform_col; id_col <- src$name_col
   scrape <- get0("safe_scrape", envir = envir, mode = "function", ifnotfound = safe_scrape)
   empty <- function(cols) as.data.frame(stats::setNames(rep(list(character(0)), length(cols)), cols), stringsAsFactors = FALSE)
-  frames <- lapply(names(k12$platforms), function(g) {
-    rows <- registry[registry[[pcol]] %in% k12$platforms[[g]], , drop = FALSE]
+  groups <- if (is.null(k12$platforms)) stats::setNames(lapply(seq_len(nrow(registry)), function(i) i), registry[[id_col]]) else
+    lapply(k12$platforms, function(p) which(registry[[pcol]] %in% p))
+  frames <- lapply(names(groups), function(g) {
+    rows <- registry[groups[[g]], , drop = FALSE]
     parts <- lapply(seq_len(nrow(rows)), function(i) {
       row <- rows[i, , drop = FALSE]
       platform <- row[[pcol]]
@@ -70,13 +73,13 @@ scrape_k12 <- function(config = current_state_config(), registry = read_k12_regi
       k12_raw_rows(df, row, extra = extra)
     })
     out <- dplyr::bind_rows(parts)
-    platforms <- k12$platforms[[g]]
+    platforms <- unique(rows[[pcol]])
     keep <- unique(unlist(lapply(platforms, function(p) k12$keep[[p]])))
     if (!length(keep)) keep <- unique(c(K12_RAW_ROW_COLUMNS, unlist(lapply(platforms, function(p) k12$extra[[p]]))))
     if (!nrow(out)) return(empty(setdiff(keep, POSTED_PAY_COLUMNS)))
     out[intersect(keep, names(out))]
   })
-  names(frames) <- names(k12$platforms)
+  names(frames) <- names(groups)
   for (nm in names(k12$extra_sources)) frames[[nm]] <- k12$extra_sources[[nm]](registry, scrape)
   if (!is.null(k12$frame_order)) frames <- frames[k12$frame_order]
   frames

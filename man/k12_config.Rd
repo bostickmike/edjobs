@@ -5,7 +5,7 @@
 \title{A state's K-12 board-scrape settings}
 \usage{
 k12_config(
-  platforms = list(),
+  platforms = NULL,
   expected_cols = list(),
   after = list(),
   extra = list(),
@@ -15,7 +15,8 @@ k12_config(
 )
 }
 \arguments{
-\item{platforms}{Named list of registry platform groups (\code{list(applitrack = "AppliTrack", ...)}).}
+\item{platforms}{Named list of registry platform groups (\code{list(applitrack = "AppliTrack", ...)}), or \code{NULL} for one
+group per registry row in file order (named by the row), for a state whose boards are bound in registry order.}
 
 \item{expected_cols}{Per-platform expected columns for \code{\link[=safe_scrape]{safe_scrape()}} (named list); others use
 \code{c("Title", "Location", "Posted_Date", "Link")}.}

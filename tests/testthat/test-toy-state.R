@@ -141,6 +141,11 @@ test_that("scrape_k12() gives the toy's boards the rows its own per-row loop giv
   key <- function(d) d[order(d$District, d$url, d$title), K12_RAW_ROW_COLUMNS]
   expect_equal(key(got), key(loop), ignore_attr = TRUE)
   expect_gt(nrow(got), 10)
+  # platforms = NULL: one group per registry row in file order (named by the row), the old loop's order.
+  cfg$k12 <- k12_config(expected_cols = list(AppliTrack = "title", SchoolSpring = "title", TedK12 = "title"))
+  per_row <- suppressMessages(scrape_k12(cfg, boards, envir = asNamespace("edjobs")))
+  expect_equal(names(per_row), boards$District)
+  expect_equal(dplyr::bind_rows(per_row)[K12_RAW_ROW_COLUMNS], loop[K12_RAW_ROW_COLUMNS], ignore_attr = TRUE)
   # keep: a group keeps only its columns; an empty group still has them.
   cfg$k12 <- k12_config(platforms = list(none = "NoSuchPlatform", ted = "TedK12"), keep = list(TedK12 = c("title", "url")))
   f2 <- suppressMessages(scrape_k12(cfg, registry, envir = asNamespace("edjobs")))
