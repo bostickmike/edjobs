@@ -1,0 +1,92 @@
+# Posting identity: one ID per posting per run, the same rule in every state (Utah phase 0, gap 2).
+
+#' The board a K-12 row came from
+#'
+#' The link's host (without `www.`), plus the tenant for AppliTrack, whose host every district shares
+#' (`"applitrack.com/bgh2"`); `"no link"` for a blank or non-web link. A statewide feed's own page can be named instead
+#' of its host through `feeds` (Wyoming: `c("WSBA statewide feed" = "https://www.wsba-wy.org/vacancies")`). Moved from
+#' Wyoming's `posting_spells.R` (`k12_posting_source()`), with the feed page as an argument.
+#' @param url Character vector of posting links.
+#' @param feeds Named character vector: a feed page's url (compared in lower case) to the board name its rows get.
+#' @return Character vector, one board per link.
+#' @examples
+#' k12_posting_board(c("https://www.applitrack.com/bgh2/onlineapp/default.aspx?AppliTrackJobId=337",
+#'                     "https://www.example-sd.org/jobs", NA))
+#' @export
+k12_posting_board <- function(url, feeds = NULL) {
+  u <- tolower(spell_text(url))
+  host <- sub("^https?://(www\\.)?([^/?#]+).*$", "\\2", u)
+  tenant <- ifelse(grepl("applitrack\\.com/[^/]+/", u), sub("^.*applitrack\\.com/([^/]+)/.*$", "/\\1", u), "")
+  out <- ifelse(is.na(u) | !nzchar(u) | !grepl("^https?://", u), "no link", paste0(host, tenant))
+  for (f in names(feeds)) out[!is.na(u) & u == tolower(feeds[[f]])] <- f
+  out
+}
+
+#' A fetcher's own posting ID, in the form [k12_link_posting_id()] gives
+#'
+#' Lower case and trimmed; blank, `NA` and the old `"fallback..."` IDs are `NA`; SchoolSpring's `"schoolspring:<slug>-<n>"`
+#' is `"schoolspring:<n>"`, as its link gives. Moved from Wyoming's `k12_he_classification.R`.
+#' @param posting_id Character vector (a raw row's `posting_id`).
+#' @return Character vector, `NA` where there is no ID.
+#' @export
+k12_source_posting_id <- function(posting_id) {
+  p <- tolower(trimws(as.character(posting_id)))
+  p[is.na(p) | !nzchar(p) | startsWith(p, "fallback")] <- NA_character_
+  sub("^schoolspring:[^0-9]*?(\\d+)$", "schoolspring:\\1", p)
+}
+
+#' One ID per posting per run
+#'
+#' A posting's ID is its own per-posting link ([k12_link_posting_id()], else the fetcher's [k12_source_posting_id()]).
+#' A link held by two or more titles in one run is a board page, not a posting's, and is not used. A posting with no
+#' such link gets **district + board + title + posted date, numbered within the run** (`"#1"`, `"#2"` for two rows
+#' alike in all four). Mike chose this rule on 2026-11-28 from a replay of every update since 2026-08-01
+#' (`claude-notes/2026-11-28_gap2-posting-id/README.md`): it split one posting into two IDs 65 times in Montana and 3 in
+#' Wyoming, all from a changed posted date, against 591 / 168 for Montana's old key (which also held location and the
+#' source label, fields the pipeline's own changes kept moving), and it keeps every row. The posted date stays in: a
+#' re-dated ad or a same-title relisting is a new posting. Wyoming's Listing Duration used this rule
+#' (`assign_posting_identity()`); the only difference is the date, now written `YYYY-MM-DD`, which groups the same rows.
+#'
+#' Two postings alike in all four are told apart only by their order on the board: counts are right, but if the board
+#' reorders them their IDs swap.
+#' @param rows A data frame with `District`, `title`, `url` and `date_posted` (text or `Date`; blank is allowed), and
+#'   `posting_id` if the fetcher gave one.
+#' @param run The run each row belongs to (e.g. `Run_Date`), for a panel of several runs; `NULL` is one run.
+#' @param link_id Per-posting IDs, one per row (`NA` where none); by default the link's, else the fetcher's.
+#' @param board The board of each row; by default [k12_posting_board()] of its link.
+#' @return `rows` with `Posting_ID` and `Posting_Identity_Method` (`"Stable per-posting ID"` or
+#'   `"Source fallback: district + board + title + posted date"`).
+#' @examples
+#' rows <- data.frame(District = "Toyland SD", title = c("Grade 3 Teacher", "Para", "Para"),
+#'                    url = "https://toyland.example/jobs", date_posted = "2026-11-02")
+#' k12_posting_identity(rows)[c("title", "Posting_ID")]
+#' @export
+k12_posting_identity <- function(rows, run = NULL, link_id = NULL, board = NULL) {
+  n <- nrow(rows)
+  if (n == 0) {
+    rows$Posting_ID <- character(0); rows$Posting_Identity_Method <- character(0)
+    return(rows)
+  }
+  missing <- setdiff(c("District", "title", "url", "date_posted"), names(rows))
+  if (length(missing)) stop("k12_posting_identity(): rows lack ", paste(missing, collapse = ", "))
+  if (is.null(link_id)) {
+    source_id <- if ("posting_id" %in% names(rows)) k12_source_posting_id(rows$posting_id) else rep(NA_character_, n)
+    link_id <- dplyr::coalesce(k12_link_posting_id(rows$url), source_id)
+  }
+  if (is.null(board)) board <- k12_posting_board(rows$url)
+  if (is.null(run)) run <- rep("", n)
+  run <- as.character(run)
+  stopifnot(length(link_id) == n, length(board) == n, length(run) == n)
+  t <- spell_key(rows$title)
+  shared <- !is.na(link_id) & stats::ave(t, run, link_id, FUN = function(x) length(unique(x)) > 1) == "TRUE"
+  link_id[shared] <- NA_character_
+  stable <- !is.na(link_id)
+  posted <- as.character(rows$date_posted)
+  posted[is.na(posted)] <- ""
+  base <- paste("fb", spell_key(rows$District), board, t, posted, sep = "\u001f")
+  occ <- stats::ave(seq_len(n), base, run, FUN = seq_along)
+  rows$Posting_ID <- ifelse(stable, link_id, paste0(base, "#", occ))
+  rows$Posting_Identity_Method <- ifelse(stable, "Stable per-posting ID",
+                                         "Source fallback: district + board + title + posted date")
+  rows
+}
