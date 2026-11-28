@@ -112,3 +112,49 @@ test_that("a state's own OEWS area rows come in through state_config()", {
   expect_true("MT" %in% oews_area_definitions()$state_abbr)                       # the package's own rows stay
   expect_error(state_config("Toyland", "99", "app", oews_areas = 3), "oews_areas")
 })
+
+test_that("scrape_k12() gives the toy's boards the rows its own per-row loop gives (gap 3 slice 2, 0.121.0)", {
+  withr::defer(set_state_config(NULL))
+  env <- toy_state_env()
+  httr2::local_mocked_responses(toy_http(1))
+  registry <- read_k12_registry(env$toy_registry_csv)
+  out <- withr::local_tempdir(); withr::local_dir(out)
+  boards <- registry[registry$Platform %in% c("AppliTrack", "SchoolSpring", "TedK12"), ]
+  # The toy pipeline's loop (pipeline.R) for these rows.
+  loop <- dplyr::bind_rows(lapply(seq_len(nrow(boards)), function(i) {
+    row <- boards[i, ]
+    call <- resolve_scraper_call(row$District)
+    df <- suppressMessages(safe_scrape(row$District, function() run_scraper_call(call, NULL, envir = asNamespace("edjobs")),
+                                       expected_cols = "title", log_path = "loop_log.csv"))
+    k12_raw_rows(df, row)
+  }))
+  cfg <- current_state_config()
+  cfg$k12 <- k12_config(platforms = list(applitrack = "AppliTrack", spring = "SchoolSpring", ted = "TedK12"),
+                        expected_cols = list(AppliTrack = "title", SchoolSpring = "title", TedK12 = "title"),
+                        after = list(TedK12 = function(df, row) { df$title <- df$title; df }),
+                        extra_sources = list(extra = function(registry, scrape) data.frame(title = "Extra", District = "X")),
+                        frame_order = c("spring", "applitrack", "ted", "extra"))
+  frames <- suppressMessages(scrape_k12(cfg, registry, envir = asNamespace("edjobs")))
+  expect_equal(names(frames), c("spring", "applitrack", "ted", "extra"))
+  got <- dplyr::bind_rows(frames[c("applitrack", "spring", "ted")])
+  expect_equal(names(got), K12_RAW_ROW_COLUMNS)
+  key <- function(d) d[order(d$District, d$url, d$title), K12_RAW_ROW_COLUMNS]
+  expect_equal(key(got), key(loop), ignore_attr = TRUE)
+  expect_gt(nrow(got), 10)
+  # platforms = NULL: one group per registry row in file order (named by the row), the old loop's order.
+  cfg$k12 <- k12_config(expected_cols = list(AppliTrack = "title", SchoolSpring = "title", TedK12 = "title"))
+  per_row <- suppressMessages(scrape_k12(cfg, boards, envir = asNamespace("edjobs")))
+  expect_equal(names(per_row), boards$District)
+  expect_equal(dplyr::bind_rows(per_row)[K12_RAW_ROW_COLUMNS], loop[K12_RAW_ROW_COLUMNS], ignore_attr = TRUE)
+  # keep: a group keeps only its columns; an empty group still has them.
+  cfg$k12 <- k12_config(platforms = list(none = "NoSuchPlatform", ted = "TedK12"), keep = list(TedK12 = c("title", "url")))
+  f2 <- suppressMessages(scrape_k12(cfg, registry, envir = asNamespace("edjobs")))
+  expect_equal(names(f2$ted), c("title", "url"))
+  expect_equal(nrow(f2$none), 0)
+})
+
+test_that("k12_config() checks its arguments", {
+  expect_error(k12_config(platforms = list("AppliTrack")), "named list")
+  expect_error(k12_config(platforms = list(a = "X"), frame_order = "b"), "b")
+  expect_error(state_config("Toyland", "99", "app", k12 = list()), "k12_config")
+})
