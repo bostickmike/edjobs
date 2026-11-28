@@ -5,36 +5,26 @@
 \title{The weekly college run}
 \usage{
 run_he(
+  frames,
   config = current_state_config(),
   registry = read_he_registry(),
-  run_date = Sys.Date(),
-  session_factory = NULL,
-  envir = parent.frame(),
-  log_path = "scrape_log.csv",
-  source = "he_institution_registry.csv"
+  run_date = Sys.Date()
 )
 }
 \arguments{
-\item{config}{The \code{\link[=state_config]{state_config()}}; its \code{he} is the \code{\link[=he_config]{he_config()}}.}
+\item{frames}{The scraped frames, in binding order.}
 
-\item{registry}{The college registry (\code{\link[=read_he_registry]{read_he_registry()}}).}
+\item{config}{The \code{\link[=state_config]{state_config()}}.}
+
+\item{registry}{The college registry.}
 
 \item{run_date}{The run date.}
-
-\item{session_factory}{A function returning a browser session, for scrapers that need one.}
-
-\item{envir}{Where the scrapers are looked up (the caller's, as the Rmds' own calls did).}
-
-\item{log_path}{The scrape log.}
-
-\item{source}{The registry's scraper source (\code{\link[=scrape_registry_platforms]{scrape_registry_platforms()}}).}
 }
 \value{
 Invisibly, \verb{list(archived = <the raw archive's rows>, hedata = <the dashboard's rows, canonical names>)}.
 }
 \description{
-Scrapes every registry college (\code{\link[=scrape_registry_platforms]{scrape_registry_platforms()}}\code{(shape = "raw")}) and the state's extra sources, binds
-them (\code{\link[=combine_he_frames]{combine_he_frames()}}), puts each posting on the map (\code{\link[=place_he_postings]{place_he_postings()}}), writes the raw archive
-(\verb{<archive_dir>/hedata_<run_date>.xlsx}), then the dashboard's rows (\code{\link[=finish_he_rows]{finish_he_rows()}}, the state's \code{after_finish})
-to \verb{<app_dir>/hedata.xlsx}, and appends the history files (\code{\link[=write_he_history]{write_he_history()}}) with canonical institution names.
+The scraped frames (\code{\link[=scrape_he]{scrape_he()}}) bound (\code{\link[=combine_he_frames]{combine_he_frames()}}) and put on the map (\code{\link[=place_he_postings]{place_he_postings()}}), the raw
+archive (\verb{<archive_dir>/hedata_<run_date>.xlsx}), the dashboard's rows (\code{\link[=finish_he_rows]{finish_he_rows()}}, then the state's
+\code{after_finish}) in \verb{<app_dir>/hedata.xlsx}, and the history files (\code{\link[=write_he_history]{write_he_history()}}) with canonical names.
 }

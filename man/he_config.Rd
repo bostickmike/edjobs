@@ -25,9 +25,9 @@ per registry row in file order.}
 
 \item{after}{Per-platform functions run on a group's frame (\verb{function(df, row)}), for \code{\link[=scrape_registry_platforms]{scrape_registry_platforms()}}.}
 
-\item{extra_sources}{Named list of \verb{function(registry)} returning one more college frame each (with \code{Institution}),
-for a source that is no registry row (Montana's Interfolio faculty board); each runs under its own
-\code{\link[=safe_scrape]{safe_scrape()}}.}
+\item{extra_sources}{Named list of \verb{function(registry, scrape)} returning one more college frame each (with
+\code{Institution}), for a source that is no registry row (Montana's Interfolio faculty board); \code{scrape} is the
+caller's \code{\link[=safe_scrape]{safe_scrape()}}, to wrap the fetch in.}
 
 \item{frame_order}{Names of the frames in the order they are bound (registry groups and \code{extra_sources}); \code{NULL}
 binds the groups in order, then the extra sources. The order is the archive's row order.}
