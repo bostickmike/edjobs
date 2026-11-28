@@ -7,17 +7,8 @@
 
 # GAP 1 (was toy_raw_rows()) is edjobs k12_raw_rows() since 0.114.0: one raw row from any board's fetch.
 
-# GAP 2: posting identity. The package reads a stable ID from a posting's own link (k12_link_posting_id()); a posting
-# with none (a district page like Apptegy's) needs a fallback, and each state writes its own (MT's
-# build_k12_posting_id(), WY's assign_posting_identity()). Here: district + title + location + posted date, with a
-# count-preserving suffix when two rows share it.
-toy_posting_identity <- function(rows) {
-  link_id <- k12_link_posting_id(rows$url)
-  fallback <- paste("fallback", rows$District, tolower(rows$title), tolower(rows$location), rows$date_posted, sep = "|")
-  rows$Posting_ID <- dplyr::coalesce(link_id, make.unique(fallback, sep = "#"))
-  rows$Posting_Identity_Method <- ifelse(is.na(link_id), "fallback", "link")
-  rows
-}
+# GAP 2 (was toy_posting_identity()) is edjobs k12_posting_identity() since 0.115.0: a posting's own link, else
+# district + board + title + posted date, numbered within the run.
 
 # GAP 3: the run itself, one stage after another, writing the app's files. Steps 5-7 of the package review move
 # these stages into package functions; until then every state's Rmd holds them.
@@ -37,7 +28,7 @@ toy_k12_run <- function(out_dir, run_date, session_factory = NULL) {
   rows <- dplyr::bind_rows(raw)
   rows$date_posted <- standardize_date(rows$date_posted)
   rows$title <- fix_title_encoding(rows$title)
-  rows <- toy_posting_identity(move_title_detail(rows))
+  rows <- k12_posting_identity(move_title_detail(rows))
   rows$Archive_Date <- as.character(run_date)
   # Board ads from before the previous school year are flagged, kept in the archive and not counted
   # (flag_stale_board_postings(); the toy has no statewide feed, so every row is a board row).

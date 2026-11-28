@@ -61,8 +61,9 @@ test_that("the toy state runs end to end: two runs, a same-day re-run, its run e
   expect_true(all(by_district > 0))
   methods <- tapply(c1$Posting_Identity_Method, c1$Posting_Source, unique)
   lab <- function(p) k12_posting_source_label(p)   # the labels k12_raw_rows() writes (0.114.0)
-  expect_equal(methods[[lab("AppliTrack")]], "link"); expect_equal(methods[[lab("SchoolSpring")]], "link")
-  expect_equal(methods[[lab("TedK12")]], "link"); expect_equal(methods[[lab("Apptegy")]], "fallback")
+  link <- "Stable per-posting ID"; fallback <- "Source fallback: district + board + title + posted date"
+  expect_equal(methods[[lab("AppliTrack")]], link); expect_equal(methods[[lab("SchoolSpring")]], link)
+  expect_equal(methods[[lab("TedK12")]], link); expect_equal(methods[[lab("Apptegy")]], fallback)
   expect_true(any(c1$position == "Teacher"))
   expect_true(any(!is.na(c1$Pay_Min) & c1$Posting_Source == lab("AppliTrack")))      # posted pay read and kept
   expect_true(any(!is.na(c1$Est_Pay)))                                          # the state's own OEWS areas used
@@ -97,7 +98,7 @@ test_that("what a new state still writes: the toy's own functions (shrinks as st
                                        identical(x[[3]][[1]], as.name("function"))) as.character(x[[2]])))
   }
   expect_setequal(c(defined(file.path(toy_dir, "state_config.R")), defined(file.path(toy_dir, "pipeline.R"))),
-                  c("toy_posting_identity", "toy_k12_run"))
+                  "toy_k12_run")
 })
 
 test_that("a state's own OEWS area rows come in through state_config()", {

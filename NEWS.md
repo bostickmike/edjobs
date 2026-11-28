@@ -1,3 +1,17 @@
+# edjobs 0.115.0
+
+* `k12_posting_identity(rows, run = NULL)`: one ID per posting per run, the same rule in every state (Utah phase 0,
+  gap 2). A posting's own link ([k12_link_posting_id()], else the fetcher's `posting_id`) is its ID, unless two titles
+  share that link in one run (a board page); otherwise **district + board + title + posted date, numbered within the
+  run**. Mike chose this key on 2026-11-28 from a replay of every update since 2026-08-01: 65 split postings in
+  Montana and 3 in Wyoming (all from a changed posted date), against 591 / 168 for Montana's key (source label +
+  district + title + location + posted date) and 213 / 74 for Wyoming's weekly key, which also merged and dropped 993
+  rows. It is Wyoming's Listing Duration rule (`assign_posting_identity()`), with the posted date written `YYYY-MM-DD`
+  instead of a day count (the same rows group together).
+* `k12_posting_board()` (Wyoming's `k12_posting_source()`, with a statewide feed's page as the `feeds` argument) and
+  `k12_source_posting_id()` (from Wyoming), which it uses.
+* The toy state no longer defines `toy_posting_identity()`: its gap list is `toy_k12_run()` alone.
+
 # edjobs 0.114.0
 
 * `k12_raw_rows(df, registry_row)`: one raw row per posting from any board fetcher's output (Utah phase 0, gap 1), in

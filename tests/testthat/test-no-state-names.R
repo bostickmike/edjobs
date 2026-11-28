@@ -7,6 +7,8 @@ STATE_NAME_ALLOWED <- list(
   # Stored key prefixes in the committed presence files (presence_sightings.csv): renaming them would split every
   # open stretch. They name the two feed adapters, opi_posting_key() and wsba_vacancy_key().
   "presence_check.R" = c("opi:", "wsba:"),
+  # The method label Wyoming's Listing Duration already writes (0.115.0, k12_posting_identity()): an identifier, not Idaho.
+  "posting_identity.R" = "Stable per-posting ID",
   # The canary's status words, not Oklahoma.
   "run_checks_canary.R" = c("OK", "[OK]  ")
 )
