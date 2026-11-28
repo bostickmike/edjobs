@@ -1,3 +1,13 @@
+# edjobs 0.121.0
+
+* `scrape_k12(config)` and `k12_config()`: the weekly K-12 board scrape as one call (Utah phase 0, gap 3 slice 2), on
+  slice 1a's pattern (`state_config(k12 = k12_config(...))`): each registry row on the state's board platforms fetched
+  with its scraper spec (the caller's `safe_scrape()`), the platform's `after` hook (SchoolSpring's details), one raw
+  row per posting (`k12_raw_rows()`, with the platform's `extra` columns), then the extra sources; one frame per group
+  in `frame_order`, each with the group's `keep` columns. Unlike `scrape_registry_platforms(shape = "k12")` (seven
+  columns and pay, for the district-site groups) it keeps `k12_raw_rows()`'s full columns. On the toy state it gives
+  the boards the rows the toy's own per-row loop gives.
+
 # edjobs 0.120.0
 
 * `refresh_he_context(unitid_map)`: the college context as one call (gap 3 slice 1b): IPEDS staff pay, the state's

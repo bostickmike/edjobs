@@ -24,7 +24,8 @@ state_config(
   drift_intro = NULL,
   salary_checks = NULL,
   stale_rule = stale_board_rule(),
-  he = NULL
+  he = NULL,
+  k12 = NULL
 )
 }
 \arguments{
@@ -101,6 +102,8 @@ package's.}
 and ongoing roles.}
 
 \item{he}{The college run's settings, a \code{\link[=he_config]{he_config()}} (\code{\link[=run_he]{run_he()}}); \code{NULL} is \code{he_config()}'s defaults.}
+
+\item{k12}{The K-12 board scrape's settings, a \code{\link[=k12_config]{k12_config()}} (\code{\link[=scrape_k12]{scrape_k12()}}); \code{NULL} is \code{k12_config()}'s defaults.}
 }
 \value{
 A list of class \code{edjobs_state_config}.
