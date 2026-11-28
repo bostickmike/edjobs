@@ -36,12 +36,38 @@ k12_source_posting_id <- function(posting_id) {
   sub("^schoolspring:[^0-9]*?(\\d+)$", "schoolspring:\\1", p)
 }
 
+#' A posting's own page or file as its ID
+#'
+#' A link to one posting's own page or file that carries no platform job number: a PDF (`4.files.edl.io/.../x.pdf`,
+#' `resources.finalsite.net/...pdf`), a Trakstar posting (`/jobs/<code>/`), a slug page (`/jobs/substitutes-needed`),
+#' or a page keyed by `?id=` / `?jobId=`. Its ID is `"url:<the link in lower case>"` (Montana's form since before the
+#' package). Mike's decision 2 (2026-11-28), measured on both states' updates since 2026-08-01: of the same district +
+#' title held once in consecutive updates (MT 353, WY 96), the link changed in none. Such a link held by two titles in
+#' one run is a board page, and [k12_posting_identity()] does not use it there. Moved from Montana's
+#' `is_stable_posting_url()`. Statewide feed pages (OPI's `frmJobListingPublic.aspx`) don't match.
+#' @param url Character vector of posting links.
+#' @return Character vector, `NA` where the link is not such a page.
+#' @examples
+#' k12_page_posting_id(c("https://4.files.edl.io/ab12/para.pdf", "https://stlabre.hire.trakstar.com/jobs/fk0pace/",
+#'                       "https://www.example-sd.org/employment"))
+#' @export
+k12_page_posting_id <- function(url) {
+  u <- trimws(fix_title_encoding(as.character(url)))
+  hit <- !is.na(u) & grepl("^https?://", u, ignore.case = TRUE) &
+    grepl("(/jobs?/[^/?#]+|/job-list/[^/?#]+|/opening/\\d+|ViewJob\\.aspx\\?JobID=|[?&](jobId|jobID|id|AppliTrackJobId)=|\\.pdf(?:[?#]|$))",
+          u, perl = TRUE)
+  out <- rep(NA_character_, length(u))
+  out[hit] <- paste0("url:", tolower(u[hit]))
+  out
+}
+
 # The link IDs k12_link_posting_id() and k12_source_posting_id() give: a platform's own job number (or GUID).
 K12_NUMBERED_LINK_ID_RX <- "^(applitrack|schoolspring|paylocity|redrover|tedk12|tylerportico):"
 
 #' One ID per posting per run
 #'
-#' A posting's ID is its own per-posting link ([k12_link_posting_id()], else the fetcher's [k12_source_posting_id()]).
+#' A posting's ID is its own per-posting link ([k12_link_posting_id()], else the fetcher's [k12_source_posting_id()],
+#' else its own page or file, [k12_page_posting_id()], since 0.118.0).
 #' A link held by two or more titles in one run is a board page, not a posting's, and is not used, unless it is a
 #' platform's job number (`applitrack:`, `schoolspring:`, ...), which names one posting however its title is worded
 #' (0.117.0). A posting with no
@@ -79,7 +105,7 @@ k12_posting_identity <- function(rows, run = NULL, link_id = NULL, board = NULL)
   if (length(missing)) stop("k12_posting_identity(): rows lack ", paste(missing, collapse = ", "))
   if (is.null(link_id)) {
     source_id <- if ("posting_id" %in% names(rows)) k12_source_posting_id(rows$posting_id) else rep(NA_character_, n)
-    link_id <- dplyr::coalesce(k12_link_posting_id(rows$url), source_id)
+    link_id <- dplyr::coalesce(k12_link_posting_id(rows$url), source_id, k12_page_posting_id(rows$url))
   }
   if (is.null(board)) board <- k12_posting_board(rows$url)
   if (is.null(run)) run <- rep("", n)

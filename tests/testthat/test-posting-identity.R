@@ -28,7 +28,7 @@ test_that("the fetcher's posting_id is used when the link isn't a posting's", {
 })
 
 test_that("the fallback ignores location and source label, keeps the posted date, and numbers alike rows", {
-  base <- data.frame(District = "Park County SD", title = "Para", url = "https://4.files.edl.io/ab/para.pdf",
+  base <- data.frame(District = "Park County SD", title = "Para", url = "https://parkcounty.example/employment",
                      date_posted = "2026-11-02", location = "park high school", Posting_Source = "Edlio")
   moved <- transform(base, location = "livingston", Posting_Source = "Edlio (district site)")
   expect_equal(k12_posting_identity(base)$Posting_ID, k12_posting_identity(moved)$Posting_ID)
@@ -42,7 +42,7 @@ test_that("the fallback ignores location and source label, keeps the posted date
   expect_equal(sub("^.*#", "", twice$Posting_ID), c("1", "2", "1"))
   expect_equal(twice$Posting_ID[1], twice$Posting_ID[3])
   # A different board (host) is a different posting.
-  other <- transform(base, url = "https://parkcounty.example/jobs")
+  other <- transform(base, url = "https://parkcountyschools.example/employment")
   expect_false(k12_posting_identity(base)$Posting_ID == k12_posting_identity(other)$Posting_ID)
 })
 
@@ -71,4 +71,23 @@ test_that("a fallback ID is printable and a rebuild passing it back in gives it 
   again <- k12_posting_identity(transform(rows, posting_id = first$Posting_ID))
   expect_equal(again$Posting_ID, first$Posting_ID)
   expect_equal(again$Posting_Identity_Method, first$Posting_Identity_Method)
+})
+
+test_that("a posting's own page or file is its ID; shared by two titles it is a board page (decision 2, 0.118.0)", {
+  # Real links from MT's 2026-11-26 archive (St. Labre's Trakstar, an Edlio PDF) and OPI's listing page.
+  expect_equal(k12_page_posting_id(c("https://stlabre.hire.trakstar.com/jobs/fk0pace/", "https://4.files.edl.io/AB12/Para.pdf",
+                                     "https://apps.opi.mt.gov/mtjobsforteachers/frmJobListingPublic.aspx",
+                                     "https://www.example-sd.org/employment", NA)),
+               c("url:https://stlabre.hire.trakstar.com/jobs/fk0pace/", "url:https://4.files.edl.io/ab12/para.pdf", NA, NA, NA))
+  rows <- data.frame(District = "Park County SD", date_posted = c("2026-11-02", "2026-11-09"), title = "Para",
+                     url = "https://4.files.edl.io/ab12/para.pdf")
+  # The same PDF re-dated: one ID (the file didn't change), not a fallback that the new date would split.
+  out <- k12_posting_identity(rows, run = c("r1", "r2"))
+  expect_equal(out$Posting_ID, rep("url:https://4.files.edl.io/ab12/para.pdf", 2))
+  # One PDF listing two titles in a run: a board page, fallback for both.
+  both <- k12_posting_identity(transform(rows, title = c("Para", "Cook"), date_posted = "2026-11-02"))
+  expect_equal(both$Posting_Identity_Method, rep("Source fallback: district + board + title + posted date", 2))
+  # A job number still comes first.
+  expect_equal(k12_posting_identity(data.frame(District = "A", title = "T", date_posted = "",
+                                               url = "https://a.schoolspring.com/jobs/5"))$Posting_ID, "schoolspring:5")
 })

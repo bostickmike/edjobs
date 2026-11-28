@@ -21,7 +21,8 @@ k12_posting_identity(rows, run = NULL, link_id = NULL, board = NULL)
 \code{"Source fallback: district + board + title + posted date"}).
 }
 \description{
-A posting's ID is its own per-posting link (\code{\link[=k12_link_posting_id]{k12_link_posting_id()}}, else the fetcher's \code{\link[=k12_source_posting_id]{k12_source_posting_id()}}).
+A posting's ID is its own per-posting link (\code{\link[=k12_link_posting_id]{k12_link_posting_id()}}, else the fetcher's \code{\link[=k12_source_posting_id]{k12_source_posting_id()}},
+else its own page or file, \code{\link[=k12_page_posting_id]{k12_page_posting_id()}}, since 0.118.0).
 A link held by two or more titles in one run is a board page, not a posting's, and is not used, unless it is a
 platform's job number (\verb{applitrack:}, \verb{schoolspring:}, ...), which names one posting however its title is worded
 (0.117.0). A posting with no
