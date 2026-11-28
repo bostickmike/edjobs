@@ -1,3 +1,22 @@
+# edjobs 0.114.0
+
+* `k12_raw_rows(df, registry_row)`: one raw row per posting from any board fetcher's output (Utah phase 0, gap 1), in
+  `K12_RAW_ROW_COLUMNS` (`title`, `date_posted`, `position`, `location`, `url`, `posting_id`, `District`,
+  `Posting_Source`, `Close_Date`, `Job_Status`, posted pay), plus `extra` columns as text. It replaces each state's
+  per-platform mapping (WY's registry-loop `switch()`, MT's per-platform blocks). AppliTrack's url is the posting's
+  own page from its job ID and its `posting_id` `"applitrack:<tenant>:<job_id>"`, the tenant being the registry's
+  `Platform_Key` (equal to the tenant in `Job_Link` for all 23 MT and 21 WY AppliTrack rows); other boards'
+  `posting_id` is the fetcher's. Two rules Mike chose on 2026-11-28 from measurements: the board's own `position` is
+  kept (WY and the toy did, MT dropped AppliTrack's; the published tables recompute it from the title, so only MT's
+  raw archive changes), and a blank `location` takes the registry row's `City` on every platform (MT's Red Rover rows
+  did this; WY's `City` is blank in every row, so no WY change).
+* `K12_PLATFORM_SOURCE_LABELS` and `k12_posting_source_label()` (moved from Wyoming, Tyler Portico added from Montana):
+  the `Posting_Source` wording both states' archives already carry.
+* `scrape_registry_platforms(shape = "k12")` maps each registry row's postings through `k12_raw_rows()` (a blank place
+  takes the row's `City`), returning the same columns as before.
+* The toy state no longer defines `toy_raw_rows()`: the gap list in `test-toy-state.R` is two functions. Its rows now
+  carry the platforms' labels in `Posting_Source`.
+
 # edjobs 0.113.0
 
 * `read_k12_registry()` and `read_he_registry()`: read a state's registry the same way in every state (Utah phase 0,

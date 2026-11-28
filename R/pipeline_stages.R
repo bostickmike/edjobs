@@ -187,31 +187,35 @@ scrape_registry_platforms <- function(registry, platforms, source = NULL, label 
         if (shape == "k12" || !id_col %in% names(df)) df[[id_col]] <- name
         if (shape == "k12") df$Posting_Source <- label(row)
         if (is.function(after[[platform]])) df <- after[[platform]](df, row)
+        # K-12: one raw row per posting, as every board's (k12_raw_rows(), 0.114.0), with this row's label.
+        if (shape == "k12") df <- registry_rows_to_k12(df, row)
       }
       df
     })
-    if (shape == "raw") dplyr::bind_rows(parts) else registry_rows_to_k12(dplyr::bind_rows(parts))
+    if (shape == "raw") dplyr::bind_rows(parts) else registry_rows_to_k12_group(parts)
   })
   if (!is.null(group_names)) names(out) <- group_names
   out
 }
 
-# A group's scraped rows in the K-12 columns (the transmute every per-platform block wrote), dates standardized.
-registry_rows_to_k12 <- function(df) {
+# One registry row's scraped postings in the K-12 columns, through k12_raw_rows() (its District and Posting_Source
+# as set above; a blank place takes the row's City). Only the columns this stage has always returned: the seven, and
+# the four posted-pay columns when the scraper returned any (posting_id etc. wait for the posting-identity step).
+registry_rows_to_k12 <- function(df, row) {
   pay <- c("Pay_Min", "Pay_Max", "Pay_Unit", "Pay_Text")
-  if (nrow(df) == 0) {
-    out <- data.frame(title = character(0), date_posted = character(0), position = character(0),
-                      location = character(0), url = character(0), District = character(0),
-                      Posting_Source = character(0), stringsAsFactors = FALSE)
-  } else {
-    out <- data.frame(title = df$Title, date_posted = df$Posted_Date, position = NA_character_,
-                      location = df$Location, url = df$Link, District = df$District,
-                      Posting_Source = df$Posting_Source, stringsAsFactors = FALSE)
-    if (any(pay %in% names(df))) {
-      df <- ensure_posted_pay_columns(df)
-      out[pay] <- df[pay]
-    }
-  }
+  row$District <- df$District[1]
+  out <- k12_raw_rows(df, row, source = as.character(df$Posting_Source[1]))
+  keep <- c("title", "date_posted", "position", "location", "url", "District", "Posting_Source",
+            if (any(pay %in% names(df))) pay)
+  out[keep]
+}
+
+# A group's rows bound, dates standardized; zero rows: the seven K-12 columns, empty.
+registry_rows_to_k12_group <- function(parts) {
+  parts <- Filter(function(p) "title" %in% names(p) && nrow(p) > 0, parts)
+  out <- if (length(parts)) dplyr::bind_rows(parts) else
+    data.frame(title = character(0), date_posted = character(0), position = character(0), location = character(0),
+               url = character(0), District = character(0), Posting_Source = character(0), stringsAsFactors = FALSE)
   out$date_posted <- standardize_date(out$date_posted)
   out
 }
