@@ -11,7 +11,18 @@ k12_config(
   extra = list(),
   keep = list(),
   extra_sources = list(),
-  frame_order = NULL
+  frame_order = NULL,
+  feed_step = NULL,
+  text_cols = "title",
+  fill_locations = TRUE,
+  correct_feed_locations = FALSE,
+  identity = k12_posting_identity,
+  after_identity = NULL,
+  archive_dir = "Archivek12_Data",
+  refresh_endings = TRUE,
+  endings_path = "schoolspring_endings.csv",
+  combinedclean = NULL,
+  history_id_col = NULL
 )
 }
 \arguments{
@@ -32,6 +43,36 @@ group per registry row in file order (named by the row), for a state whose board
 registry row); \code{scrape} is the caller's \code{\link[=safe_scrape]{safe_scrape()}}.}
 
 \item{frame_order}{Names of the frames in order; \code{NULL}: the groups, then the extra sources.}
+
+\item{feed_step}{\code{NULL} (a state with no statewide feed: frames are bound as-is), or a function
+\verb{(frames, run_date, registry)} returning the combined data frame, or \verb{list(rows = <data.frame>, extras = ...)}
+(to carry state outputs such as feed page checks into \code{after_identity} and \code{build_k12()}'s return value).
+Board rows are flagged with \code{\link[=flag_stale_board_postings]{flag_stale_board_postings()}} before \code{feed_step} runs.}
+
+\item{text_cols}{Columns passed through \code{\link[=fix_title_encoding]{fix_title_encoding()}} before \code{fill_k12_locations()} and
+\code{\link[=move_title_detail]{move_title_detail()}}.}
+
+\item{fill_locations}{Logical: run \code{\link[=refresh_district_towns]{refresh_district_towns()}} and \code{\link[=fill_k12_locations]{fill_k12_locations()}}?}
+
+\item{correct_feed_locations}{Logical: pass \code{feed_rows = TRUE} on statewide-feed rows to \code{\link[=fill_k12_locations]{fill_k12_locations()}}?}
+
+\item{identity}{Function assigning posting identity on the combined frame (\verb{function(df)}; default
+\code{\link[=k12_posting_identity]{k12_posting_identity()}}).}
+
+\item{after_identity}{\code{NULL}, or a function \verb{(df, run_date, registry, feed_extras)} run after \code{identity} and before
+the raw archive is written.}
+
+\item{archive_dir}{Directory for the weekly raw archive (\verb{combined_<run_date>.csv}).}
+
+\item{refresh_endings}{Logical: call \code{\link[=refresh_schoolspring_endings]{refresh_schoolspring_endings()}} after archiving?}
+
+\item{endings_path}{Path to \code{schoolspring_endings.csv}.}
+
+\item{combinedclean}{\code{NULL} (default: \code{dplyr::distinct(drop_stale_rows(archived))} through
+\code{\link[=build_k12_combinedclean]{build_k12_combinedclean()}} using \code{registry} counties), or a function \verb{(archived, oews_wages, registry, config)}
+returning the data frame to write as \code{combinedclean.csv}.}
+
+\item{history_id_col}{Passed to \code{\link[=write_k12_history]{write_k12_history()}} (\code{"Posting_ID"} or \code{NULL}).}
 }
 \value{
 An \code{edjobs_k12_config}.

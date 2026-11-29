@@ -16,12 +16,45 @@
 #' @param extra_sources Named list of `function(registry, scrape)` returning one more frame each (a board that is no
 #'   registry row); `scrape` is the caller's [safe_scrape()].
 #' @param frame_order Names of the frames in order; `NULL`: the groups, then the extra sources.
+#' @param feed_step `NULL` (a state with no statewide feed: frames are bound as-is), or a function
+#'   `(frames, run_date, registry)` returning the combined data frame, or `list(rows = <data.frame>, extras = ...)`
+#'   (to carry state outputs such as feed page checks into `after_identity` and `build_k12()`'s return value).
+#'   Board rows are flagged with [flag_stale_board_postings()] before `feed_step` runs.
+#' @param text_cols Columns passed through [fix_title_encoding()] before `fill_k12_locations()` and
+#'   [move_title_detail()].
+#' @param fill_locations Logical: run [refresh_district_towns()] and [fill_k12_locations()]?
+#' @param correct_feed_locations Logical: pass `feed_rows = TRUE` on statewide-feed rows to [fill_k12_locations()]?
+#' @param identity Function assigning posting identity on the combined frame (`function(df)`; default
+#'   [k12_posting_identity()]).
+#' @param after_identity `NULL`, or a function `(df, run_date, registry, feed_extras)` run after `identity` and before
+#'   the raw archive is written.
+#' @param archive_dir Directory for the weekly raw archive (`combined_<run_date>.csv`).
+#' @param refresh_endings Logical: call [refresh_schoolspring_endings()] after archiving?
+#' @param endings_path Path to `schoolspring_endings.csv`.
+#' @param combinedclean `NULL` (default: `dplyr::distinct(drop_stale_rows(archived))` through
+#'   [build_k12_combinedclean()] using `registry` counties), or a function `(archived, oews_wages, registry, config)`
+#'   returning the data frame to write as `combinedclean.csv`.
+#' @param history_id_col Passed to [write_k12_history()] (`"Posting_ID"` or `NULL`).
 #' @return An `edjobs_k12_config`.
 #' @export
 k12_config <- function(platforms = NULL, expected_cols = list(), after = list(), extra = list(), keep = list(),
-                       extra_sources = list(), frame_order = NULL) {
+                       extra_sources = list(), frame_order = NULL,
+                       feed_step = NULL, text_cols = "title", fill_locations = TRUE,
+                       correct_feed_locations = FALSE, identity = k12_posting_identity,
+                       after_identity = NULL, archive_dir = "Archivek12_Data",
+                       refresh_endings = TRUE, endings_path = "schoolspring_endings.csv",
+                       combinedclean = NULL, history_id_col = NULL) {
   stopifnot(is.null(platforms) || is.list(platforms), is.list(expected_cols), is.list(after), is.list(extra), is.list(keep),
-            is.list(extra_sources), is.null(frame_order) || is.character(frame_order))
+            is.list(extra_sources), is.null(frame_order) || is.character(frame_order),
+            is.null(feed_step) || is.function(feed_step), is.character(text_cols),
+            is.logical(fill_locations), length(fill_locations) == 1,
+            is.logical(correct_feed_locations), length(correct_feed_locations) == 1,
+            is.function(identity), is.null(after_identity) || is.function(after_identity),
+            is.character(archive_dir), length(archive_dir) == 1, nzchar(archive_dir),
+            is.logical(refresh_endings), length(refresh_endings) == 1,
+            is.character(endings_path), length(endings_path) == 1, nzchar(endings_path),
+            is.null(combinedclean) || is.function(combinedclean),
+            is.null(history_id_col) || (is.character(history_id_col) && length(history_id_col) == 1))
   if (length(platforms) && is.null(names(platforms))) stop("platforms must be a named list of platform groups")
   if (length(extra_sources) && (is.null(names(extra_sources)) || !all(vapply(extra_sources, is.function, logical(1)))))
     stop("extra_sources must be a named list of functions(registry, scrape)")
@@ -30,7 +63,13 @@ k12_config <- function(platforms = NULL, expected_cols = list(), after = list(),
     if (length(unknown)) stop("frame_order names no platform group or extra source: ", paste(unknown, collapse = ", "))
   }
   structure(list(platforms = platforms, expected_cols = expected_cols, after = after, extra = extra, keep = keep,
-                 extra_sources = extra_sources, frame_order = frame_order), class = "edjobs_k12_config")
+                 extra_sources = extra_sources, frame_order = frame_order,
+                 feed_step = feed_step, text_cols = text_cols, fill_locations = fill_locations,
+                 correct_feed_locations = correct_feed_locations, identity = identity,
+                 after_identity = after_identity, archive_dir = archive_dir,
+                 refresh_endings = refresh_endings, endings_path = endings_path,
+                 combinedclean = combinedclean, history_id_col = history_id_col),
+            class = "edjobs_k12_config")
 }
 
 #' The weekly K-12 board scrape
@@ -116,4 +155,113 @@ k12_salarymap2_rows <- function(salarymap2, registry = read_k12_registry(), extr
   out <- out[, union(names(salarymap2), cols), drop = FALSE]
   rownames(out) <- NULL
   out
+}
+
+is_k12_feed_row <- function(df, config) {
+  n <- nrow(df)
+  if (!n || is.null(config$feed)) return(rep(FALSE, n))
+  src <- if ("Posting_Source" %in% names(df)) as.character(df$Posting_Source) else rep(NA_character_, n)
+  url <- if ("url" %in% names(df)) as.character(df$url) else rep(NA_character_, n)
+  (!is.na(src) & src == config$feed$label) | (!is.na(url) & url == config$feed$url)
+}
+
+#' The weekly K-12 build
+#'
+#' Standardizes `date_posted` per frame ([standardize_date()]), flags stale board ads ([flag_stale_board_postings()],
+#' leaving statewide-feed rows unflagged), runs `k12$feed_step` (or binds `frames` when `NULL`), repairs text encoding
+#' ([fix_title_encoding()] on `k12$text_cols`), sets `Archive_Date`, fills district towns ([fill_k12_locations()] when
+#' `k12$fill_locations`), trims title detail ([move_title_detail()]), assigns posting identity (`k12$identity`), runs
+#' `k12$after_identity`, writes the raw archive (`<archive_dir>/combined_<run_date>.csv`), refreshes SchoolSpring
+#' endings ([refresh_schoolspring_endings()] when `k12$refresh_endings`), builds `combinedclean.csv`
+#' (`k12$combinedclean` or [build_k12_combinedclean()]), and appends the history files ([write_k12_history()]).
+#' @param frames A list of scraped K-12 frames (or a single data frame).
+#' @param config The [state_config()]; its `k12` is the [k12_config()].
+#' @param registry The K-12 registry ([read_k12_registry()]).
+#' @param run_date The run date.
+#' @param district_towns Optional `district_towns` table; `NULL` refreshes via [refresh_district_towns()].
+#' @param oews_wages Optional OEWS wage table; `NULL` refreshes via [refresh_pay_benchmarks()].
+#' @return Invisibly, `list(archived = <archived rows>, combinedclean = <counted dashboard rows>, feed_extras = <list>)`.
+#' @export
+build_k12 <- function(frames, config = current_state_config(), registry = read_k12_registry(),
+                      run_date = Sys.Date(), district_towns = NULL, oews_wages = NULL) {
+  if (!inherits(config, "edjobs_state_config")) stop("build_k12(): set_state_config(state_config(...)) first")
+  k12 <- if (is.null(config$k12)) k12_config() else config$k12
+  run_date <- as.Date(run_date)
+  if (is.data.frame(frames)) frames <- list(frames)
+  frames <- Filter(Negate(is.null), frames)
+  frames <- lapply(frames, function(df) {
+    if ("date_posted" %in% names(df)) {
+      if (nrow(df) == 0) {
+        df$date_posted <- as.Date(character(0))
+      } else if (!inherits(df$date_posted, "Date")) {
+        df$date_posted <- standardize_date(df$date_posted)
+      }
+    }
+    flag_stale_board_postings(df, run_date, rule = config$stale_board_rule, board = !is_k12_feed_row(df, config))
+  })
+
+  feed_extras <- list()
+  if (is.null(k12$feed_step)) {
+    df <- dplyr::bind_rows(frames)
+    message(sprintf("Stale board ads: %d of %d board posting(s) flagged (not counted).",
+                    sum(is_stale_flagged(df$Stale_Reason)), nrow(df)))
+  } else {
+    res <- k12$feed_step(frames, run_date, registry)
+    if (is.data.frame(res)) {
+      df <- res
+    } else {
+      if (!is.list(res) || !is.data.frame(res$rows)) {
+        stop("build_k12(): feed_step must return a data frame or list(rows = <data.frame>, extras = ...)")
+      }
+      df <- res$rows
+      if (!is.null(res$extras)) feed_extras <- res$extras
+    }
+  }
+
+  if ("Close_Date" %in% names(df)) df$Close_Date <- as.character(df$Close_Date)
+  for (col in intersect(k12$text_cols, names(df))) df[[col]] <- fix_title_encoding(df[[col]])
+  df$Archive_Date <- rep(run_date, nrow(df))
+
+  if (isTRUE(k12$fill_locations)) {
+    towns <- if (!is.null(district_towns)) district_towns else refresh_district_towns(config)
+    reg_ids <- stats::setNames(as.character(registry$NCES_LEAID), registry$District)
+    feed_rows <- if (isTRUE(k12$correct_feed_locations)) is_k12_feed_row(df, config) else rep(FALSE, nrow(df))
+    df <- fill_k12_locations(df, towns, reg_ids, feed_rows = feed_rows)
+    chg <- attr(df, "location_changes")
+    if (!is.null(chg)) {
+      if (isTRUE(k12$correct_feed_locations)) {
+        message(sprintf("Places from district towns: %d filled, %d feed town(s) corrected.", chg[["filled"]], chg[["corrected"]]))
+      } else {
+        message(sprintf("Places from district towns: %d filled.", chg[["filled"]]))
+      }
+    }
+  }
+
+  df <- move_title_detail(df)
+  df <- k12$identity(df)
+  if (!is.null(k12$after_identity)) df <- k12$after_identity(df, run_date, registry, feed_extras)
+
+  dir.create(k12$archive_dir, showWarnings = FALSE, recursive = TRUE)
+  utils::write.csv(df, file = file.path(k12$archive_dir, paste0("combined_", run_date, ".csv")), row.names = FALSE)
+  archived <- df
+
+  if (isTRUE(k12$refresh_endings)) {
+    tryCatch(refresh_schoolspring_endings(k12$archive_dir, k12$endings_path, today = run_date),
+             error = function(e) message("SchoolSpring endings not updated: ", conditionMessage(e)))
+  }
+
+  wages <- if (!is.null(oews_wages)) oews_wages else refresh_pay_benchmarks(config = config)
+  if (!is.null(k12$combinedclean)) {
+    cc <- k12$combinedclean(archived, wages, registry, config)
+  } else {
+    abbr <- config_abbr(config)
+    state_key <- if (is.na(abbr)) config$fips else abbr
+    counted <- dplyr::distinct(drop_stale_rows(archived))
+    cc <- build_k12_combinedclean(counted, wages, registry[c("District", "County")], state = state_key)
+  }
+
+  dir.create(config$app_dir, showWarnings = FALSE, recursive = TRUE)
+  utils::write.csv(cc, file = file.path(config$app_dir, "combinedclean.csv"), row.names = FALSE)
+  write_k12_history(cc, config$app_dir, id_col = k12$history_id_col)
+  invisible(list(archived = archived, combinedclean = cc, feed_extras = feed_extras))
 }
