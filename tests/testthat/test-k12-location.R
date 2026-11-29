@@ -68,3 +68,14 @@ test_that("the refresh stage writes the table and keeps the committed one when t
   expect_equal(kept, t)
   expect_true(any(grepl("district towns", utils::read.csv("scrape_log.csv")$source)))
 })
+
+test_that("leading-zero 7-digit NCES LEAIDs pad via pad_nces_id without NA coercion warnings", {
+  schools <- data.frame(leaid = c(800001L, NA), city_location = c("Denver", "Nowhere"), stringsAsFactors = FALSE)
+  districts <- data.frame(leaid = c(800001L, "not-an-id"), city_location = c("Denver", "Other"), stringsAsFactors = FALSE)
+  expect_warning(t <- ccd_district_towns(schools, districts, 2024), NA)
+  expect_equal(t$NCES_LEAID, c("0800001", "not-an-id"))
+  df <- data.frame(District = c("ZeroPrefix", "NonId", "Missing"), location = c(NA_character_, NA_character_, NA_character_), stringsAsFactors = FALSE)
+  d_ids <- c(ZeroPrefix = "800001", NonId = "not-an-id", Missing = "")
+  expect_warning(out <- fill_k12_locations(df, t, d_ids), NA)
+  expect_equal(out$location, c("Denver", NA_character_, NA_character_))
+})

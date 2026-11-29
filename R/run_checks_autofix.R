@@ -344,11 +344,13 @@ corroborate_drift_step <- function(flagged_path = "/tmp/drift_flagged.csv", resu
     }
   }
 
-  safety_net_summary <- summarize_central_safety_net(
-    combined_df = combined_raw, registry = registry, scrape_log = scrape_log,
-    feed_label = config$feed$label, feed_short_name = config$feed$short_name,
-    discrepancy_path = config$feed$discrepancy_file
-  )
+  safety_net_summary <- if (is.null(config$feed)) NULL else {
+    summarize_central_safety_net(
+      combined_df = combined_raw, registry = registry, scrape_log = scrape_log,
+      feed_label = config$feed$label, feed_short_name = config$feed$short_name,
+      discrepancy_path = config$feed$discrepancy_file
+    )
+  }
 
   # Both registries' links per source, plus the feed's page, under the names the drift check flags.
   url_lookup <- build_source_url_lookup()

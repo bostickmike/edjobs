@@ -5,3 +5,5 @@
 "teachers_found","2026-11-02","2026-12-31","app/k12jobanalysis.csv","","","1","","The teacher table isn't empty"
 "pay_has_unit","2026-11-02","2026-12-31","app/combinedclean.csv","!is.na(Pay_Min) & is.na(Pay_Unit)","","","0","Posted pay always carries its unit"
 "posted_pay_found","2026-11-02","2026-12-31","app/combinedclean.csv","!is.na(Pay_Min)","","1","","Some postings state their pay (Alder Creek's board does)"
+"every_college_counted","2026-11-02","2026-12-31","app/he_institution_weekly_totals.csv","Archive_Date == ""2026-11-02""","","2","2","Both registry colleges have postings in the first run"
+"faculty_found","2026-11-02","2026-12-31","app/facultydata.csv","","","1","","The college faculty table isn't empty"

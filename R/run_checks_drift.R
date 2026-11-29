@@ -103,19 +103,21 @@ check_drift_step <- function(app_dir = NULL, today = format(Sys.Date(), "%Y-%m-%
   }
   flagged <- attach_scrape_log_errors(flagged, scrape_log)
 
-  safety_net_summary <- summarize_central_safety_net(
-    combined_df = combined_raw,
-    registry = registry,
-    scrape_log = scrape_log,
-    feed_label = config$feed$label,
-    feed_short_name = config$feed$short_name,
-    discrepancy_path = config$feed$discrepancy_file
-  )
+  safety_net_summary <- if (is.null(config$feed)) NULL else {
+    summarize_central_safety_net(
+      combined_df = combined_raw,
+      registry = registry,
+      scrape_log = scrape_log,
+      feed_label = config$feed$label,
+      feed_short_name = config$feed$short_name,
+      discrepancy_path = config$feed$discrepancy_file
+    )
+  }
   flagged$safety_net_vacancies <- if (nrow(flagged) == 0) {
     integer(0)
   } else {
     vapply(seq_len(nrow(flagged)), function(i) {
-      if (flagged$type[i] == "K-12") {
+      if (flagged$type[i] == "K-12" && !is.null(safety_net_summary)) {
         val <- safety_net_summary$fallback_districts[[flagged$name[i]]]
         if (!is.null(val)) as.integer(val) else 0L
       } else {
@@ -128,10 +130,12 @@ check_drift_step <- function(app_dir = NULL, today = format(Sys.Date(), "%Y-%m-%
     "Drift check: %d K-12 baseline sources, %d HE baseline sources, %d flagged (%d confirmed by scrape_log as errored).\n",
     nrow(k12_baseline), nrow(he_baseline), nrow(flagged), sum(!is.na(flagged$scrape_error))
   ))
-  cat(sprintf(
-    "Statewide feed: %d postings; %d district(s) we scrape directly have %d posting(s) counted from it that their own board doesn't list.\n",
-    safety_net_summary$total_feed_vacancies, length(safety_net_summary$fallback_districts), safety_net_summary$total_fallback_vacancies
-  ))
+  if (!is.null(safety_net_summary)) {
+    cat(sprintf(
+      "Statewide feed: %d postings; %d district(s) we scrape directly have %d posting(s) counted from it that their own board doesn't list.\n",
+      safety_net_summary$total_feed_vacancies, length(safety_net_summary$fallback_districts), safety_net_summary$total_fallback_vacancies
+    ))
+  }
   if (nrow(flagged) > 0) print(flagged)
   utils::write.csv(flagged, out_csv, row.names = FALSE)
   invisible(flagged)
