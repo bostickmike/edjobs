@@ -6,6 +6,9 @@
 * `check_drift_step()` and `corroborate_drift_step()` skip `summarize_central_safety_net()` and the `"Statewide
   feed:"` line when `state_config(feed = NULL)` is set (`build_drift_report_markdown()` also guards a NULL
   `feed_short_name`), and `location_town()` skips state-abbreviation matching when `state_abbrev` is `NA`.
+* `ccd_district_towns()` and `fill_k12_locations()` use `pad_nces_id()` rather than `as.integer()` so leading-zero
+  7-digit NCES LEAIDs pad without coercion warnings or `"     NA"` strings, and `test-toy-state.R` also exercises
+  `run_expectations_step()`, `salary_drift_step()`, `check_census_step()`, and `refresh_posting_status()` with `feed = NULL`.
 
 # edjobs 0.123.0
 

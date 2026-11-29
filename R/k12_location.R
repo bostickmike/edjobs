@@ -14,12 +14,11 @@
 #' @return NCES_LEAID (7 digits, text), Office_Town, School_Towns (sorted, "; " between), CCD_Year.
 #' @export
 ccd_district_towns <- function(schools, districts, year) {
-  id <- function(x) sprintf("%07d", as.integer(x))
   town <- function(x) { x <- trimws(as.character(x)); ifelse(is.na(x) | !nzchar(x), NA_character_, x) }
-  st <- data.frame(leaid = id(schools$leaid), town = town(schools$city_location), stringsAsFactors = FALSE)
+  st <- data.frame(leaid = pad_nces_id(schools$leaid), town = town(schools$city_location), stringsAsFactors = FALSE)
   st <- st[!is.na(st$town), , drop = FALSE]
   school_towns <- tapply(st$town, st$leaid, function(t) paste(sort(unique(t)), collapse = "; "))
-  out <- data.frame(NCES_LEAID = id(districts$leaid), Office_Town = town(districts$city_location), stringsAsFactors = FALSE)
+  out <- data.frame(NCES_LEAID = pad_nces_id(districts$leaid), Office_Town = town(districts$city_location), stringsAsFactors = FALSE)
   out$School_Towns <- unname(school_towns[out$NCES_LEAID])
   out$CCD_Year <- as.character(year)
   out <- out[!duplicated(out$NCES_LEAID), , drop = FALSE]
@@ -90,8 +89,8 @@ fill_k12_locations <- function(df, towns, district_ids, feed_rows = rep(FALSE, n
   stopifnot(length(feed_rows) == nrow(df))
   changes <- c(filled = 0L, corrected = 0L)
   if (nrow(df) == 0 || is.null(towns) || nrow(towns) == 0) return(structure(df, location_changes = changes))
-  lea <- unname(district_ids[as.character(df$District)])
-  lea <- ifelse(is.na(lea) | !nzchar(lea), NA_character_, sprintf("%07d", suppressWarnings(as.integer(lea))))
+  lea <- pad_nces_id(unname(district_ids[as.character(df$District)]))
+  lea[!is.na(lea) & !nzchar(lea)] <- NA_character_
   hit <- match(lea, towns$NCES_LEAID)
   office <- towns$Office_Town[hit]
   school_towns <- strsplit(ifelse(is.na(towns$School_Towns[hit]), "", towns$School_Towns[hit]), "; ", fixed = TRUE)

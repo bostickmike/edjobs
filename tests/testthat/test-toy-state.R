@@ -172,6 +172,59 @@ test_that("weekly checks and canaries run cleanly with no statewide feed (feed =
                                                     data_he = unique(r2$he$Institution)))
   expect_false("Feed" %in% cal$Segment)
 
+  exp_out <- capture.output(exp_res <- run_expectations_step(file.path(env$toy_dir, "run_expectations.csv"),
+                                                            run_date = as.Date("2026-11-09"),
+                                                            out_csv = file.path(out, "run_exp.csv"),
+                                                            report_path = report))
+  expect_true(all(exp_res$Status == "pass"))
+  expect_true(any(grepl("Run expectations", exp_out)))
+
+  utils::write.csv(data.frame(
+    District = c("Alder Creek School District", "Cedar Flats School District"),
+    County = c("North County", "South County"),
+    BA_Base = c(48000, 46000),
+    Median_Household_Income = c(62000, 58000),
+    Median_Gross_Rent = c(950, 900),
+    Mining_Employment_Share = c(0.02, 0.04),
+    Population_Change_Pct = c(0.03, -0.01),
+    Child_Poverty_Rate = c(0.11, 0.14),
+    stringsAsFactors = FALSE
+  ), file.path("app", "salarymap2.csv"), row.names = FALSE)
+  utils::write.csv(data.frame(
+    Name = c("Alder Creek College", "Central Toyland College"),
+    County = c("North County", "South County"),
+    Median_Household_Income = c(62000, 58000),
+    Median_Gross_Rent = c(950, 900),
+    Mining_Employment_Share = c(0.02, 0.04),
+    Population_Change_Pct = c(0.03, -0.01),
+    stringsAsFactors = FALSE
+  ), file.path("app", "salarymap.csv"), row.names = FALSE)
+  cfg$salary_checks <- salary_checks(
+    coverage = data.frame(name = "Base Pay", file = "salarymap2.csv", column = "BA_Base", stringsAsFactors = FALSE)
+  )
+  set_state_config(cfg)
+  expect_output(salary_drift_step("app", report_path = report,
+                                  previous = function(f) utils::read.csv(file.path("app", f), stringsAsFactors = FALSE)),
+                "Salary source coverage and value plausibility look healthy")
+  expect_output(check_census_step("app", report_path = report),
+                "Census source coverage and value plausibility look healthy")
+
+  httr2::local_mocked_responses(function(req) {
+    httr2::response(status_code = 200, url = req$url,
+                    headers = list("Content-Type" = "text/html"),
+                    body = charToRaw("<html><body>This job is no longer accepting applications</body></html>"))
+  })
+  ps <- suppressMessages(refresh_posting_status(
+    k12_archive_dir = file.path(out, "Archivek12_Data"),
+    he_archive_dir = file.path(out, "Archived_HE_Data"),
+    status_path = file.path(out, "posting_status.csv"),
+    extra_checks = NULL,
+    run_date = as.Date("2026-11-09"),
+    pause = 0
+  ))
+  expect_true(file.exists(file.path(out, "posting_status.csv")))
+  expect_equal(names(ps), POSTING_STATUS_COLUMNS)
+
   withr::local_envvar(CENSUS_API_KEY = "")
   httr2::local_mocked_responses(function(req) {
     httr2::response(status_code = 200, url = req$url,
