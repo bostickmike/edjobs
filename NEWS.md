@@ -1,3 +1,11 @@
+# edjobs 0.122.0
+
+* `k12_salarymap2_rows(salarymap2, registry, extra_entities)`: salarymap2.csv's rows and fixed columns (`NCES_LEAID`
+  as an integer, `County`, `Latitude`, `Longitude`, `Job_Link`) from the K-12 registry plus the state's extra map
+  entities (Wyoming's WSBA-listed employers with no registry row), additions and removals named; other columns and
+  their order kept (gap 3 slice 3). Wyoming's `refresh_k12_static_columns()` generalized; Montana's inline join did the
+  same. On both states' files today: Wyoming byte-identical, Montana every value identical.
+
 # edjobs 0.121.0
 
 * `scrape_k12(config)` and `k12_config()`: the weekly K-12 board scrape as one call (Utah phase 0, gap 3 slice 2), on
