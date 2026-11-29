@@ -10,35 +10,16 @@
 # GAP 2 (was toy_posting_identity()) is edjobs k12_posting_identity() since 0.115.0: a posting's own link, else
 # district + board + title + posted date, numbered within the run.
 
-# GAP 3: the run itself, one stage after another, writing the app's files. Steps 5-7 of the package review move
-# these stages into package functions; until then every state's Rmd holds them.
+# GAP 3: the weekly K-12 run is scrape_k12() + build_k12(), with Toyland's offline OEWS table and out_dir paths.
 toy_k12_run <- function(out_dir, run_date, session_factory = NULL) {
-  app <- file.path(out_dir, "app"); archive <- file.path(out_dir, "Archivek12_Data")
-  dir.create(app, recursive = TRUE, showWarnings = FALSE); dir.create(archive, showWarnings = FALSE)
+  cfg <- current_state_config()
+  cfg$app_dir <- file.path(out_dir, "app")
+  cfg$k12$archive_dir <- file.path(out_dir, "Archivek12_Data")
   registry <- read_k12_registry(toy_registry_csv)
-
-  # Scrape: every registry row through the package's dispatch.
-  raw <- lapply(seq_len(nrow(registry)), function(i) {
-    row <- registry[i, ]
-    call <- resolve_scraper_call(row$District)
-    df <- safe_scrape(row$District, function() run_scraper_call(call, session_factory, envir = asNamespace("edjobs")),
-                      expected_cols = "title", log_path = file.path(out_dir, "scrape_log.csv"))
-    k12_raw_rows(df, row)
-  })
-  rows <- dplyr::bind_rows(raw)
-  rows$date_posted <- standardize_date(rows$date_posted)
-  rows$title <- fix_title_encoding(rows$title)
-  rows <- k12_posting_identity(move_title_detail(rows))
-  rows$Archive_Date <- as.character(run_date)
-  # Board ads from before the previous school year are flagged, kept in the archive and not counted
-  # (flag_stale_board_postings(); the toy has no statewide feed, so every row is a board row).
-  rows <- flag_stale_board_postings(rows, run_date)
-  utils::write.csv(rows, file.path(archive, paste0("combined_", run_date, ".csv")), row.names = FALSE)
-
-  # Build this run's files and append them to the accumulated ones.
-  oews <- utils::read.csv(file.path(toy_dir, "oews_role_wages.csv"), colClasses = c(Area_Code = "character", SOC = "character", Year = "character"))
-  combinedclean <- build_k12_combinedclean(dplyr::distinct(drop_stale_rows(rows)), oews, registry[c("District", "County")], state = "ZZ")
-  utils::write.csv(combinedclean, file.path(app, "combinedclean.csv"), row.names = FALSE)
-  write_k12_history(combinedclean, app)
-  invisible(combinedclean)
+  frames <- scrape_k12(cfg, registry, session_factory = session_factory, envir = asNamespace("edjobs"),
+                       log_path = file.path(out_dir, "scrape_log.csv"))
+  oews <- utils::read.csv(file.path(toy_dir, "oews_role_wages.csv"),
+                          colClasses = c(Area_Code = "character", SOC = "character", Year = "character"))
+  out <- build_k12(frames, config = cfg, registry = registry, run_date = run_date, oews_wages = oews)
+  invisible(out$combinedclean)
 }

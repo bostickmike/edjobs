@@ -21,8 +21,8 @@ list changes, so a step that moves into the package shows up as a shorter list. 
 `read_k12_registry()` since 0.113.0; one raw-row shape for every board's fetch is `k12_raw_rows()` since 0.114.0; a
 posting's ID is `k12_posting_identity()` since 0.115.0):
 
-1. `toy_k12_run()`: the stages in order (scrape, archive, combinedclean, teacher rows, totals, the accumulated files).
-   Review steps 5 to 7 (pipeline stages as package functions).
+1. `toy_k12_run()`: passes Toyland's offline OEWS table and `out_dir` paths to `scrape_k12()` and `build_k12()`. Review
+   steps 5 to 7 (pipeline stages as package functions).
 
 Not code any more: how each platform is scraped. AppliTrack, SchoolSpring and TedK12 come from the package's
 `default_scraper_specs()` (review step 4, 0.46.0), so a district on a known platform is one registry row. Toyland

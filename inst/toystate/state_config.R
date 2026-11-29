@@ -7,6 +7,10 @@ toy_registry_csv <- file.path(toy_dir, "k12_district_registry.csv")
 set_state_config(state_config(
   state = "Toyland", fips = "99", app_dir = "app", timezone = "America/Chicago",
   oews_areas = file.path(toy_dir, "oews_areas.csv"),
+  k12 = k12_config(
+    expected_cols = list(AppliTrack = "title", SchoolSpring = "title", TedK12 = "title", Apptegy = "title"),
+    fill_locations = FALSE, refresh_endings = FALSE
+  ),
   scraper_sources = list(scraper_registry(
     toy_registry_csv, name_col = "District", where = "k12_district_registry.csv",
     # AppliTrack, SchoolSpring and TedK12 come from the package (default_scraper_specs()): a district on one of

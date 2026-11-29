@@ -1,3 +1,15 @@
+# edjobs 0.123.0
+
+* `build_k12(frames, config, registry, run_date)`: the weekly K-12 build as one call (Utah phase 0, gap 3 slice 4),
+  on `run_he()`'s pattern (`state_config(k12 = k12_config(...))`): standardizes `date_posted` per frame, flags stale
+  board ads (`flag_stale_board_postings()`, leaving statewide-feed rows unflagged), runs `feed_step` (or binds
+  `frames`), repairs text encoding on `text_cols`, fills district towns (`fill_k12_locations()`, optionally correcting
+  feed towns via `correct_feed_locations`), trims title detail (`move_title_detail()`), assigns posting identity
+  (`identity`) and runs `after_identity`, writes the raw archive, refreshes SchoolSpring endings, builds
+  `combinedclean.csv` (`combinedclean` hook or `build_k12_combinedclean()`), and appends the history files
+  (`write_k12_history()`). Toyland (`inst/toystate/pipeline.R`) runs through `scrape_k12()` + `build_k12()`, and both
+  states' recorded-archive replays match their old combine chunks cell for cell.
+
 # edjobs 0.122.0
 
 * `k12_salarymap2_rows(salarymap2, registry, extra_entities)`: salarymap2.csv's rows and fixed columns (`NCES_LEAID`
