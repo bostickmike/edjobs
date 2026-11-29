@@ -1,3 +1,12 @@
+# edjobs 0.124.0
+
+* Toyland (`inst/toystate/`) now covers colleges (`he_institution_registry.csv`, `places.csv`, `toy_he_run()` using
+  `scrape_he()` + `run_he()`, PeopleAdmin + NEOGOV fixtures) and the "no statewide feed" (`feed = NULL`) weekly
+  checks in package CI (`test-toy-state.R`).
+* `check_drift_step()` and `corroborate_drift_step()` skip `summarize_central_safety_net()` and the `"Statewide
+  feed:"` line when `state_config(feed = NULL)` is set (`build_drift_report_markdown()` also guards a NULL
+  `feed_short_name`), and `location_town()` skips state-abbreviation matching when `state_abbrev` is `NA`.
+
 # edjobs 0.123.0
 
 * `build_k12(frames, config, registry, run_date)`: the weekly K-12 build as one call (Utah phase 0, gap 3 slice 4),

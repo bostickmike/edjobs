@@ -23,9 +23,11 @@ location_town <- function(location, places, state_abbrev) {
     loc <- gsub("[[:space:]]+", " ", trimws(loc))
     if (!nzchar(loc)) return(NA_character_)
     loc <- gsub("\\bFt\\.? ", "Fort ", loc)
-    cands <- c(regmatches(loc, regexpr(paste0("[A-Za-z .'-]+(?=, ", state_abbrev, "\\b)"), loc, perl = TRUE)),
-               sub(paste0("^US-", state_abbrev, "-"), "",
-                   regmatches(loc, regexpr(paste0("^US-", state_abbrev, "-[A-Za-z .'-]+"), loc))),
+    cands <- c(if (!is.na(state_abbrev) && nzchar(state_abbrev)) c(
+                 regmatches(loc, regexpr(paste0("[A-Za-z .'-]+(?=, ", state_abbrev, "\\b)"), loc, perl = TRUE)),
+                 sub(paste0("^US-", state_abbrev, "-"), "",
+                     regmatches(loc, regexpr(paste0("^US-", state_abbrev, "-[A-Za-z .'-]+"), loc)))
+               ),
                trimws(strsplit(sub("\\(.*$", "", loc), " - ", fixed = TRUE)[[1]]), loc)
     cands <- trimws(sub("^.*( - |, )", "", cands))
     hit <- towns[match(tolower(cands), key)]

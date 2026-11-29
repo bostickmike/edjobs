@@ -1270,6 +1270,7 @@ build_drift_report_markdown <- function(
   intro_explanation = NULL,
   judged_empty = NULL
 ) {
+  if (is.null(feed_short_name) || !nzchar(feed_short_name)) feed_short_name <- "statewide feed"
   n_empty <- if (is.null(judged_empty)) 0L else nrow(judged_empty)
   if (nrow(actionable) == 0 && n_empty == 0) return(character(0))
 
