@@ -64,3 +64,18 @@ test_that("he_salarymap_rows(): the registry is the list; fixed columns from it;
   fresh <- he_salarymap_rows(NULL, reg)
   expect_equal(names(fresh), c("Name", "County", "Longitude", "Latitude", "Link"))
 })
+
+test_that("k12_salarymap2_rows(): registry + extra entities are the list; fixed columns from it; NCES_LEAID an integer", {
+  reg <- data.frame(District = c("A SD", "B SD"), NCES_LEAID = c("3000001", "3000002"), County = c("North", "South"),
+                    Latitude = c(45, 46), Longitude = c(-110, -111), Job_Link = c("https://a", "https://b"))
+  feed_only <- data.frame(District = "Boys School", NCES_LEAID = NA, County = "West", Latitude = 44, Longitude = -108,
+                          Job_Link = "https://c")
+  old <- data.frame(District = c("Gone SD", "B SD", "Boys School"), NCES_LEAID = c(1L, 3000002L, NA), CCD_Link = "x",
+                    County = "stale", Latitude = 0, Longitude = 0, Job_Link = "old", Teachers = c(1, 2, 3))
+  expect_message(expect_message(out <- k12_salarymap2_rows(old, reg, feed_only), "added.*A SD"), "removed.*Gone SD")
+  expect_equal(out$District, c("B SD", "Boys School", "A SD"))
+  expect_equal(names(out), names(old))
+  expect_type(out$NCES_LEAID, "integer"); expect_equal(out$NCES_LEAID, c(3000002L, NA, 3000001L))
+  expect_equal(out$County, c("South", "West", "North")); expect_equal(out$Teachers, c(2, 3, NA))
+  expect_error(k12_salarymap2_rows(old, reg, transform(feed_only, District = "A SD")), "listed twice")
+})

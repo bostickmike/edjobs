@@ -84,3 +84,36 @@ scrape_k12 <- function(config = current_state_config(), registry = read_k12_regi
   if (!is.null(k12$frame_order)) frames <- frames[k12$frame_order]
   frames
 }
+
+#' salarymap2.csv's rows and fixed columns from the K-12 registry
+#'
+#' The state's list of map entities is the registry plus `extra_entities` (Wyoming's WSBA-listed employers with no
+#' registry row): an entity missing from `salarymap2` gets a row, a row in neither goes, each named in a message;
+#' `NCES_LEAID` (an integer, as salarymap2.csv stores it), `County`, `Latitude`, `Longitude` and `Job_Link` come from the
+#' list, every other column and the columns' order are kept. Mike's rule for the colleges (2026-11-28,
+#' [he_salarymap_rows()]); both states already worked this way for K-12 (Montana's join, Wyoming's
+#' `refresh_k12_static_columns()`, moved here in 0.122.0).
+#' @param salarymap2 The current `salarymap2.csv` (`NULL` or zero rows: built from the list).
+#' @param registry The K-12 registry ([read_k12_registry()]).
+#' @param extra_entities A data frame with `District` and the fixed columns, or `NULL`.
+#' @return The data frame to write.
+#' @export
+k12_salarymap2_rows <- function(salarymap2, registry = read_k12_registry(), extra_entities = NULL) {
+  fixed <- c("NCES_LEAID", "County", "Latitude", "Longitude", "Job_Link")
+  cols <- c("District", fixed)
+  list_rows <- rbind(as.data.frame(registry)[, cols], if (!is.null(extra_entities)) as.data.frame(extra_entities)[, cols])
+  if (anyDuplicated(list_rows$District)) stop("k12_salarymap2_rows(): a district is listed twice: ",
+                                              paste(unique(list_rows$District[duplicated(list_rows$District)]), collapse = "; "))
+  list_rows$NCES_LEAID <- suppressWarnings(as.integer(list_rows$NCES_LEAID))
+  if (is.null(salarymap2) || !nrow(salarymap2)) return(list_rows)
+  added <- setdiff(list_rows$District, salarymap2$District); removed <- setdiff(salarymap2$District, list_rows$District)
+  if (length(added)) message("salarymap2.csv: added from the registry: ", paste(added, collapse = "; "))
+  if (length(removed)) message("salarymap2.csv: removed (no longer in the registry): ", paste(removed, collapse = "; "))
+  out <- salarymap2[salarymap2$District %in% list_rows$District, , drop = FALSE]
+  if (length(added)) out <- dplyr::bind_rows(out, data.frame(District = added, stringsAsFactors = FALSE))
+  i <- match(out$District, list_rows$District)
+  for (col in fixed) out[[col]] <- list_rows[[col]][i]
+  out <- out[, union(names(salarymap2), cols), drop = FALSE]
+  rownames(out) <- NULL
+  out
+}
