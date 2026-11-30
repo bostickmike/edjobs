@@ -124,7 +124,9 @@ evaluate_run_expectations <- function(exp, run_date = Sys.Date(), root = ".") {
   run_date <- as.Date(run_date)
   cache <- list()
   out <- exp
-  out$Value <- NA_real_; out$Status <- NA_character_; out$Detail <- ""
+  out$Value <- rep(NA_real_, nrow(exp))
+  out$Status <- rep(NA_character_, nrow(exp))
+  out$Detail <- rep("", nrow(exp))
   for (i in seq_len(nrow(exp))) {
     af <- as.Date(exp$applies_from[i], optional = TRUE); ex <- as.Date(exp$expires[i], optional = TRUE)
     if (!is.na(af) && run_date < af) { out$Status[i] <- "not_yet"; next }

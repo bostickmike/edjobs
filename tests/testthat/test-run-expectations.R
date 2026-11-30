@@ -117,3 +117,17 @@ test_that("an .xlsx file's numbers compare as numbers, as a .csv's do", {
   exp2 <- exp_row(id = "xlsx_small", file = "data.xlsx", filter = "Pay_Min > 9000", min = "0")
   expect_equal(evaluate_run_expectations(exp2, run_date = "2026-11-13", root = dir)$Value, 2)
 })
+
+test_that("a zero-row expectations table evaluates cleanly without crashing", {
+  dir <- with_data_dir()
+  csv <- file.path(dir, "empty_exp.csv")
+  write.csv(exp_row()[0, ], csv, row.names = FALSE)
+  exp <- read_run_expectations(csv)
+  expect_equal(nrow(exp), 0)
+  expect_length(validate_run_expectations(exp, root = dir), 0)
+  res <- evaluate_run_expectations(exp, run_date = "2026-11-13", root = dir)
+  expect_equal(nrow(res), 0)
+  expect_equal(names(res), c(RUN_EXPECTATION_COLUMNS, "Value", "Status", "Detail"))
+  expect_equal(build_run_expectations_report_markdown(res),
+               "**Run expectations:** 0 checked, 0 passed, 0 failed, 0 errored (0 not yet due, 0 expired).")
+})
