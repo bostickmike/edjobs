@@ -5,10 +5,12 @@ test_that("k12_link_posting_id keys each platform's per-posting link; board page
          "https://fremont2.tedk12.com/hire/ViewJob.aspx?JobID=77",
          "https://kalispellpublicschoolsmt.tylerportico.com/tess/citizen/jobs/job-list/1271",
          "https://k.tylerportico.com/tess/citizen/jobs/job-list/a76ba87a-ff37-4194-9f9d-b47800b87221",
+         "https://juabschooldistrictut.employeeaccess.tylerapp.com/resident/jobs/job-list/b90b4405-4e34-4561-a96e-b50c00a3f02c",
          "https://laramie1.schoolspring.com/", "https://goshen.tedk12.com/hire/index.aspx", NA)
   expect_equal(k12_link_posting_id(u), c("applitrack:bighorn1:1534", "schoolspring:5569023", "redrover:jcsd1:12345",
                                          "tedk12:fremont2:77", "tylerportico:kalispellpublicschoolsmt:1271",
                                          "tylerportico:k:a76ba87a-ff37-4194-9f9d-b47800b87221",
+                                         "tylerportico:juabschooldistrictut:b90b4405-4e34-4561-a96e-b50c00a3f02c",
                                          NA, NA, NA))
   expect_equal(k12_link_posting_id(NULL), character(0))
 })
