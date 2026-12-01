@@ -82,7 +82,8 @@ test_that("k12_posting_source_label(): the labels both states' archives carry; a
                c("AppliTrack (direct district board)", "SchoolSpring (direct district board)",
                  "TedK12 (direct district board)", "Red Rover (direct district board)",
                  "Apptegy district site (direct board)", NA))
-  expect_equal(k12_posting_source_label("TextBoard"), "District site (direct board)")
+  expect_equal(k12_posting_source_label(c("TextBoard", "Joomla")),
+               c("District site (direct board)", "Joomla district site (direct board)"))
   expect_warning(lab <- k12_posting_source_label("NoSuchPlatform"), "No Posting_Source label")
   expect_equal(lab, "NoSuchPlatform (direct board)")
 })

@@ -1,7 +1,10 @@
 # edjobs 0.144.0
 
-* `K12_PLATFORM_SOURCE_LABELS` gains `TextBoard = "District site (direct board)"`: a text board is a district's own
-  job page (Utah's Murray and Morgan), so its rows no longer fall back to `"TextBoard (direct board)"` with a warning.
+* `K12_PLATFORM_SOURCE_LABELS` gains `Joomla = "Joomla district site (direct board)"` and
+  `TextBoard = "District site (direct board)"`. `scrape_k12()` labels rows by platform, so Utah's Wayne (Joomla) and
+  Murray and Morgan (TextBoard) fell back to `"<platform> (direct board)"` with a warning (Utah's first run,
+  2026-12-01: "No Posting_Source label for platform: Joomla"). Montana reads its TextBoard districts through
+  `scrape_registry_platforms()`, which takes the registry's `Posting_Source` column: no change.
 
 # edjobs 0.143.0
 
