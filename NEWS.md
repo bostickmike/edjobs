@@ -1,3 +1,15 @@
+# edjobs 0.125.0
+
+* Tyler Portico / Tyler Employee Access boards move into the package from Montana's `direct_api_scrapers.R`:
+  `fetch_tylerportico_postings(tenant_subdomain, institution_name, board_url = NULL)`,
+  `parse_tylerportico_positions()` and `tylerportico_close_date()`, with a `TylerPortico` entry in
+  `default_scraper_specs()`. `board_url` (the registry's `Job_Link`) may name either the legacy
+  `*.tylerportico.com/tess/citizen` host or `*.employeeaccess.tylerapp.com/resident` (Utah's Juab), and
+  `k12_link_posting_id()` reads both hosts. The parser now also returns posted pay from Tyler's `salaryRange`
+  through `extract_posted_pay()` (on 2026-11-29: Bozeman 6 of 49 postings, Juab 5 of 7). Fixtures are saved live
+  responses (Kalispell, Bozeman, Juab).
+* `evaluate_run_expectations()` returns a 0-row table, rather than failing, when the expectations table is empty.
+
 # edjobs 0.124.0
 
 * Toyland (`inst/toystate/`) now covers colleges (`he_institution_registry.csv`, `places.csv`, `toy_he_run()` using

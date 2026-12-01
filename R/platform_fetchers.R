@@ -776,6 +776,14 @@ parse_redrover_json <- function(json_text, org_slug) {
 # Tyler Portico / Tyler Employee Access (K-12 districts)
 # ---------------------------------------------------------------------------
 
+# Tyler publishes no API documentation. The endpoint was found by reading the tenant's own Angular bundle
+# (main.*.js under .../tess/citizen/): getOpenPositions() calls `${BaseJobBoardHref}/Positions` with
+# BaseJobBoardHref == "api", unauthenticated, and gets every open posting as one JSON array (no pagination).
+# A posting's link (<base>/jobs/job-list/<id>) was confirmed by driving the real app in headless Chrome and
+# reading window.location.href after a click: the route is bound in JS, not a plain <a href>.
+# MT's tylerportico.com tenants 301-redirect to <tenant>.employeeaccess.tylerapp.com/resident (seen 2026-11-29);
+# links are still built from the registry's host so existing Posting_IDs stay the same.
+
 tylerportico_base_url <- function(tenant_subdomain, board_url = NULL) {
   url <- if (length(board_url) == 1 && !is.na(board_url)) trimws(as.character(board_url)) else ""
   if (nzchar(url) && grepl("^https?://[a-z0-9-]+\\.(?:tylerportico\\.com|employeeaccess\\.tylerapp\\.com)/",
@@ -827,6 +835,8 @@ parse_tylerportico_positions <- function(json_text, institution_name, base_url, 
   positions <- jsonlite::fromJSON(json_text, simplifyVector = TRUE)
   if (length(positions) == 0 || nrow(positions) == 0) return(empty)
 
+  # Kalispell returns locationDescription: null on every posting (49 checked 2026-08-06), so the district name
+  # is the fallback; a tenant that fills it (a school name) keeps its own.
   locations <- as.character(positions$locationDescription)
   locations[is.na(locations)] <- ""
   locations <- ifelse(nzchar(locations), locations, institution_name)
@@ -840,6 +850,8 @@ parse_tylerportico_positions <- function(json_text, institution_name, base_url, 
       Location = locations,
       Posted_Date = substr(positions$postingStartDate, 1, 10),
       Link = paste0(base_url, "/jobs/job-list/", positions$id),
+      # The district's own job code ("JP491280 - 1271"); OPI descriptions of the same job quote it ("JP054494"),
+      # an exact key for a statewide feed's matcher (MT's opi_matcher.R).
       Job_Code = if ("code" %in% names(positions)) as.character(positions$code) else NA_character_,
       Close_Date = tylerportico_close_date(positions$postingEndDate, fetched),
       stringsAsFactors = FALSE
@@ -858,6 +870,8 @@ parse_tylerportico_positions <- function(json_text, institution_name, base_url, 
 #' @param fetched Fetch date (default `Sys.Date()`).
 #' @return Character vector of `YYYY-MM-DD` closing dates or `NA_character_`.
 #' @export
+# Measured: 37 of 39 Kalispell postings fetched 2026-11-03 "end" 2027-11-03; 44 of 49 fetched 2026-08-06 "end"
+# 2027-08-06.
 tylerportico_close_date <- function(end_date, fetched = Sys.Date()) {
   end <- as.Date(substr(as.character(end_date), 1, 10))
   placeholder <- seq(as.Date(fetched), by = "1 year", length.out = 2)[2]
