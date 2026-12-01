@@ -1,3 +1,12 @@
+# edjobs 0.136.0
+
+* `fetch_icims_postings()` / `parse_icims_search()`, college registry platform `iCIMS` (`Feed_URL` = the portal's
+  address): iCIMS careers portals' own search pages, 20 cards a page, read to the last page one second apart;
+  robots.txt allows them. First portal: Utah State University (`careers-usu.icims.com`, 10 pages on 2026-12-01, 187
+  cards, 75 with posted pay). Each card's title, posted date, location ("US-UT-Price" written "Price, UT", several joined with "; "),
+  campus name, position type and Advertised Salary (posted pay through `extract_posted_pay()`). Fixtures: pages 1 and
+  10, 2026-12-01. MT and WY have no `iCIMS` rows: no change.
+
 # edjobs 0.135.0
 
 * `fetch_canyons_postings()`, registry platform `Canyons`: Canyons School District's two boards

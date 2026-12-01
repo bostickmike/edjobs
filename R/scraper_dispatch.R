@@ -79,7 +79,7 @@ registry_text <- function(col) {
 #' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, DSDJobs, Nimble, ERPLinq, Canyons, TylerPortico, CyberSchool,
 #' CyberSchoolText, GoogleDoc, Apptegy (rendered text), ApptegyPageBuilder,
 #' GoogleSites, Finalsite, WordPress, Edlio, Joomla, SmartSites, Trakstar. Colleges:
-#' PeopleAdmin, Neogov.
+#' PeopleAdmin, Neogov, iCIMS.
 #' @return A named list of `scraper_spec()`.
 #' @export
 default_scraper_specs <- function() {
@@ -132,6 +132,8 @@ default_scraper_specs <- function() {
     SmartSites   = scraper_spec("fetch_smartsites_postings", list("Job_Link", registry_text("City"))),
     PeopleAdmin  = scraper_spec("fetch_peopleadmin_atom", c("Feed_URL", "Institution")),
     Neogov       = scraper_spec("fetch_neogov_postings", "Feed_URL", parse_fn = "parse_neogov_html"),
+    # Utah State University (UT): the portal's address in Feed_URL.
+    iCIMS        = scraper_spec("fetch_icims_postings", "Feed_URL", parse_fn = "parse_icims_search"),
     Trakstar     = scraper_spec("fetch_trakstar_postings", "Job_Link", parse_fn = "parse_trakstar_list")
   )
 }
