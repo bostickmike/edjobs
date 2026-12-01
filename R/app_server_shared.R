@@ -36,7 +36,8 @@ dashboard_server_shared <- function(input, output, session, data, state_name, fe
   check_district_spec(district_spec, data[["combined_map_data"]])
   file_prefix <- tolower(state_name)
   ccdata <- data[["ccdata"]]
-  combined_map_data <- data[["combined_map_data"]]
+  # Districts whose postings aren't read (NOT_READ_COVERAGE) show no posting figures anywhere.
+  combined_map_data <- mask_not_read_counts(data[["combined_map_data"]])
   combineddata <- data[["combineddata"]]
   data_dictionary <- data[["data_dictionary"]]
   DATA_LOAD_ISSUES <- data[["DATA_LOAD_ISSUES"]]
@@ -393,7 +394,10 @@ dashboard_server_shared <- function(input, output, session, data, state_name, fe
   })
 
   map_filtered <- shiny::reactive({
-    df <- combined_map_data %>% dplyr::filter(Type %in% input$map_types, CurrentCount > 0)
+    # A not-read district keeps its dot (badged) until a search or volume filter asks for postings.
+    keep <- combined_map_data$Type %in% input$map_types &
+      ((!is.na(combined_map_data$CurrentCount) & combined_map_data$CurrentCount > 0) | is_not_read(combined_map_data))
+    df <- combined_map_data[keep, , drop = FALSE]
 
     # Search keyword / role / subject query filter, and the pay band. Both
     # narrow each dot to its matching postings (count, samples, popup).
@@ -522,7 +526,7 @@ dashboard_server_shared <- function(input, output, session, data, state_name, fe
           class = "badge",
           style = "background-color: #2a78d6; font-size: 0.9em; padding: 6px 12px; font-weight: 500; border-radius: 4px;",
           sprintf("Showing %d of %d active locations (%s current openings across filtered locations)",
-                  filtered_n, total_active, format(total_postings, big.mark = ","))
+                  sum(!is_not_read(filtered_df)), total_active, format(total_postings, big.mark = ","))
         )
       }
     }

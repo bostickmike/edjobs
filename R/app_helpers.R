@@ -617,7 +617,10 @@ relabel_spell_status <- function(df, labels = c("Closed / Filled" = "No longer l
 #' @return Numeric vector of marker radii in pixels, between `min_radius` and `max_radius`.
 #' @export
 map_marker_radius <- function(current_count, min_radius = 6, max_radius = 24) {
-  pmin(max_radius, min_radius + 1.2 * sqrt(current_count))
+  # NA (a district whose postings aren't read, NOT_READ_COVERAGE) gets the smallest dot.
+  r <- pmin(max_radius, min_radius + 1.2 * sqrt(current_count))
+  r[is.na(r)] <- min_radius
+  r
 }
 
 #' A download file's column definitions, for its help popover

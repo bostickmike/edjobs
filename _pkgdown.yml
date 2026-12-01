@@ -408,6 +408,8 @@ reference:
   - classify_he_appointment
   - compute_vacancy_rate_domain
   - compute_wow_delta
+  - mask_not_read_counts
+  - NOT_READ_COVERAGE
   - county_moe_summary
   - county_subtitle
   - fill_first_seen

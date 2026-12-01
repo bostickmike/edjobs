@@ -157,6 +157,36 @@ district_column_values <- function(col, rows) {
   if (!is.null(col$range)) dollar_range(rows[[col$range[1]]], rows[[col$range[2]]]) else rows[[col$value]]
 }
 
+#' The data coverage tier of a district whose job board isn't read
+#'
+#' A state with no statewide feed has districts whose postings nothing reads yet. Give such a district this
+#' `Data_Coverage` (through [refresh_data_coverage()]'s `tiers`) and the dashboard keeps its map dot, badged with this
+#' text, but shows no openings, new postings or vacancy rate for it: a 0 there would read as "no jobs" rather than
+#' "not checked". Say which districts these are in a bottom footnote.
+#' @export
+NOT_READ_COVERAGE <- "Postings not read yet"
+
+# TRUE for each row whose postings aren't read (Data_Coverage == NOT_READ_COVERAGE); FALSE without the column.
+is_not_read <- function(df) {
+  if (!"Data_Coverage" %in% names(df)) return(rep(FALSE, nrow(df)))
+  df$Data_Coverage %in% NOT_READ_COVERAGE
+}
+
+#' Blank the posting figures of districts whose postings aren't read
+#'
+#' Sets `CurrentCount`, `WeeklyNew` and `Vacancy_Rate` to `NA` for rows with `Data_Coverage == NOT_READ_COVERAGE`,
+#' so no table, card, plot or popup shows a 0 that only means "not checked". [dashboard_server_shared()] applies it
+#' to the map data.
+#' @param df The map data.
+#' @return `df`, those columns `NA` on not-read rows.
+#' @export
+mask_not_read_counts <- function(df) {
+  nr <- is_not_read(df)
+  if (!any(nr)) return(df)
+  for (col in intersect(c("CurrentCount", "WeeklyNew", "Vacancy_Rate"), names(df))) df[[col]][nr] <- NA
+  df
+}
+
 #' The District Summary table's data
 #'
 #' @param combined_map_data The map data (K-12 rows are `Type == "K-12 District"`).
@@ -327,6 +357,7 @@ district_compare_cards <- function(selected, combined_map_data, spec) {
     row <- k12_rows %>% filter(Name == dname)
     if (nrow(row) == 0) return(NULL)
     vac_rate <- if (!is.na(row$Vacancy_Rate[1])) scales::percent(row$Vacancy_Rate[1], accuracy = 0.1) else "N/A"
+    openings <- if (is.na(row$CurrentCount[1])) "N/A" else row$CurrentCount[1]
     table_rows <- lapply(district_card_rows(row, spec), function(r) {
       tags$tr(tags$td(class = "text-muted", r$label),
               tags$td(style = if (r$small) "text-align: right; font-weight: 600; font-size: 11.5px;" else "text-align: right; font-weight: 600;",
@@ -346,7 +377,7 @@ district_compare_cards <- function(selected, combined_map_data, spec) {
           class = "box-body", style = "padding: 15px;",
           shiny::fluidRow(
             shiny::column(6, div(style = "text-align: center; border-right: 1px solid #eee;",
-                                 div(style = "font-size: 22px; font-weight: 700; color: #2a78d6;", row$CurrentCount[1]),
+                                 div(style = "font-size: 22px; font-weight: 700; color: #2a78d6;", openings),
                                  div(style = "font-size: 11px; text-transform: uppercase; color: #777;", "Active Openings"))),
             shiny::column(6, div(style = "text-align: center;",
                                  div(style = "font-size: 22px; font-weight: 700; color: #e67e22;", vac_rate),
@@ -417,14 +448,15 @@ district_popup_pay_html <- function(df, spec) {
 # The map markers' hover labels and popups (the map observe() both app.R files had; pay lines from the spec).
 # Optional columns: Vacancy_Rate_Shared (with the spec's shared_vacancy_note) and Salary_Note.
 district_map_labels <- function(df) {
+  not_read <- is_not_read(df)
   with(df, sprintf(
     "<strong>%s</strong><br/>%s%s%s",
     Name,
-    ifelse(SearchActive,
+    ifelse(not_read, paste0(NOT_READ_COVERAGE, "<br/>"), ifelse(SearchActive,
            sprintf("<span style='color:#198754;font-weight:600;'>\U0001F3AF %d matching opening%s for \"%s\"</span><br/>",
                    DisplayCount, ifelse(DisplayCount == 1, "", "s"), SearchQuery),
-           sprintf("%d active opening%s<br/>", CurrentCount, ifelse(CurrentCount == 1, "", "s"))),
-    ifelse(!is.na(Vacancy_Rate), sprintf("Vacancy rate: %.1f%%<br/>", Vacancy_Rate * 100), ""),
+           sprintf("%d active opening%s<br/>", CurrentCount, ifelse(CurrentCount %in% 1, "", "s")))),
+    ifelse(!not_read & !is.na(Vacancy_Rate), sprintf("Vacancy rate: %.1f%%<br/>", Vacancy_Rate * 100), ""),
     "<span style='color:#666;font-size:11px;'>Click marker for details & jobs</span>"
   )) %>% lapply(htmltools::HTML)
 }
@@ -437,6 +469,8 @@ district_map_popups <- function(df, spec) {
     ifelse(!is.na(df$Salary_Note), paste0("<div style='font-size:0.85em;color:#666;'>", df$Salary_Note, "</div>"), "")
   } else ""
   pay_lines <- district_popup_pay_html(df, spec)
+  # A not-read district (NOT_READ_COVERAGE): its badge, context and careers page, but no posting figures or jobs link.
+  not_read <- is_not_read(df)
   with(df, paste0(
     "<div><strong>", Name, "</strong><br/>", ifelse(!is.na(Campus_Of), "Higher Ed campus or site", Type), "</div>",
     ifelse(SearchActive,
@@ -453,14 +487,14 @@ district_map_popups <- function(df, spec) {
                   "font-size:0.78em;font-weight:bold;padding:1px 6px;border-radius:8px;'>",
                   Data_Coverage, "</span></div>"),
            ""),
-    "<div>Current openings: <strong>", CurrentCount, "</strong></div>",
+    ifelse(not_read, "", paste0("<div>Current openings: <strong>", CurrentCount, "</strong></div>")),
     ifelse(!is.na(Campus_Note), paste0("<div style='font-size:0.85em;color:#666;'>", Campus_Note, "</div>"), ""),
-    "<div>New this week: ", WeeklyNew, "</div>",
-    ifelse(!is.na(Vacancy_Rate),
+    ifelse(not_read, "", paste0("<div>New this week: ", WeeklyNew, "</div>")),
+    ifelse(!not_read & !is.na(Vacancy_Rate),
            paste0("<div>", ifelse(Type == "K-12 District", "Teacher", "Faculty"),
                   " vacancy rate: ", scales::percent(Vacancy_Rate, accuracy = 0.1), shared_rate, "</div>"),
            ""),
-    ifelse(!SearchActive & nzchar(SampleTitles), paste0("<div>Recent postings: ", SampleTitles, "</div>"), ""),
+    ifelse(!not_read & !SearchActive & nzchar(SampleTitles), paste0("<div>Recent postings: ", SampleTitles, "</div>"), ""),
     ifelse(!is.na(Students_Per_Teacher),
            paste0("<div>Students per ", ifelse(Type == "K-12 District", "teacher", "faculty member"), ": ",
                   sprintf("%.1f", Students_Per_Teacher),
@@ -519,6 +553,7 @@ district_map_popups <- function(df, spec) {
            ""),
     "<div style='margin-top:6px;'>",
     "<a href='", Link, "' target='_blank'>Careers page</a>",
+    ifelse(not_read, "", paste0(
     " &nbsp;|&nbsp; ",
     # Carries the active map search with it, so the Jobs tab opens on just the postings this popup counted.
     # URL-encoded so quotes in the query can't break out of the JS string.
@@ -533,7 +568,7 @@ district_map_popups <- function(df, spec) {
     ifelse(SearchActive,
            paste0("View ", DisplayCount, " matching job", ifelse(DisplayCount == 1, "", "s")),
            "View all jobs"),
-    " &rarr;</a>",
+    " &rarr;</a>")),
     "</div>"
   ))
 }
