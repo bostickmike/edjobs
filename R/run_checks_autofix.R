@@ -331,6 +331,7 @@ corroborate_drift_step <- function(flagged_path = "/tmp/drift_flagged.csv", resu
     if (is.null(config$direct_registry)) utils::read.csv("k12_district_registry.csv", stringsAsFactors = FALSE) else config$direct_registry()
   } else NULL
   scrape_log <- read_if("scrape_log.csv", function(p) utils::read.csv(p, stringsAsFactors = FALSE))
+  he_registry <- read_if("he_institution_registry.csv", function(p) utils::read.csv(p, stringsAsFactors = FALSE))
   # This run's titles per source, so the LLM step counts only titles the scraper missed (edjobs 0.16.0).
   he_current <- read_if(file.path(app_dir, "hedata.xlsx"), function(p) as.data.frame(readxl::read_xlsx(p)))
   k12_source_names <- if (is.null(combined_raw)) character(0) else state_k12_source_names(combined_raw, config)
@@ -392,8 +393,16 @@ corroborate_drift_step <- function(flagged_path = "/tmp/drift_flagged.csv", resu
     }
 
     page_changed <- !is.na(row$scrape_error) && grepl(PAGE_CHANGED_ERROR_PATTERN, row$scrape_error)
+    shared_owner <- shared_board_owner_read(row$name, he_registry, scrape_log)
     if (!is.na(row$scrape_error) && !page_changed) {
       verdict <- "confirmed_broken"
+    } else if (!is.na(shared_owner)) {
+      # A college read from another's board (SharesBoard): the shared page lists the owner's postings too, so
+      # rendering it says nothing about this college. The owner's board was read fine this run, so the drop is
+      # the board's own (MT's Helena College, 2026-11-30: 2 of UM's 35, filed twice as broken).
+      verdict <- "looks_genuinely_empty"
+      llm_note <- sprintf("read from %s's shared board, which this run read fine; %d posting(s) match its location",
+                          shared_owner, as.integer(row$count))
     } else if (is.null(url)) {
       verdict <- "no_url_available"
     } else {
@@ -448,4 +457,24 @@ corroborate_drift_step <- function(flagged_path = "/tmp/drift_flagged.csv", resu
   writeLines(lines, report_path)
   cat("Report written to ", report_path, "\n", sep = "")
   invisible(results)
+}
+
+#' The board owner of a college read from a shared board, when this run read that board
+#'
+#' @param name The flagged source's name.
+#' @param he_registry The college registry (`Institution`, `Platform`, `Feed_URL`), or NULL.
+#' @param scrape_log This run's `scrape_log.csv` (`source`, `status`), or NULL.
+#' @return The owner's name when `name` is a `SharesBoard` row whose board owner (the non-`SharesBoard` row with the
+#'   same `Feed_URL`) logged "ok" in its latest scrape_log entry; `NA` otherwise.
+#' @keywords internal
+shared_board_owner_read <- function(name, he_registry, scrape_log) {
+  if (is.null(he_registry) || is.null(scrape_log) || !all(c("Institution", "Platform", "Feed_URL") %in% names(he_registry)) ||
+      !all(c("source", "status") %in% names(scrape_log))) return(NA_character_)
+  me <- he_registry[he_registry$Institution == name & he_registry$Platform == "SharesBoard", , drop = FALSE]
+  if (!nrow(me)) return(NA_character_)
+  owner <- he_registry$Institution[he_registry$Feed_URL == me$Feed_URL[1] & he_registry$Platform != "SharesBoard"]
+  if (length(owner) != 1) return(NA_character_)
+  log <- scrape_log[scrape_log$source == owner, , drop = FALSE]
+  if (!nrow(log) || !identical(log$status[nrow(log)], "ok")) return(NA_character_)
+  owner
 }

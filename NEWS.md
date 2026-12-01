@@ -1,3 +1,12 @@
+# edjobs 0.140.0
+
+* `corroborate_drift_step()`: a flagged college read from another's board (`SharesBoard` in the college registry)
+  is judged "looks_genuinely_empty", with a note, when its board owner's latest `scrape_log.csv` entry this run is
+  "ok": the board was read and the drop is the board's own. Before, the shared page was rendered and, since it lists
+  the owner's postings too, the college looked broken: MT's Helena College (2 of UM's 35 postings) was filed for an
+  auto-fix twice (MT #181, #185, both closed as real declines). When the owner's scrape failed, the college is
+  rendered as before. WY has no `SharesBoard` rows: no change.
+
 # edjobs 0.139.0
 
 * `fetch_teachersteachers_postings()` / `parse_teachersteachers_jobs()`, registry platform `TeachersTeachers`

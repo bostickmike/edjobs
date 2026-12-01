@@ -150,3 +150,31 @@ test_that("corroboration: a parser's 'page changed' error is rendered and can ge
   expect_equal(res$verdict, "likely_broken")
   expect_match(res$llm_note, "the scraper says the page changed", fixed = TRUE)
 })
+
+test_that("corroboration: a college read from a shared board that was read fine isn't sent for a fix", {
+  # MT's Helena College, 2026-11-30 and 12-01: 2 of UM's 35 shared-board postings matched its location; rendering
+  # the shared page (UM's postings) made it look broken, and it was filed twice (MT #181, #185).
+  old <- current_state_config(); withr::defer(set_state_config(old))
+  root <- withr::local_tempdir(); withr::local_dir(root); dir.create("app")
+  set_state_config(state_config("T", "00", "app",
+    scraper_sources = list(scraper_calls(list(
+      "Helena College" = list(fn = "f", args = list(), url = "https://board.example/um"),
+      "Other College" = list(fn = "f", args = list(), url = "https://board.example/other")), where = "a test"))))
+  write.csv(data.frame(Institution = c("University of Montana", "Helena College", "Other College", "Owner Two"),
+                       Platform = c("Neogov", "SharesBoard", "SharesBoard", "Neogov"),
+                       Feed_URL = c("um", "um", "two", "two")), "he_institution_registry.csv", row.names = FALSE)
+  write.csv(data.frame(timestamp = 1:3, source = c("University of Montana", "Owner Two", "Owner Two"),
+                       status = c("ok", "ok", "error")), "scrape_log.csv", row.names = FALSE)
+  write.csv(data.frame(name = c("Helena College", "Other College"), mean_count = 10.8, n_weeks = 8, count = c(2, 0),
+                       type = "Higher Ed", scrape_error = NA, safety_net_vacancies = 0), "flagged.csv", row.names = FALSE)
+  rendered <- character(0)
+  withr::local_envvar(GEMINI_API_KEY = "")
+  capture.output(res <- corroborate_drift_step("flagged.csv", "results.csv", "report.md",
+                                               render = function(url) { rendered <<- c(rendered, url); "" },
+                                               today = as.Date("2026-12-01")))
+  expect_equal(res$verdict[res$name == "Helena College"], "looks_genuinely_empty")
+  expect_match(res$llm_note[res$name == "Helena College"], "University of Montana's shared board, which this run read fine; 2 posting")
+  # Its owner's latest scrape failed: rendered and judged as before.
+  expect_equal(rendered, "https://board.example/other")
+  expect_equal(shared_board_owner_read("Nope", read.csv("he_institution_registry.csv"), read.csv("scrape_log.csv")), NA_character_)
+})
