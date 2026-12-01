@@ -182,8 +182,10 @@ jobs:
       - name: Snapshot pre-run data for the sanity check
         run: |
           mkdir -p /tmp
-          cp "$APP_DIR/combinedclean.csv" /tmp/baseline_combinedclean.csv
-          cp "$APP_DIR/hedata.xlsx" /tmp/baseline_hedata.xlsx
+          # A new state's first run has no data yet: check_run_row_counts() skips when there's no baseline.
+          for f in combinedclean.csv hedata.xlsx; do
+            if [ -f "$APP_DIR/$f" ]; then cp "$APP_DIR/$f" "/tmp/baseline_$f"; else echo "No $APP_DIR/$f yet (first run): no baseline."; fi
+          done
 
       - name: Pre-flight API canary check
         continue-on-error: true
@@ -233,26 +235,35 @@ jobs:
 
       - name: Refresh K-12 and Higher Ed vacancy duration spells
         run: |
-          Rscript scripts/generate_job_duration_spells.R
-          Rscript scripts/generate_he_job_duration_spells.R
+          # A state without these scripts (Utah before its Listing Duration tabs) skips them.
+          for s in scripts/generate_job_duration_spells.R scripts/generate_he_job_duration_spells.R; do
+            if [ -f "$s" ]; then Rscript "$s"; else echo "No $s in this repo; skipped."; fi
+          done
 
       # Posting-level K-12 and HE spells and Kaplan-Meier durations, rebuilt from the archives each week; a failure
       # here doesn't stop the run.
       - name: Rebuild posting-level K-12 and HE spells
         id: build_posting_spells
         continue-on-error: true
-        run: Rscript scripts/build_posting_spells.R
+        run: |
+          if [ -f scripts/build_posting_spells.R ]; then Rscript scripts/build_posting_spells.R
+          else echo "No scripts/build_posting_spells.R in this repo; skipped."; fi
 
       - name: Sanity-check the new data before committing anything
         run: Rscript .github/scripts/sanity_check.R
 
       - name: Verify every shipped dataset still has the columns app.R expects
-        run: Rscript .github/scripts/verify_schema.R
+        run: |
+          if [ -f .github/scripts/verify_schema.R ]; then Rscript .github/scripts/verify_schema.R
+          else echo "::warning::No .github/scripts/verify_schema.R in this repo: the schema gate did not run."; fi
 
       # Re-run against THIS week's freshly written CSVs (the suite above ran on last week's committed data).
       # Blocking: a range/sign/referential-integrity regression in this week's output must not ship.
       - name: Data-quality invariant sweep on the new data
-        run: Rscript -e 'testthat::test_file("tests/testthat/test-weekly-data-quality.R", stop_on_failure = TRUE)'
+        run: |
+          if [ -f tests/testthat/test-weekly-data-quality.R ]; then
+            Rscript -e 'testthat::test_file("tests/testthat/test-weekly-data-quality.R", stop_on_failure = TRUE)'
+          else echo "::warning::No tests/testthat/test-weekly-data-quality.R in this repo: the data-quality gate did not run."; fi
 
       # The monitoring steps below are diagnostic only: a bug in any of them must never block the data commit and
       # the Connect Cloud redeploy.
@@ -339,7 +350,9 @@ jobs:
       - name: Check a rebuild from the archives reproduces the committed data
         id: check_rebuild_parity
         continue-on-error: true
-        run: Rscript .github/scripts/check_rebuild_parity.R
+        run: |
+          if [ -f .github/scripts/check_rebuild_parity.R ]; then Rscript .github/scripts/check_rebuild_parity.R
+          else echo "No .github/scripts/check_rebuild_parity.R in this repo; skipped."; fi
 
       # run_expectations.csv: what a person expects after a change lands (workflow plan 2026-11-10, 2.1).
       - name: Check this run against run_expectations.csv
@@ -355,6 +368,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # A state without the daily presence check (no presence branch yet) skips this.
+          if ! gh api "repos/$GITHUB_REPOSITORY/branches/presence" --silent 2>/dev/null; then
+            echo "No presence branch in this repo (no daily presence check); skipped."; exit 0
+          fi
           last=$(gh api "repos/$GITHUB_REPOSITORY/commits/presence" --jq '.commit.committer.date')
           days=$(( ( $(date +%s) - $(date -d "$last" +%s) ) / 86400 ))
           echo "Daily presence check: last commit to the presence branch $last ($days day(s) ago)." | tee -a "$GITHUB_STEP_SUMMARY"

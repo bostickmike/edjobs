@@ -1,3 +1,12 @@
+# edjobs 0.129.0
+
+* A new state's first weekly run works (Utah, 2026-12-01). `weekly-run.yml` saves the pre-run baseline only for the
+  files that exist, and `check_run_row_counts()` skips with a message when there's no baseline. The steps that need
+  a state's own script run only when it has one: the two duration-spell scripts, `build_posting_spells.R` and
+  `check_rebuild_parity.R` (skipped with a line in the log), and the schema and data-quality gates (skipped with a
+  `::warning::` naming the missing file, since those are blocking gates). The presence-age check skips a repo with
+  no `presence` branch. MT and WY have every file and the branch: no change.
+
 # edjobs 0.128.0
 
 * `refresh_data_coverage()` takes `key` (default `"District"`), so a state can set colleges' `Data_Coverage` in
