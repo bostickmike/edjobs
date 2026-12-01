@@ -228,6 +228,10 @@ test_that("is_placeholder_posting drops non-jobs but keeps standing applicant po
     "No open positions at this time", "Job Title", "No Jobs"))))
   expect_false(any(is_placeholder_posting(c("Applicant Pool - Substitute Teacher", "MS Science Teacher Job Description",
     "Elementary Teacher", NA))))
+  # Volunteer sign-up forms (Utah's Jordan SD, 2026-12-01); paid volunteer-titled roles stay.
+  expect_true(all(is_placeholder_posting(c("2026-2027 Volunteer Application - Copper Hills High", "Volunteer Applications"))))
+  expect_false(any(is_placeholder_posting(c("Tennis, Head Coach - Boys - Volunteer with Nominal Stipend",
+                                            "Volunteer Coordinator"))))
 })
 
 test_that("numeric HTML entities in titles are decoded, hex forms included", {

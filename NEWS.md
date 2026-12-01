@@ -1,3 +1,12 @@
+# edjobs 0.141.0
+
+* `is_placeholder_posting()` drops volunteer sign-up forms ("Volunteer Application", "Volunteer Applications"), as
+  it drops other board entries that aren't job openings. Utah's Jordan School District lists one per school: 68 of its
+  153 board entries in the 2026-12-01 rehearsal ("2026-2027 Volunteer Application - Copper Hills High"), all
+  classified Other. Paid roles with "volunteer" in the title ("Head Coach - Boys - Volunteer with Nominal Stipend",
+  "Volunteer Coordinator") stay. MT and WY: 0 such titles in the current data and in every K-12 archive (22 MT, 127 WY
+  files): no change.
+
 # edjobs 0.140.0
 
 * `corroborate_drift_step()`: a flagged college read from another's board (`SharesBoard` in the college registry)
