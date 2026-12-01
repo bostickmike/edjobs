@@ -26,7 +26,7 @@ reference:
   - record_source_retrieved
   - source_retrieved_label
   - standardize_date
-- title: "Platform scrapers (AppliTrack, SchoolSpring, PeopleAdmin, NEOGOV)"
+- title: "Platform scrapers (AppliTrack, SchoolSpring, Tyler Portico, PeopleAdmin, NEOGOV)"
   contents:
   - PEOPLEADMIN_CLOSE_LABELS
   - PEOPLEADMIN_OPEN_LABELS
@@ -50,6 +50,9 @@ reference:
   - neogov_job_id
   - NEOGOV_BASE
   - fetch_schoolspring_postings
+  - fetch_tylerportico_postings
+  - parse_tylerportico_positions
+  - tylerportico_close_date
   - parse_schoolspring_json
   - schoolspring_domain
   - fetch_tedk12_postings

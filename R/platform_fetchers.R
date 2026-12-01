@@ -771,3 +771,109 @@ parse_redrover_json <- function(json_text, org_slug) {
   rownames(out) <- NULL
   out
 }
+
+# ---------------------------------------------------------------------------
+# Tyler Portico / Tyler Employee Access (K-12 districts)
+# ---------------------------------------------------------------------------
+
+# Tyler publishes no API documentation. The endpoint was found by reading the tenant's own Angular bundle
+# (main.*.js under .../tess/citizen/): getOpenPositions() calls `${BaseJobBoardHref}/Positions` with
+# BaseJobBoardHref == "api", unauthenticated, and gets every open posting as one JSON array (no pagination).
+# A posting's link (<base>/jobs/job-list/<id>) was confirmed by driving the real app in headless Chrome and
+# reading window.location.href after a click: the route is bound in JS, not a plain <a href>.
+# MT's tylerportico.com tenants 301-redirect to <tenant>.employeeaccess.tylerapp.com/resident (seen 2026-11-29);
+# links are still built from the registry's host so existing Posting_IDs stay the same.
+
+tylerportico_base_url <- function(tenant_subdomain, board_url = NULL) {
+  url <- if (length(board_url) == 1 && !is.na(board_url)) trimws(as.character(board_url)) else ""
+  if (nzchar(url) && grepl("^https?://[a-z0-9-]+\\.(?:tylerportico\\.com|employeeaccess\\.tylerapp\\.com)/",
+                           url, ignore.case = TRUE, perl = TRUE)) {
+    return(sub("/jobs(/.*)?$", "", sub("/+$", "", url)))
+  }
+  paste0("https://", tenant_subdomain, ".tylerportico.com/tess/citizen")
+}
+
+#' Fetch a Tyler Portico / Employee Access board's postings
+#'
+#' Calls the Angular job-board service's unauthenticated `/api/Positions` endpoint (no pagination; returns every
+#' open posting as one JSON array). Accepts either the legacy `*.tylerportico.com/tess/citizen` host or the newer
+#' `*.employeeaccess.tylerapp.com/resident` host via `board_url`, defaulting to `*.tylerportico.com/tess/citizen`
+#' when `board_url` is omitted (which redirects to `employeeaccess.tylerapp.com` on migrated tenants while keeping
+#' existing posting link prefixes).
+#' @param tenant_subdomain Subdomain before `.tylerportico.com` / `.employeeaccess.tylerapp.com`
+#'   (e.g. `"kalispellpublicschoolsmt"`).
+#' @param institution_name District name used as a `Location` fallback when `locationDescription` is blank.
+#' @param board_url Optional board URL (`Job_Link`); when it names a `tylerportico.com` or
+#'   `employeeaccess.tylerapp.com` host, its base path is used for the API call and reconstructed posting links.
+#' @return Data frame of postings, as from [parse_tylerportico_positions()].
+#' @export
+fetch_tylerportico_postings <- function(tenant_subdomain, institution_name, board_url = NULL) {
+  base_url <- tylerportico_base_url(tenant_subdomain, board_url)
+  resp <- request(paste0(base_url, "/api/Positions")) %>% perform_with_retry()
+  parse_tylerportico_positions(resp_body_string(resp), institution_name, base_url)
+}
+
+#' Parse a Tyler Portico `/api/Positions` JSON response
+#'
+#' Extracts `Title`, `Location` (falling back to `institution_name` when `locationDescription` is blank),
+#' `Posted_Date`, `Link` (`<base_url>/jobs/job-list/<id>`), `Job_Code`, `Close_Date` (through
+#' [tylerportico_close_date()]), and posted pay (`Pay_Min`, `Pay_Max`, `Pay_Unit`, `Pay_Text` from `salaryRange` via
+#' [extract_posted_pay()]).
+#' @param json_text Response body from `/api/Positions`.
+#' @param institution_name District name fallback for blank `locationDescription`.
+#' @param base_url Board base URL (without trailing `/api/Positions`), used to build each posting's `Link`.
+#' @param fetched Date the board was fetched, used by [tylerportico_close_date()] to drop placeholder end dates.
+#' @return Data frame with columns `Title`, `Location`, `Posted_Date`, `Link`, `Job_Code`, `Close_Date`, and
+#'   [POSTED_PAY_COLUMNS].
+#' @export
+parse_tylerportico_positions <- function(json_text, institution_name, base_url, fetched = Sys.Date()) {
+  empty <- data.frame(Title = character(0), Location = character(0),
+                      Posted_Date = character(0), Link = character(0), Job_Code = character(0),
+                      Close_Date = character(0), Pay_Min = numeric(0), Pay_Max = numeric(0),
+                      Pay_Unit = character(0), Pay_Text = character(0), stringsAsFactors = FALSE)
+
+  positions <- jsonlite::fromJSON(json_text, simplifyVector = TRUE)
+  if (length(positions) == 0 || nrow(positions) == 0) return(empty)
+
+  # Kalispell returns locationDescription: null on every posting (49 checked 2026-08-06), so the district name
+  # is the fallback; a tenant that fills it (a school name) keeps its own.
+  locations <- as.character(positions$locationDescription)
+  locations[is.na(locations)] <- ""
+  locations <- ifelse(nzchar(locations), locations, institution_name)
+
+  salary_range <- if ("salaryRange" %in% names(positions)) as.character(positions$salaryRange) else rep(NA_character_, nrow(positions))
+  pay <- extract_posted_pay(salary_range)
+
+  out <- cbind(
+    data.frame(
+      Title = positions$title,
+      Location = locations,
+      Posted_Date = substr(positions$postingStartDate, 1, 10),
+      Link = paste0(base_url, "/jobs/job-list/", positions$id),
+      # The district's own job code ("JP491280 - 1271"); OPI descriptions of the same job quote it ("JP054494"),
+      # an exact key for a statewide feed's matcher (MT's opi_matcher.R).
+      Job_Code = if ("code" %in% names(positions)) as.character(positions$code) else NA_character_,
+      Close_Date = tylerportico_close_date(positions$postingEndDate, fetched),
+      stringsAsFactors = FALSE
+    ),
+    pay
+  )
+  rownames(out) <- NULL
+  out
+}
+
+#' Filter Tyler Portico's one-year placeholder closing dates
+#'
+#' Tyler fills an open-ended posting's `postingEndDate` with the fetch date plus one year; returns `NA` for those
+#' placeholders (within one day for time zones) and `YYYY-MM-DD` for real closing dates.
+#' @param end_date Character vector of `postingEndDate` values.
+#' @param fetched Fetch date (default `Sys.Date()`).
+#' @return Character vector of `YYYY-MM-DD` closing dates or `NA_character_`.
+#' @export
+# Measured: 37 of 39 Kalispell postings fetched 2026-11-03 "end" 2027-11-03; 44 of 49 fetched 2026-08-06 "end"
+# 2027-08-06.
+tylerportico_close_date <- function(end_date, fetched = Sys.Date()) {
+  end <- as.Date(substr(as.character(end_date), 1, 10))
+  placeholder <- seq(as.Date(fetched), by = "1 year", length.out = 2)[2]
+  ifelse(is.na(end) | abs(as.numeric(end - placeholder)) <= 1, NA_character_, format(end))
+}

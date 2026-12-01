@@ -52,7 +52,7 @@ k12_link_posting_id <- function(url) {
   pick("recruiting\\.paylocity\\.com/recruiting/jobs/details/(\\d+)", "paylocity:\\1")
   pick("redroverk12\\.com/org/([^/]+)/opening/(\\d+)", "redrover:\\1:\\2")
   pick("([a-z0-9-]+)\\.tedk12\\.com/hire/viewjob\\.aspx\\?jobid=(\\d+)", "tedk12:\\1:\\2")
-  pick("([a-z0-9-]+)\\.tylerportico\\.com/.*/job-list/([0-9a-f-]+)", "tylerportico:\\1:\\2")  # a GUID or a number
+  pick("([a-z0-9-]+)\\.(?:tylerportico\\.com|employeeaccess\\.tylerapp\\.com)/.*/job-list/([0-9a-f-]+)", "tylerportico:\\1:\\2")  # a GUID or a number
   out
 }
 

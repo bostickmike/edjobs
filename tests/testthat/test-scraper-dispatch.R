@@ -423,11 +423,14 @@ test_that("default_scraper_specs: every platform's fetcher is an edjobs export",
 })
 
 test_that("default_scraper_specs resolve a registry row on the shared schema", {
-  reg <- data.frame(District = c("A", "B", "C", "D"), Platform = c("AppliTrack", "Edlio", "Apptegy", "RedRoverK12"),
-                    Platform_Key = c("alpha", "", "", "4161"), City = c("Aton", "Bton", NA, "Dton"),
+  reg <- data.frame(District = c("A", "B", "C", "D", "E"),
+                    Platform = c("AppliTrack", "Edlio", "Apptegy", "RedRoverK12", "TylerPortico"),
+                    Platform_Key = c("alpha", "", "", "4161", "juabschooldistrictut"),
+                    City = c("Aton", "Bton", NA, "Dton", "Nephi"),
                     Job_Link = c("https://www.applitrack.com/alpha/onlineapp/default.aspx", "https://b.example/jobs",
-                                 "https://c.example/page/jobs", "https://connect.redroverk12.com/sd659912"),
-                    List_Start = c("", "^Open$", "", ""), List_Stop = c("", "", "^End$", ""), List_Skip = "",
+                                 "https://c.example/page/jobs", "https://connect.redroverk12.com/sd659912",
+                                 "https://juabschooldistrictut.employeeaccess.tylerapp.com/resident/jobs/job-list/jobs"),
+                    List_Start = c("", "^Open$", "", "", ""), List_Stop = c("", "", "^End$", "", ""), List_Skip = "",
                     stringsAsFactors = FALSE)
   src <- list(scraper_registry(reg, "District", "registry", specs = scraper_specs()))
   a <- resolve_scraper_call("A", src)
@@ -439,6 +442,10 @@ test_that("default_scraper_specs resolve a registry row on the shared schema", {
   expect_equal(c$args, list("https://c.example/page/jobs", NA_character_, "text", NA_character_, "^End$", NA_character_))
   d <- resolve_scraper_call("D", src)
   expect_equal(d$args, list("4161", redrover_org_slug("https://connect.redroverk12.com/sd659912")))
+  e <- resolve_scraper_call("E", src)
+  expect_equal(e$fn, "fetch_tylerportico_postings")
+  expect_equal(e$args, list("juabschooldistrictut", "E",
+                            "https://juabschooldistrictut.employeeaccess.tylerapp.com/resident/jobs/job-list/jobs"))
 })
 
 test_that("scraper_specs adds, replaces and removes by platform; a doubled platform is an error", {

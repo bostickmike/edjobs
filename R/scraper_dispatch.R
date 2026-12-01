@@ -76,7 +76,7 @@ registry_text <- function(col) {
 #' `List_Skip` (K-12), and `Feed_URL`, `Institution` (colleges). Combine with a
 #' state's own specs through [scraper_specs()].
 #'
-#' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, CyberSchool,
+#' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, TylerPortico, CyberSchool,
 #' CyberSchoolText, GoogleDoc, Apptegy (rendered text), ApptegyPageBuilder,
 #' GoogleSites, Finalsite, WordPress, Edlio, Joomla, SmartSites, Trakstar. Colleges:
 #' PeopleAdmin, Neogov.
@@ -98,6 +98,9 @@ default_scraper_specs <- function() {
     RedRoverK12  = scraper_spec("fetch_redrover_postings",
                                 list(registry_text("Platform_Key"), function(row) redrover_org_slug(row$Job_Link)),
                                 parse_fn = "parse_redrover_json"),
+    TylerPortico = scraper_spec("fetch_tylerportico_postings",
+                                list("Platform_Key", "District", registry_text("Job_Link")),
+                                parse_fn = "parse_tylerportico_positions"),
     # Mode and list rules passed as the state Rmds did (0.92.0), so a rule added to a CyberSchool row is read.
     CyberSchool  = scraper_spec("fetch_cyberschool_postings",
                                 c(list("Job_Link", registry_text("City"), function(row) "items"), rules)),
