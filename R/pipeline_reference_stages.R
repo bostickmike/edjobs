@@ -44,7 +44,8 @@ refresh_pay_benchmarks <- function(config = current_state_config(), refresh_oews
 #' Pipeline stage: refresh IPEDS staff pay by category
 #'
 #' `ipeds_staff_salaries.csv`, the labeled fallback for college staff postings that state no pay
-#' ([fetch_ipeds_staff_salaries()], for the colleges in the profile file). A failed fetch keeps the committed file.
+#' ([fetch_ipeds_staff_salaries()], for the colleges in the profile file). A failed fetch keeps the committed file;
+#' a profile file not written yet, or without `IPEDS_UNITID` (a new state's first run), skips the step.
 #' @param file The colleges' profile CSV inside the app folder; its `IPEDS_UNITID` column names them.
 #' @param config The state's config; the session's by default.
 #' @param fetch The fetch, for tests.
@@ -53,7 +54,15 @@ refresh_pay_benchmarks <- function(config = current_state_config(), refresh_oews
 refresh_ipeds_staff_pay <- function(file = "salarymap.csv", config = current_state_config(),
                                     fetch = fetch_ipeds_staff_salaries) {
   if (is.null(config)) stop("refresh_ipeds_staff_pay(): no state config (set_state_config())")
-  unitids <- stats::na.omit(utils::read.csv(file.path(config$app_dir, file))$IPEDS_UNITID)
+  path <- file.path(config$app_dir, file)
+  # A new state's first run has no profile file yet (refresh_he_context() writes it after this step; Utah,
+  # 2026-12-01): skip, and the next run fills the file in.
+  profile <- if (file.exists(path)) utils::read.csv(path) else NULL
+  if (is.null(profile) || !"IPEDS_UNITID" %in% names(profile)) {
+    message("IPEDS staff pay: ", file, " has no IPEDS_UNITID column yet (a first run); skipped this run.")
+    return(invisible(NULL))
+  }
+  unitids <- stats::na.omit(profile$IPEDS_UNITID)
   refresh_or_keep(file.path(config$app_dir, "ipeds_staff_salaries.csv"),
                   function(p) write_reference_file(fetch(as.integer(config$fips), unitids), p, retrieved_source = "Urban IPEDS"))
   invisible(NULL)

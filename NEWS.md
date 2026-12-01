@@ -1,3 +1,10 @@
+# edjobs 0.133.0
+
+* `refresh_ipeds_staff_pay()` skips, with a message, when the colleges' profile file (`salarymap.csv`) doesn't exist
+  yet or has no `IPEDS_UNITID` column: a new state's first run. `refresh_he_context()` calls it before it writes that
+  file, so Utah's first rehearsal (2026-12-01) stopped there ("cannot open file 'Ut_Ed_Jobs/salarymap.csv'"). The
+  next run reads the file and fills `ipeds_staff_salaries.csv`. MT and WY have the file: no change.
+
 # edjobs 0.132.0
 
 * `fetch_nimble_postings()` / `parse_nimble_postings()`, registry platform `Nimble`: Nimble job boards
