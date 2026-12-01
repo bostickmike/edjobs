@@ -20,7 +20,8 @@ K12_PLATFORM_SOURCE_LABELS <- c(
   EdlioTabs = "Edlio district site (direct board)",
   GoogleSitesBespoke = "Google Sites district site (direct board)",
   EducationalNetworks = "Educational Networks district site (direct board)",
-  Apptegy = "Apptegy district site (direct board)", PrairieViewHeuristic = "Prairie View district site (direct board)"
+  Apptegy = "Apptegy district site (direct board)", PrairieViewHeuristic = "Prairie View district site (direct board)",
+  Joomla = "Joomla district site (direct board)", TextBoard = "District site (direct board)"
 )
 
 #' The Posting_Source label of a registry platform

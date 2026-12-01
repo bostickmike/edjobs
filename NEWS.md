@@ -1,3 +1,11 @@
+# edjobs 0.144.0
+
+* `K12_PLATFORM_SOURCE_LABELS` gains `Joomla = "Joomla district site (direct board)"` and
+  `TextBoard = "District site (direct board)"`. `scrape_k12()` labels rows by platform, so Utah's Wayne (Joomla) and
+  Murray and Morgan (TextBoard) fell back to `"<platform> (direct board)"` with a warning (Utah's first run,
+  2026-12-01: "No Posting_Source label for platform: Joomla"). Montana reads its TextBoard districts through
+  `scrape_registry_platforms()`, which takes the registry's `Posting_Source` column: no change.
+
 # edjobs 0.143.0
 
 * `weekly-run.yml`'s commit step adds only the shared output files, state files and archives that exist, with a
