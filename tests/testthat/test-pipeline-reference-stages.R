@@ -174,6 +174,19 @@ test_that("refresh_ipeds_staff_pay asks for the file's colleges and keeps the fi
   expect_identical(utils::read.csv(file.path(f$dir, "scrape_log.csv"))$status, "error")
 })
 
+test_that("refresh_ipeds_staff_pay skips a first run with no profile file or no IPEDS_UNITID column", {
+  f <- e_fixture(); withr::local_dir(f$dir)
+  called <- FALSE
+  unlink(file.path(f$app, "salarymap.csv"))
+  expect_message(refresh_ipeds_staff_pay(config = f$config, fetch = function(...) { called <<- TRUE; data.frame() }),
+                 "no IPEDS_UNITID column yet")
+  utils::write.csv(data.frame(Name = "A College"), file.path(f$app, "salarymap.csv"), row.names = FALSE)
+  expect_message(refresh_ipeds_staff_pay(config = f$config, fetch = function(...) { called <<- TRUE; data.frame() }),
+                 "skipped this run")
+  expect_false(called)
+  expect_false(file.exists(file.path(f$app, "ipeds_staff_salaries.csv")))
+})
+
 test_that("the slice E stages need a state config", {
   expect_error(refresh_pay_benchmarks(NULL), "no state config")
   expect_error(refresh_ipeds_staff_pay(config = NULL), "no state config")

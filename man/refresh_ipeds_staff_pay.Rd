@@ -22,5 +22,6 @@ NULL, invisibly.
 }
 \description{
 \code{ipeds_staff_salaries.csv}, the labeled fallback for college staff postings that state no pay
-(\code{\link[=fetch_ipeds_staff_salaries]{fetch_ipeds_staff_salaries()}}, for the colleges in the profile file). A failed fetch keeps the committed file.
+(\code{\link[=fetch_ipeds_staff_salaries]{fetch_ipeds_staff_salaries()}}, for the colleges in the profile file). A failed fetch keeps the committed file;
+a profile file not written yet, or without \code{IPEDS_UNITID} (a new state's first run), skips the step.
 }
