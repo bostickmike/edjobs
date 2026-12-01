@@ -43,10 +43,16 @@ render_with_stack <- function(rmd, envir = globalenv(), ...) {
 #' @param app_dir The app folder; defaults to the session's `state_config()`.
 #' @param baseline_dir Where the workflow saved `baseline_combinedclean.csv` and `baseline_hedata.xlsx`.
 #' @param threshold The share of last run's rows below which the run stops.
-#' @return The four counts, invisibly.
+#' @return The four counts, invisibly; NULL when there's no baseline (a state's first run).
 #' @export
 check_run_row_counts <- function(app_dir = NULL, baseline_dir = "/tmp", threshold = 0.5) {
   app_dir <- run_app_dir(app_dir)
+  baselines <- file.path(baseline_dir, c("baseline_combinedclean.csv", "baseline_hedata.xlsx"))
+  if (!all(file.exists(baselines))) {
+    # A new state's first run: nothing to compare with (the workflow saves a baseline only when the files exist).
+    cat("No pre-run baseline (a state's first run): row-count check skipped.\n")
+    return(invisible(NULL))
+  }
   old_k12 <- nrow(utils::read.csv(file.path(baseline_dir, "baseline_combinedclean.csv")))
   new_k12 <- nrow(utils::read.csv(file.path(app_dir, "combinedclean.csv")))
   old_he <- nrow(readxl::read_xlsx(file.path(baseline_dir, "baseline_hedata.xlsx")))

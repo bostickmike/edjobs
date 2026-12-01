@@ -29,6 +29,14 @@ test_that("row counts: losing more than half of either side stops the run", {
   expect_output(check_run_row_counts(d$app, baseline_dir = d$root), "Sanity check passed.", fixed = TRUE)
 })
 
+test_that("row counts: a state's first run (no baseline saved) skips the check", {
+  d <- local_app(100, 90, 20, 21)
+  file.remove(file.path(d$root, "baseline_combinedclean.csv"), file.path(d$root, "baseline_hedata.xlsx"))
+  expect_output(n <- check_run_row_counts(d$app, baseline_dir = d$root),
+                "No pre-run baseline (a state's first run): row-count check skipped.", fixed = TRUE)
+  expect_null(n)
+})
+
 test_that("the app folder comes from the state config when not given", {
   d <- local_app(10, 10, 5, 5)
   old <- current_state_config()

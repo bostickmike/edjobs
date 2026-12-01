@@ -14,7 +14,7 @@ check_run_row_counts(app_dir = NULL, baseline_dir = "/tmp", threshold = 0.5)
 \item{threshold}{The share of last run's rows below which the run stops.}
 }
 \value{
-The four counts, invisibly.
+The four counts, invisibly; NULL when there's no baseline (a state's first run).
 }
 \description{
 Guards against \code{safe_scrape()}'s per-source error handling masking a systemic failure (the runner's IP blocked, a
