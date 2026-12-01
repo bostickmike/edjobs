@@ -189,6 +189,27 @@ stale_flags_for_archive <- function(df, run_date, board = TRUE, rule = NULL, col
   flag_stale_board_postings(df, run_date, rule = rule, board = board)
 }
 
+#' Counted rows of an archived run, for the weekly checks' history
+#'
+#' The checks that compare this update's `combinedclean.csv` with earlier weeks (drift, pay coverage) must read each
+#' archive under the same rule: `combinedclean.csv` leaves stale board ads out, the raw archive keeps them. An archive
+#' the rule wrote keeps its flags; an older one is judged now with its own run date ([stale_flags_for_archive()]),
+#' its feed rows (the state's `feed$label` in `Posting_Source`) not judged by their dates. Without this, a board whose
+#' old ads carried pay read as a pay drop (MT's Poplar, flagged every update from 2026-11-28).
+#' @param df One archived run's rows.
+#' @param run_date That run's date.
+#' @param feed_label The feed's `Posting_Source` value, or NULL (no feed).
+#' @return `df` without its stale rows.
+#' @export
+counted_archive_rows <- function(df, run_date, feed_label = state_feed("label")) {
+  feed <- if (!is.null(feed_label) && "Posting_Source" %in% names(df)) {
+    !is.na(df$Posting_Source) & df$Posting_Source == feed_label
+  } else {
+    rep(FALSE, nrow(df))
+  }
+  drop_stale_rows(stale_flags_for_archive(df, as.Date(run_date), board = !feed))
+}
+
 #' Mark feed rows that are the same ad as a stale board posting
 #'
 #' A statewide feed often relists a district's own ad, linking its posting. When that board posting is flagged

@@ -1,3 +1,12 @@
+# edjobs 0.127.0
+
+* The drift and pay-coverage checks read each archived week's counted rows: `counted_archive_rows()` restates an
+  archive written before the stale-ad rule (`stale_flags_for_archive()`, with that run's date; feed rows not judged
+  by their dates) and leaves stale rows out, as `combinedclean.csv` does. Before, the history kept the old board ads
+  and this update's rows didn't, so MT's Poplar (5 of its 6 archived postings with pay were old ads; its 3 counted
+  postings state none) was flagged as a pay drop in every update from 2026-11-28. Replayed on both states' archives
+  (MT 11-26, WY 11-27): the Poplar flag goes; drift flags are the same before and after (MT 3, WY 0).
+
 # edjobs 0.126.0
 
 * `NOT_READ_COVERAGE` ("Postings not read yet"): a `Data_Coverage` tier for a district whose job board nothing reads

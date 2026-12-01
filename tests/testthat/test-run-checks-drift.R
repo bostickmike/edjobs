@@ -52,3 +52,36 @@ test_that("the drift step flags a source that went quiet, at the state's floor, 
   capture.output(f <- check_drift_step(today = "2026-11-01", out_csv = file.path(root, "flagged.csv")))
   expect_equal(nrow(f), 0)
 })
+
+test_that("the archives' stale rows stay out of the drift and pay-coverage history, as out of combinedclean.csv", {
+  # MT's Poplar (12-01): 8 of 11 archived board rows were old ads, 5 of them with pay; the 3 counted ones had none,
+  # so a history with the old ads in it flagged a pay drop that wasn't there. Archives written before the rule (no
+  # Stale_Reason) are judged now with their own run date; the feed's rows aren't judged by their dates.
+  root <- withr::local_tempdir(); withr::local_dir(root)
+  dir.create("app"); dir.create("Archivek12_Data"); dir.create("Archived_HE_Data")
+  weeks <- format(as.Date("2026-10-01") + 7 * 0:3)
+  arch <- data.frame(District = c(rep("P", 11), rep("Q", 5), rep("R", 4)),
+                     title = "Teacher",
+                     date_posted = c(rep("2023-03-01", 8), rep("2026-09-15", 12)),
+                     Posting_Source = c(rep("board", 16), rep("Feed", 4)),
+                     Pay_Min = c(rep(40000, 5), rep(NA, 6), rep(50000, 5), rep(NA, 4)))
+  arch$date_posted[17:20] <- "2023-03-01"   # feed rows: old dates, still counted
+  for (w in weeks) {
+    write.csv(arch, file.path("Archivek12_Data", paste0("combined_", w, ".csv")), row.names = FALSE)
+    writexl::write_xlsx(data.frame(Institution = rep("U", 4), Pay_Min = 1), file.path("Archived_HE_Data", paste0("hedata_", w, ".xlsx")))
+  }
+  feed <- list(short_name = "F", label = "Feed", url = "https://example.org", discrepancy_file = "none.csv")
+  old <- current_state_config(); withr::defer(set_state_config(old))
+  set_state_config(state_config("T", "00", "app", feed = feed))
+  counted <- counted_archive_rows(arch, "2026-11-01")
+  expect_equal(as.vector(table(counted$District)[c("P", "Q", "R")]), c(3, 5, 4))
+  expect_identical(counted_archive_rows(transform(arch, Stale_Reason = NA), "2026-11-01")$District, arch$District)  # its own flags stand
+
+  write.csv(counted[c("District", "Pay_Min", "Posting_Source")], file.path("app", "combinedclean.csv"), row.names = FALSE)
+  writexl::write_xlsx(data.frame(Institution = rep("U", 4), Pay_Min = 1), file.path("app", "hedata.xlsx"))
+  capture.output(pay <- check_pay_coverage_step(today = "2026-11-01", out_csv = file.path(root, "pay.csv"),
+                                                report_path = file.path(root, "report.md")))
+  expect_equal(nrow(pay), 0)
+  capture.output(drift <- check_drift_step(today = "2026-11-01", out_csv = file.path(root, "drift.csv")))
+  expect_equal(nrow(drift), 0)
+})

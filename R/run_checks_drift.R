@@ -14,6 +14,8 @@ state_k12_source_names <- function(df, config = current_state_config()) {
   if (is.null(f)) df$District else f(df)
 }
 
+archive_file_date <- function(path) sub("^[a-z]+_(\\d{4}-\\d{2}-\\d{2}).*$", "\\1", basename(path))
+
 append_drift_report <- function(lines, report_path) {
   if (file.exists(report_path)) {
     write(c("", "---", "", lines), file = report_path, append = TRUE)
@@ -40,7 +42,9 @@ check_drift_step <- function(app_dir = NULL, today = format(Sys.Date(), "%Y-%m-%
   app_dir <- run_app_dir(app_dir)
   config <- current_state_config()
   read_k12_archive <- function(path) {
-    nm <- state_k12_source_names(utils::read.csv(path, stringsAsFactors = FALSE), config)
+    # counted rows only: combinedclean.csv leaves stale board ads out, so the baseline does too
+    nm <- state_k12_source_names(counted_archive_rows(utils::read.csv(path, stringsAsFactors = FALSE),
+                                                      archive_file_date(path)), config)
     if (is.null(nm)) character(0) else nm
   }
   read_he_archive <- function(path) readxl::read_xlsx(path)$Institution
@@ -174,7 +178,9 @@ check_pay_coverage_step <- function(app_dir = NULL, today = format(Sys.Date(), "
   read_csv <- function(f) utils::read.csv(f, stringsAsFactors = FALSE)
   read_xlsx <- function(f) as.data.frame(readxl::read_xlsx(f))
 
-  k12_history <- archive_history("Archivek12_Data", "^combined_.*\\.csv$", read_csv, k12_pay_counts, today)
+  # the archives keep stale board ads; combinedclean.csv doesn't, so the history leaves them out too
+  read_k12 <- function(f) counted_archive_rows(read_csv(f), archive_file_date(f))
+  k12_history <- archive_history("Archivek12_Data", "^combined_.*\\.csv$", read_k12, k12_pay_counts, today)
   he_history <- archive_history("Archived_HE_Data", "^hedata_.*\\.xlsx$", read_xlsx, he_pay_counts, today)
   k12_current <- k12_pay_counts(read_csv(file.path(app_dir, "combinedclean.csv")))
   he_current <- he_pay_counts(read_xlsx(file.path(app_dir, "hedata.xlsx")))
