@@ -1,0 +1,110 @@
+{
+"job_requisitions": [
+{
+"id": 638005380,
+"has_questionnaire": true,
+"job_title": "Faculty Adjunct, Automation Technology",
+"location": {
+"address_line_1": "757 W 800 S",
+"country": "USA",
+"city": "Cedar City",
+"state": "UT",
+"zip": "84720"
+},
+"base_pay_from": 25.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731780,
+"name": "PT Non-Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 638000138,
+"has_questionnaire": true,
+"job_title": "Faculty Adjunct, Welding Technology",
+"location": {
+"address_line_1": "757 W 800 S",
+"country": "USA",
+"city": "Cedar City",
+"state": "UT",
+"zip": "84720"
+},
+"base_pay_from": 25.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731780,
+"name": "PT Non-Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 587683095,
+"has_questionnaire": true,
+"job_title": "Faculty Adjunct, Commercial Driver's License Class A",
+"location": {
+"address_line_1": "733 S Cowboy Way",
+"country": "USA",
+"city": "Kanab",
+"state": "UT",
+"zip": "84741"
+},
+"base_pay_from": 26.0,
+"base_pay_to": 28.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731780,
+"name": "PT Non-Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 554160174,
+"has_questionnaire": true,
+"job_title": "Faculty Adjunct, Firefighter",
+"location": {
+"address_line_1": "757 W 800 S",
+"country": "USA",
+"city": "Cedar City",
+"state": "UT",
+"zip": "84720"
+},
+"base_pay_from": 23.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731780,
+"name": "PT Non-Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 554106958,
+"has_questionnaire": true,
+"job_title": "Student Ambassador",
+"location": {
+"address_line_1": "757 W 800 S",
+"country": "USA",
+"city": "Cedar City",
+"state": "UT",
+"zip": "84720"
+},
+"base_pay_from": 15.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731780,
+"name": "PT Non-Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+}
+],
+"_paging": {
+"offset": 1,
+"size": 100,
+"total": 5
+}
+}

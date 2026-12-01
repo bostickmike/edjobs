@@ -1,3 +1,13 @@
+# edjobs 0.138.0
+
+* `fetch_ukgready_postings()` / `parse_ukgready_requisitions()`, college registry platform `UKGReady` (`Feed_URL` =
+  the careers page, `https://<host>/ta/<company id>.careers?CareersSearch`): the page's own
+  `rest/ui/recruitment/companies/|<id>/job-requisitions` call, paged to its total; robots.txt disallows only `/---`.
+  Four Utah technical colleges on 2026-12-01: Bridgerland 16, Uintah Basin 14, Southwest 5, Tooele 2. Title, "City,
+  ST", employee type, posted pay (`base_pay_from`/`base_pay_to`, `base_pay_frequency`); no dates anywhere in the
+  portal's records (first update that found the job). Fixtures: Bridgerland and Southwest, descriptions and the
+  portal's messages removed. MT and WY have no `UKGReady` rows: no change.
+
 # edjobs 0.137.0
 
 * `fetch_applicantpro_postings()` / `parse_applicantpro_jobs()`, college registry platform `ApplicantPro`
