@@ -1,3 +1,13 @@
+# edjobs 0.126.0
+
+* `NOT_READ_COVERAGE` ("Postings not read yet"): a `Data_Coverage` tier for a district whose job board nothing reads
+  (a state with no statewide feed; Utah, Decision 3, 2026-11-30). `dashboard_server_shared()` blanks such a
+  district's `CurrentCount`, `WeeklyNew` and `Vacancy_Rate` (`mask_not_read_counts()`), so the map keeps its dot
+  (smallest size, no vacancy color) with the badge, careers link and context lines, but no openings, new postings,
+  vacancy rate, sample titles or "View all jobs" link; the District Summary table and compare cards show `NA` /
+  "N/A" rather than 0, and the map's "Showing N of M active locations" counts only read districts. A search or a
+  posting-volume filter leaves not-read dots out. States without the tier see no change.
+
 # edjobs 0.125.0
 
 * Tyler Portico / Tyler Employee Access boards move into the package from Montana's `direct_api_scrapers.R`:

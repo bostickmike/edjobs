@@ -122,3 +122,35 @@ test_that("the shared-vacancy remark needs the column and the spec's note", {
   expect_no_match(district_map_popups(m, fake_spec())[1], "joint figure")
   expect_length(district_map_labels(m), 3)
 })
+
+test_that("a not-read district keeps its badge and context but shows no posting figures (NOT_READ_COVERAGE)", {
+  m <- fake_map(); m$Campus_Of <- NA; m$Campus_Note <- NA; m$SearchActive <- FALSE
+  m$SampleTitles <- c("Teacher", "Aide", ""); m$Enrollment_Change_Pct <- NA; m$Pell_Recipient_Share <- NA
+  m$Faculty_Avg_Salary <- NA; m$School_Pay_County <- NA; m$Link <- "https://x"; m$SearchKeyword <- NA
+  m$SearchBand <- ""; m$SearchQuery <- ""; m$MatchingSample <- ""
+  m$Data_Coverage[2] <- NOT_READ_COVERAGE; m$CurrentCount[2] <- 0L; m$Vacancy_Rate[2] <- 0
+  m <- mask_not_read_counts(m)
+  expect_equal(m$CurrentCount, c(3L, NA, 2L))
+  expect_equal(m$WeeklyNew, c(1L, NA, 0L))
+  expect_equal(m$Vacancy_Rate, c(0.05, NA, 0.02))
+  m$DisplayCount <- m$CurrentCount
+  p <- district_map_popups(m, fake_spec())
+  expect_match(p[2], NOT_READ_COVERAGE, fixed = TRUE)
+  expect_match(p[2], "Careers page", fixed = TRUE)
+  for (s in c("Current openings", "New this week", "vacancy rate", "Recent postings", "View all jobs"))
+    expect_no_match(p[2], s, fixed = TRUE)
+  expect_match(p[1], "Current openings: <strong>3</strong>", fixed = TRUE)
+  expect_match(p[1], "View all jobs", fixed = TRUE)
+  l <- vapply(district_map_labels(m), as.character, character(1))
+  expect_match(l[2], paste0(NOT_READ_COVERAGE, "<br/>"), fixed = TRUE)
+  expect_no_match(l[2], "active opening", fixed = TRUE)
+  expect_match(l[1], "3 active openings", fixed = TRUE)
+  expect_equal(map_marker_radius(m$DisplayCount[2]), 6)
+  s <- district_summary_df(m, fake_spec())
+  expect_true(is.na(s$`Current Openings`[s$District == "South SD"]))
+  expect_equal(s$`Posting Data`[s$District == "South SD"], NOT_READ_COVERAGE)
+  expect_match(as.character(district_compare_cards("South SD", m, fake_spec())), "N/A", fixed = TRUE)
+  # No Data_Coverage column: nothing is masked.
+  expect_identical(mask_not_read_counts(fake_map()[, setdiff(names(fake_map()), "Data_Coverage")]),
+                   fake_map()[, setdiff(names(fake_map()), "Data_Coverage")])
+})
