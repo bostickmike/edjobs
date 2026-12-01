@@ -1,3 +1,15 @@
+# edjobs 0.134.0
+
+* `fetch_erplinq_postings()`, registry platform `ERPLinq`: EMS LINQ applicant portals (six Utah districts: Carbon,
+  Kane, Millard, North Sanpete, Provo, Wasatch; 33,615 students). Each portal's RSS feed (`search_rss.php`) lists every
+  open job (checked against the search page: Carbon 4 of 4, Millard 6 of 6); each job's detail page adds the
+  published date, closing date and Salary field, read one second apart (75 pages across the six on 2026-12-01: all
+  75 with a published date, 37 with a closing date, 37 with pay). The Salary field is pay by definition, so a bare
+  amount ("17.59/hr.", "23.78") is read as one; a unit is set only when the text names one. A bare "&" in a feed
+  (Provo) is escaped before parsing. `parse_erplinq_rss()`, `parse_erplinq_detail()`, `add_erplinq_details()`.
+  Fixtures: Carbon's feed and 4 detail pages, Provo's feed and 3 detail pages, 2026-12-01. MT and WY have no
+  `ERPLinq` rows: no change.
+
 # edjobs 0.133.0
 
 * `refresh_ipeds_staff_pay()` skips, with a message, when the colleges' profile file (`salarymap.csv`) doesn't exist

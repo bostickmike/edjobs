@@ -1,0 +1,504 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+    <title>Applicant Portal - Job Detail</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1">
+    <meta http-equiv="Content-Script-Type" content="text/javascript">
+    <meta http-equiv="Content-Style-Type" content="text/css">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="shortcut icon" type="image/x-icon" href="favicon.ico">
+<script type="text/javascript" src="ajax/phplivex.js"></script>
+<script type="text/javascript">
+var Mail = {
+ "SendEmailHTML": function(){ return new PHPLiveX().Callback({"obj": "Mail", "method": "SendEmailHTML"}, Mail.SendEmailHTML.arguments); },
+"SendApplicantPassword": function(){ return new PHPLiveX().Callback({"obj": "Mail", "method": "SendApplicantPassword"}, Mail.SendApplicantPassword.arguments); }
+};
+var Job = {
+ "ReturnSearchedJobListing": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "ReturnSearchedJobListing"}, Job.ReturnSearchedJobListing.arguments); },
+"LoadJobListing": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "LoadJobListing"}, Job.LoadJobListing.arguments); },
+"ReturnJobFile": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "ReturnJobFile"}, Job.ReturnJobFile.arguments); },
+"ReturnJobSearch": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "ReturnJobSearch"}, Job.ReturnJobSearch.arguments); },
+"ReturnJobStarredListing": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "ReturnJobStarredListing"}, Job.ReturnJobStarredListing.arguments); },
+"UpdateUnStarred": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "UpdateUnStarred"}, Job.UpdateUnStarred.arguments); },
+"SaveJobStar": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "SaveJobStar"}, Job.SaveJobStar.arguments); },
+"ReturnCurrentJobListing": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "ReturnCurrentJobListing"}, Job.ReturnCurrentJobListing.arguments); },
+"ReturnTitleCombo": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "ReturnTitleCombo"}, Job.ReturnTitleCombo.arguments); },
+"ReturnSavedJobListing": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "ReturnSavedJobListing"}, Job.ReturnSavedJobListing.arguments); },
+"DeleteSJobListing": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "DeleteSJobListing"}, Job.DeleteSJobListing.arguments); },
+"ReturnClosedJobListing": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "ReturnClosedJobListing"}, Job.ReturnClosedJobListing.arguments); },
+"ReturnApplicantForJob": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "ReturnApplicantForJob"}, Job.ReturnApplicantForJob.arguments); },
+"UpdateStarred": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "UpdateStarred"}, Job.UpdateStarred.arguments); },
+"SaveApplicantStatus": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "SaveApplicantStatus"}, Job.SaveApplicantStatus.arguments); },
+"ReturnJobCodes": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "ReturnJobCodes"}, Job.ReturnJobCodes.arguments); },
+"ReturnJobTitleCount": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "ReturnJobTitleCount"}, Job.ReturnJobTitleCount.arguments); },
+"ReturnCompletedJobListing": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "ReturnCompletedJobListing"}, Job.ReturnCompletedJobListing.arguments); },
+"SaveJobsCodes": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "SaveJobsCodes"}, Job.SaveJobsCodes.arguments); },
+"PurgeJobs": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "PurgeJobs"}, Job.PurgeJobs.arguments); },
+"UpdateJobCloseStatus": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "UpdateJobCloseStatus"}, Job.UpdateJobCloseStatus.arguments); },
+"UpdateJobCompletedStatus": function(){ return new PHPLiveX().Callback({"obj": "Job", "method": "UpdateJobCompletedStatus"}, Job.UpdateJobCompletedStatus.arguments); }
+};
+
+</script>
+<link rel="stylesheet" type="text/css" media="screen" href="includes/panels.css">
+        <script type="text/javascript" src="scripts/panels.js"></script>
+    <link rel="stylesheet" type="text/css" href="includes/app-screen.css?ap_version=11.0">
+    <link rel="stylesheet" type="text/css" href="includes/menu.css?ap_version=11.0">
+    <script type="text/javascript" src="scripts/common.js?ap_version=11.0"></script>
+    <script type="text/javascript">    
+    function SizeWindow() {
+    	var hObj = document.getElementById('divMenuHolder');
+    	var fObj = document.getElementById('divFooterContent');
+    	var bObj = document.getElementById('divBodyContent');
+    	if(hObj !== null && fObj !== null && bObj !== null) {
+			var win = window.innerHeight;
+			var head = hObj.offsetHeight;
+			var foot = fObj.offsetHeight;
+			var myH = win - head - foot - 20 - 2;
+			if(myH < 200) {
+				myH = 200;
+			}
+			bObj.style.height = myH + 'px';
+		}
+		if(typeof gPopupContainer !== 'undefined' && gPopupContainer !== undefined && gPopupContainer !== null && gPopupContainer.style.display === 'block') {
+			showSubmodal(gPopFrame.src);
+		}
+	}	
+	window.onload = SizeWindow;
+	window.onresize = SizeWindow;
+</script>
+    <style type="text/css">
+        .systemcolorarea1 { background-color:#336699; }
+        .systemcolorarea2 { background-color:#000066; }
+        .systemcolorarea3 { background-color:#336699; }
+        .systemcolorarea4, body { background-color:#E6E5E5; }
+        .systemlightgray { background-color:#F2F2F2; }
+        .systemdarkgray { background-color:#BFBFBF; }
+        .tab-selected-top { border-top: 5px solid #336699 !IMPORTANT; }
+        table.systembordercolor, td.systembordercolor, tr.systembordercolor, div.systembordercolor, .systembordercolor
+        { border-color:#BFBFBF; }
+        table.menu-bottom td {vertical-align: bottom;}
+		/*menu tab colors*/
+		.menu-bg-color{
+			background-color:#336699;
+		}
+		.menu-bg-colora, div.menud-rounded-box{
+			background-color:#000066;
+		}
+		/*menu-top*/
+		.menu-selected-tab {
+			border-bottom:1px solid #000066;
+		}
+		.menu-item-bg-color { background-color:#336699; }
+		.menu-item-bg-color:hover { background-color:#000066; text-decoration: underline !IMPORTANT; }
+		/*app login*/
+		div.default-rounded-box {
+			background-color:#336699;
+			border:none;
+			-webkit-background-clip:padding-box;
+			background-clip:padding-box;
+			-webkit-border-radius: 15px;
+			border-radius: 15px;
+			padding:0px;
+		}
+/*
+        div.menu-top-left-corner, div.menu-bottom-left-corner, div.menu-top-right-corner, div.menu-bottom-right-corner{
+            position:absolute; width:10px; height:10px; background-color:#E6E5E5; overflow:hidden;
+        }
+        div.menu-top-left-inside, div.menu-bottom-left-inside, div.menu-top-right-inside, div.menu-bottom-right-inside{
+            position:relative; font-size:70px; line-height: 23px; font-family:arial; color:#336699;
+        }
+        div.menu-top-left-insidea, div.menu-bottom-left-insidea, div.menu-top-right-insidea, div.menu-bottom-right-insidea{
+            position:relative; font-size:70px; line-height: 23px; font-family:arial; color:#000066;
+        }
+        div.menuw-top-left-corner, div.menuw-bottom-left-corner, div.menuw-top-right-corner, div.menuw-bottom-right-corner{
+            position:absolute; width:10px; height:10px; background-color:#FFFFFF; overflow:hidden;
+        }
+        div.menuw-top-left-inside, div.menuw-bottom-left-inside, div.menuw-top-right-inside, div.menuw-bottom-right-inside{
+            position:relative; font-size:70px; line-height: 23px; font-family:arial; color:#336699;
+        }
+        div.menuw-top-left-insidea, div.menuw-bottom-left-insidea, div.menuw-top-right-insidea, div.menuw-bottom-right-insidea{
+            position:relative; font-size:70px; line-height: 23px; font-family:arial; color:#000066;
+        }
+        div.border-inner{border: solid #336699;border-width: 0 1px;}
+        div.border-inner1{border: solid #BFBFBF;border-width: 0 1px;}
+*/
+        /*#divMenuHolder, #divBodyContent {width:100%;}*/
+        #divBodyContent{
+			overflow-y: auto;
+			border-left: 1px solid #BFBFBF;
+			border-right: 1px solid #BFBFBF;
+			border-bottom: 1px solid #BFBFBF;
+			padding-bottom: 1px;
+		}
+    </style>
+</head>
+<body>
+    <noscript><p>JavaScript is required to use this site.</p><p>Click <a href="usercontrols/enable-javascript.php">here</a>
+        for tips on enabling JavaScript in your browser.</p></noscript>
+    <div id="divMenuHolder" class="tableCenter">
+<table style="width:100%;" cellpadding="0" cellspacing="0" class="menu-bottom">
+    <tr>
+        <td onclick="window.location='applicant/home.php';" class="edarkborderbottom">
+            <div class="menu-bg-color menu-top-tab">
+                <div class="menu-box-contents menu">Home</div>
+            </div>
+        </td>
+        <td class="menuspacing"></td>
+        <td onclick="window.location='search.php';" class="edarkborderbottom">
+            <div class="menu-bg-color menu-top-tab">
+                <div class="menu-box-contents menu">Job&nbsp;Search</div>
+            </div>
+        </td>
+        <td class="menuspacing"></td>
+        <td onclick="window.location='applicant/jobs-starred-listing.php';" class="menu-selected-tab">
+            <div class="menu-bg-colora menu-top-tab">
+                <div class="menu-box-contents menu">My&nbsp;Saved&nbsp;Jobs</div>
+            </div>
+        </td>
+        <td class="menuspacing"></td>
+        <td onclick="window.location='applicant/applyhistory-listing.php';" class="edarkborderbottom">
+            <div class="menu-bg-color menu-top-tab">
+                <div class="menu-box-contents menu">Application&nbsp;History</div>
+            </div>
+        </td>
+        <td class="menuspacing"></td>
+        <td onclick="window.location='applicant/resume-section.php';" class="edarkborderbottom">
+            <div class="menu-bg-color menu-top-tab">
+                <div class="menu-box-contents menu">My&nbsp;Resume</div>
+            </div>
+        </td>
+        <td class="menuend">&nbsp;</td>
+    </tr>
+</table>
+<table style="width:100%;" cellpadding="0" cellspacing="0">
+    <tr>
+        <td class="edarkborderleft">
+            <!--<div class="systemcolorarea2 menut-top-left-corner menu-selected-tab">&nbsp;</div><div class="systemcolorarea2 menut-top-right-corner">&nbsp;</div>-->
+            <table class="systemcolorarea2 table5 edarkborderright rounded-small-right" cellpadding="0" cellpadding="0">
+                <tr>
+                    <td class="menuicon">
+                        <img src="images/applicant-menu-jobs.gif" class="menuimg" alt="">
+                    </td>
+                    <td style="width:65%;" class="menudesc">
+                        <table class="table3" cellpadding="3" cellspacing="0">
+                            <tr>
+                                <td class="menuhead">Job Detail</td>
+                            </tr>
+                            <tr>
+                            	<td>
+                            		<div class="menu-item-div menu-item-bg-color"><a class="MenuItems" href="applicant/jobs-starred-listing.php">My Saved Jobs</a></div>
+                            		<div class="menu-item-div menu-item-bg-color"><a class="MenuItems" href="applicant/searchagent-listing.php">Job Search Agent</a></div>
+                            	</td>
+                            </tr>
+                            <!--
+                            <tr>
+                                <td class="textimg">&nbsp;</td>
+                                <td class="texttext"><a class="MenuItems" href="applicant/jobs-starred-listing.php">My Saved Jobs</a></td>
+                                <td class="textimg">&nbsp;</td>
+                                <td class="texttext"><a class="MenuItems" href="applicant/searchagent-listing.php">Job Search Agent</a></td>
+                            </tr>
+                            -->
+                        </table>
+                    </td>
+                    <td class="compicon">
+                        <img src="images/images/1_systemlogo_1486661443.png" alt="Applicant Portal">
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3"><table class="tblmain" cellpadding="0" cellspacing="0">
+    <tr>
+        <td class="msgalert" id="tblmsg1" style="display:none;">
+            <div id="idmsg">
+                <div id="idmsgtext" class="systembordercolor systemborderall systemlightgray msgtext"></div>
+            </div>
+        </td>
+    </tr>
+</table>
+<script type="text/javascript">
+    // <![CDATA[
+    function msgAlert(txt) {
+        if (txt == '' || txt == null) {
+            document.getElementById('idmsgtext').innerHTML = '';
+            document.getElementById('idmsg').style.display = 'none';
+            document.getElementById('tblmsg1').style.display = 'none';
+        } else {
+            document.getElementById('idmsgtext').innerHTML = txt;
+            document.getElementById('idmsg').style.display = 'block';
+            document.getElementById('tblmsg1').style.display = 'block';
+        }
+    }
+    // ]]>
+</script></td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+<table class="systemcolorarea3 tbltitlebar edarkbordertop" style="width:100%;" cellpadding="1" cellspacing="0">
+    <tr>
+        <td class="mbspacing">&nbsp;</td>
+        <td align="center" class="mbtitle">Job Detail</td>
+        <td class="mbspacing MenuItems">
+            <a class="MenuItems" href="applicant/login.php">Sign In</a>
+        </td>
+    </tr>
+</table>
+    </div>
+    <div id="divBodyContent" class="tableCenter other">    <script type="text/javascript">
+        function CallPrintAction(jid) {
+            var features = "";
+            features = "toolbar=no,location=no,directories=no,status=no,scrollbars=yes,resizable=yes, left=20, top=20, width=760px, height=500, titlebar=no";
+            window.open("print-jobdetail.php?jid="+jid,null,features);
+        }
+        function changeImage(id,checkOnMouseOver) {
+            if (checkOnMouseOver) {
+                id.src = id.src.slice(0,id.src.length-4)+"-over.gif";
+            } else {
+                id.src = id.src.slice(0,id.src.length-9)+".gif";
+            }
+        }
+        function sendEmail() {
+        form = document.forms['sendfriend'];
+        if (!sendFriend.validate(document.getElementById("f_semail"))) return;
+        if (!sendFriend.validate(document.getElementById("f_femail"))) return;
+            var toEmail = document.getElementById("f_femail").value;
+            var toname = "";
+            var fromEmail = document.getElementById("f_semail").value;
+            var fromName = "";
+            var emailSubject = "Job Opportunity: Inst Asst 3/Special Ed at Sunrise Preschool";
+            var emailMessage = '<table cellpadding="0" cellspacing="0">';
+                    emailMessage += "<tr>";
+                        emailMessage += "<td>";
+                        emailMessage += "There is a job opening for <a href='http://ap.erplinq.com/provo/job-detail-view.php?jid=8882'>Inst Asst 3/Special Ed</a> at Sunrise Preschool  that you might want to check out.";
+                        emailMessage += "</td>";
+                    emailMessage += "</tr>";
+                    emailMessage += "<tr>";
+                        emailMessage += "<td>";
+                        emailMessage += "&nbsp;";
+                        emailMessage += "</td>";
+                    emailMessage += "</tr>";
+                    emailMessage += "<tr>";
+                        emailMessage += "<td>";
+                        emailMessage += "To view the details of the job please click on the Job link below.";
+                        emailMessage += "</td>";
+                    emailMessage += "</tr>";
+                    emailMessage += "<tr>";
+                        emailMessage += "<td>";
+                        emailMessage += "<a href='http://ap.erplinq.com/provo/job-detail-view.php?jid=8882'>Inst Asst 3/Special Ed at Sunrise Preschool</a>";
+                        emailMessage += "</td>";
+                    emailMessage += "</tr>";
+                    emailMessage += "<tr>";
+                        emailMessage += "<td>";
+                        emailMessage += "&nbsp;";
+                        emailMessage += "</td>";
+                    emailMessage += "</tr>";
+                    emailMessage += "<tr>";
+                        emailMessage += "<td>";
+                        emailMessage += " Thank You.";
+                        emailMessage += "</td>";
+                    emailMessage += "</tr>";
+                    emailMessage += "<tr>";
+                        emailMessage += "<td>";
+                        emailMessage += "&nbsp;";
+                        emailMessage += "</td>";
+                    emailMessage += "</tr>";
+                    emailMessage += "<tr>";
+                        emailMessage += "<td>";
+                        emailMessage += "---------------";
+                        emailMessage += "</td>";
+                    emailMessage += "</tr>";
+                    emailMessage += "<tr>";
+                        emailMessage += "<td>";
+                        emailMessage += "Powered By";
+                        emailMessage += "</td>";
+                    emailMessage += "</tr>";
+                    emailMessage += "<tr>";
+                        emailMessage += "<td>";
+                        emailMessage += "www.applicantportal.com";
+                        emailMessage += "</td>";
+                    emailMessage += "</tr>";
+                emailMessage += "</table>";
+            var isHTML = true;
+            Mail.SendEmailHTML(toEmail,toname,fromEmail,fromName,emailSubject,emailMessage,isHTML, function(result) {
+				sendFriend.send();
+			});
+        }
+    </script>
+    <table class="tableMainBody systemDetails left" style="width:100%;" cellpadding="0" cellspacing="0">
+        <tr>
+            <td class="sidepadding"></td>
+            <td align="center" class="orangec" colspan="3"><br>Inst Asst 3/Special Ed: Sunrise Preschool<br><br></td>
+            <td class="sidepadding"></td>
+        </tr>
+        <tr>
+            <td class="sidepadding"></td>
+            <td class="jdvleft">
+                <table class="tblmain" cellpadding="0" cellspacing="0">
+                    <tr>
+                        <td colspan="2" class="systemcolorarea1 jdvheading">Summary Information:</td>
+                        <td class="systemcolorarea1"><a class="jdlink" href="JavaScript:CallPrintAction(8882)">Print</a></td>
+                        <td class="systemcolorarea1"><img src="images/print.gif" onclick="JavaScript:CallPrintAction(8882)" class="imgonclick" title="Print this job"></td>
+                    </tr>
+                    <tr>
+                        <td class="systemdarkgray jdvtheading1 bottomborder">Job Title</td>
+                        <td colspan="3" class="systemlightgray jdvdetail1 bottomborder">Inst Asst 3/Special Ed</td>
+                    </tr>
+                    <tr>
+                        <td class="systemdarkgray jdvtheading1 bottomborder">Vacancy #</td>
+                        <td colspan="3" class="systemlightgray jdvdetail1 bottomborder">641111326</td>
+                    </tr>
+                    <tr>
+                        <td class="systemdarkgray jdvtheading1 bottomborder">Position #</td>
+                        <td colspan="3" class="systemlightgray jdvdetail1 bottomborder"></td>
+                    </tr>
+                    <tr>
+                        <td class="systemdarkgray jdvtheading1 bottomborder"># of Openings</td>
+                        <td colspan="3" class="systemlightgray jdvdetail1 bottomborder">1</td>
+                    </tr>
+                    <tr>
+                        <td class="systemdarkgray jdvtheading1 bottomborder">Category</td>
+                        <td colspan="3" class="systemlightgray jdvdetail1 bottomborder">Instructional Services</td>
+                    </tr>
+                    <tr>
+                        <td class="systemdarkgray jdvtheading1 bottomborder">Employment</td>
+                        <td colspan="3" class="systemlightgray jdvdetail1 bottomborder">HRCL</td>
+                    </tr>
+                    <tr>
+                        <td class="systemdarkgray jdvtheading1 bottomborder">Salary</td>
+                        <td colspan="3" class="systemlightgray jdvdetail1 bottomborder">$18.96 / hour</td>
+                    </tr>
+                    <tr>
+                        <td class="systemdarkgray jdvtheading1 bottomborder">Calendar Days</td>
+                        <td colspan="3" class="systemlightgray jdvdetail1 bottomborder"></td>
+                    </tr>
+                    <tr>
+                        <td class="systemdarkgray jdvtheading1 bottomborder">Published Date</td>
+                        <td colspan="3" class="systemlightgray jdvdetail1 bottomborder">11/30/2026</td>
+                    </tr>
+                    <tr>
+                        <td class="systemdarkgray jdvtheading1 bottomborder">Target Fill Date</td>
+                        <td colspan="3" class="systemlightgray jdvdetail1 bottomborder">11/27/2026&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td class="systemdarkgray jdvtheading1 bottomborder">Closing Date</td>
+                        <td colspan="3" class="systemlightgray jdvdetail1 bottomborder">12/04/2026&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td class="systemdarkgray jdvtheading1 bottomborder">Location</td>
+                        <td colspan="3" class="systemlightgray jdvdetail1 bottomborder">Sunrise Preschool<br />87 N 700 E<br />Provo, UT 84606</td>
+                    </tr>
+                    <tr>
+                        <td class="systemdarkgray jdvtheading1 bottomborder">Experience</td>
+                        <td colspan="3" class="systemlightgray jdvdetail1 bottomborder">0-1</td>
+                    </tr>
+                    <tr>
+                        <td class="systemdarkgray jdvtheading1">Degrees / Certificates</td>
+                        <td colspan="3" class="systemlightgray jdvdetail1">Associates Degree</td>
+                    </tr>
+                    <tr>
+                        <td width="38%"></td>
+                        <td width="46%"></td>
+                        <td width="10%"></td>
+                        <td width="6%"></td>
+                    </tr>
+                </table>
+            </td>
+            <td class="sidepadding"></td>
+            <td class="jdvright">
+                <table class="tblmain" cellpadding="0" cellspacing="0">
+                    <tr><td class="systemcolorarea1 jdvheading" colspan="2">Contact Information:</td></tr>
+                    <tr><td class="systemlightgray jdvdetail2" colspan="2">Contact information is not available.</td></tr>
+                    <tr>
+                        <td class="jdvdetail4">
+                            <br>
+                                 <div id="c_meta-110360848" class="metalink">
+                                    <a class="sendfriend" title="send-to-friend" onclick="sendFriend.show('110360848');"><img id="b_sendfriend-110360848" src="images/b_sendfriend.gif" oversrc="images/b_sendfriend-over.gif" onmouseover="Javascript:changeImage(this,1)" onmouseout="Javascript:changeImage(this,0)" alt="send-to-friend" height="24" width="111"></a>
+                                 </div>
+                             <div id="p_sendfriend" class="popup">
+                              <div class="shadow">
+                               <div class="shadow-bg">
+                                <div class="shadow-content">
+                                 <div class="popup-content">
+                                  <div class="title">
+                                   <div class="close"><a onclick="sendFriend.hide();"><u>Close</u> [x]</a></div>
+                                     <h4><span style="color:#666;">Send this job to a friend</span></h4>
+                                  </div>
+                                  <div id="c_sendfriend" class="body">
+                                   <form id="f_sendfriend" class="form" name="sendfriend" onSubmit="sendEmail();return false;">
+                                    <div class="label" align="left">My Email:</div>
+                                    <div id="m_semail" class="noerror" align="left"></div>
+                                    <div align="left"><input id="f_semail" class="text" name="semail" value="" onchange="sendFriend.validate(this);" type="text"></div>
+                                    <div class="label" align="left">Friend's Email:</div>
+                                    <div id="m_femail" class="noerror" align="left"></div>
+                                    <div align="left"><input id="f_femail" class="text" name="femail" value="" onchange="sendFriend.validate(this);" type="text"></div>
+                                    <div align="left"><input class="button" value="Send" type="submit"></div>
+                                   </form>
+                                   <p id="m_sendfriend" class="msg center"></p>
+                                  </div>
+                                 </div><!--popup-content-->
+                                </div>
+                               </div>
+                              </div><!--shadow-->
+                             </div><!--c_sendfriend-->
+                        </td>
+                        <td class="jdvdetail2">
+                            <br>
+                            <img id="p_savejob" src="images/save-job.gif" onmouseover="changeImage(this,1);" 
+                                onmouseout="changeImage(this,0);" onclick="JavaScript:location.href='star-job.php?jid=8882';" 
+                                class="imgonclick" alt="Favorite Job" />
+
+
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="jdvdetail3" colspan="2">
+                            <img id="p_applynow" src="images/apply-now.gif" onmouseover="changeImage(this,1);" onmouseout="changeImage(this,0);" onclick="location.href='applicant/login.php'" class="imgonclick">
+
+                        </td>
+                    </tr>
+                </table>
+            </td>
+            <td class="sidepadding"></td>
+        </tr>
+        <tr><td colspan="5">&nbsp;</td></tr>
+        <tr>
+            <td class="sidepadding"></td>
+            <td colspan="3" class="systemcolorarea1 jdvheading">Requirements</td>
+            <td class="sidepadding"></td>
+        </tr>
+        <tr>
+            <td class="sidepadding"></td>
+            <td colspan="3" class="systemlightgray editor" style="line-height:normal;">Position is for the 2026-27 school year, beginning December 1st 2026 and following the Provo School District calendar<span style="text-decoration: underline;"><strong><br /><br />Requirements</strong></span><br />Must have an associate's degree or higher, OR have completed 48 credits at a university, OR receive a passing score on the ETS ParaPro assessment, OR completion of Project Para Training<br /><br /><span style="text-decoration: underline;"><strong>Job Hours</strong></span><br />22 hours per week, Monday - Thursday: AM Session (8:50 - 11:30), PM Session (12:20 - 3:00)<br /><br /><br /><span style="text-decoration: underline;"><strong>Pay Range</strong></span><br />$18.96 / hour<br />Step Advancements annually, per the Provo School District Salary Schedule&nbsp;</td>
+            <td class="sidepadding"></td>
+        </tr>
+        <tr><td colspan="5">&nbsp;</td></tr>
+        <tr>
+            <td class="sidepadding"></td>
+            <td colspan="3" class="systemcolorarea1 jdvheading">Description</td>
+            <td class="sidepadding"></td>
+        </tr>
+        <tr>
+            <td class="sidepadding"></td>
+            <td colspan="3" class="systemlightgray editor" style="line-height:normal;"><span style="text-decoration: underline;"><strong>Purpose</strong></span><br />The job of Inst Asst 3 / Special Ed is made for the purpose/s of providing services to students with disabilities in order to increase student achievement and graduation rates. This job is distinguished from similar jobs by the following characteristics: Prepares and implements specialized instruction with limited supervision from the certified special educator, implements behavior modification plans, assists medically fragile students with medical interventions and hygiene under the direction of a health care professional and/or the licensed special educator, and provides instruction to students when a certified special educator is not present. <br /><br />This job reports to the Preschool Special Education Administrator. <br /><br /><strong><span style="text-decoration: underline;">Essential Functions</span><br /></strong>Adapts classroom activities, assignments, and/or materials under the direction of the supervising teacher for the purpose of supporting and reinforcing classroom objectives. Assists medically fragile or physically disabled students (e.g., feeding, grooming, dressing, repositioning, movement, etc.) for the purpose of maintaining students' personal hygiene and comfort. Assists in providing medical assistance as instructed by a health care professional or licensed special educator (e.g., diapering, toileting, tube feeding, colostomy bags, medication, etc.) for the purpose of meeting the immediate health care needs of students. Attends to the physical and/or medical needs of students with IEPs (e.g., diapering, feeding, bathing, changing clothes, administering medication, etc.) for the purpose of providing appropriate student learning conditions and assisting the supervising teacher. Attends meetings and in-service presentations (e.g., first aid, CPR, emergency procedures, etc.) for the purpose of acquiring and/or conveying information relative to job functions. Communicates with supervising instructional staff and professional support personnel for the purpose of assisting in evaluating progress and/or implementing IEP objectives. Creates lesson plans based on student IEP goals under the direction of a certified special educator for the purpose of assisting students in meeting individual IEP goals and in learning required skills and content. Implements under the supervision of an assigned teacher, behavioral plans designed by the IEP team for students with behavior disorders, or other special conditions for the purpose of presenting and/or reinforcing learning concepts. Maintains accurate records and instructional materials (e.g., daily logs, instructional materials, assessment results, IEP progress reports, behavior management reports, timesheets, etc.) for the purpose of ensuring the availability of items, providing accurate record keeping: and assisting with progress monitoring. Monitors and/or assists students during assigned periods within a variety of school environments (e.g., restrooms, playgrounds, hallways, bus loading, cafeteria, parking lots, etc.) for the purpose of maintaining a safe and positive learning environment. Provides under the supervision of an assigned teacher, instruction to students in a variety of individual and group activities (e.g., academic subjects, social skills, daily living skills, etc.) for the purpose of reinforcing instructional objectives; implementing IEP plans; and ensuring students' success in school. Other Functions: Performs other related duties as assigned for the purpose of ensuring the efficient and effective functioning of the work unit.<br /><br /><span style="text-decoration: underline;"><strong>Qualification Skills, Knowledge, and Abilities:</strong></span><br />SKILLS are required to perform multiple tasks with a need to occasionally upgrade skills in order to meet changing job conditions. Specific skill-based competencies required to satisfactorily perform the functions of the job include: adhering to safety practices; operating standard office equipment including using pertinent software applications; and preparing and maintaining accurate records. <br />KNOWLEDGE is required to perform algebra and/or geometry; read a variety of manuals, write documents following prescribed formats, and/or present information to others; and understand complex, multi-step written and oral instructions. Specific knowledge-based competencies required to satisfactorily perform the functions of the job include instructional procedures and practices, age-appropriate student activities; safety practices and procedures; conflict resolution; and stages of child development/ behavior. <br />ABILITY is required to schedule activities; gather and/or collate data, and use job-related equipment. Flexibility is required to work with others; work with data utilizing specific, defined processes; and operate equipment using standardized methods. Ability is also required to work with others; work with similar types of data, and utilize job-related equipment. Some problem-solving may be required to identify issues and select action plans. Problem-solving with data requires following prescribed guidelines, and problem-solving with equipment is limited to moderate. Specific ability-based competencies required to satisfactorily perform the functions of the job include: adapting to changing work priorities; communicating with diverse groups; maintaining confidentiality; working as part of a team; working with constant interruptions; adaptability/flexibility; decision making; and taking the initiative. Responsibility Responsibilities include: working under direct supervision using standardized procedures, providing information, and/or advising others, and operating within a defined budget. The utilization of some resources from other work units is often required to perform the job's functions. There is some opportunity to affect the organization's services. Work Environment, The usual and customary methods of performing the job's functions, require the following physical demands: occasional lifting, carrying, pushing, and/or pulling, some stooping, kneeling, crouching, and/or crawling, and significant fine finger dexterity. Generally, the job requires 20% sitting, 40% walking, and 40% standing. The job is performed under minimal temperature variations and in a generally hazard-free environment. <br /><br />Job-related experience is desired.&nbsp;<br /><br /><span style="text-decoration: underline;"><strong>Clearances</strong></span><br />Criminal Justice Fingerprint/Background Clearance&nbsp;</td>
+            <td class="sidepadding"></td>
+        </tr>
+        <tr><td colspan="5">&nbsp;</td></tr>
+        <tr>
+            <td class="sidepadding"></td>
+            <td colspan="3" class="systemcolorarea1 jdvheading">Application Procedure</td>
+            <td class="sidepadding"></td>
+        </tr>
+        <tr>
+            <td class="sidepadding"></td>
+            <td colspan="3" class="systemlightgray editor" style="line-height:normal;">&nbsp;</td>
+            <td class="sidepadding"></td>
+        </tr>
+        <tr><td colspan="5">&nbsp;</td></tr>
+    </table><div id="test"></div>
+    </div>
+<div id="divFooterContent" style="background-color:#E6E5E5;"><div class="footerMain">
+	Applicant Portal Version 11.0 and <strong>alio</strong> API Version 11.0<br />
+	Copyright &copy; 2026 EMS LINQ, Inc. All Rights Reserved.
+</div></div>
+</body>
+</html>
