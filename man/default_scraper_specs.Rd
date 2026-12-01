@@ -21,5 +21,5 @@ state's own specs through \code{\link[=scraper_specs]{scraper_specs()}}.
 K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, DSDJobs, Nimble, ERPLinq, Canyons, TylerPortico, CyberSchool,
 CyberSchoolText, GoogleDoc, Apptegy (rendered text), ApptegyPageBuilder,
 GoogleSites, Finalsite, WordPress, Edlio, Joomla, SmartSites, Trakstar. Colleges:
-PeopleAdmin, Neogov, iCIMS.
+PeopleAdmin, Neogov, iCIMS, ApplicantPro.
 }

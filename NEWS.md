@@ -1,3 +1,12 @@
+# edjobs 0.137.0
+
+* `fetch_applicantpro_postings()` / `parse_applicantpro_jobs()`, college registry platform `ApplicantPro`
+  (`Feed_URL` = the board's address): the board page's `domainId`, then `/core/jobs/<domainId>`, the call the page
+  makes (robots.txt disallows only the internal-job paths). Title, "City, ST", posted date (`startDateRef`), closing
+  date unless open until filled, posted pay from `minSalary`/`maxSalary` and `payTypeFrame`. First board: Dixie
+  Technical College (Utah), 9 jobs on 2026-12-01, all with pay. Fixture: that response. MT and WY have no
+  `ApplicantPro` rows: no change.
+
 # edjobs 0.136.0
 
 * `fetch_icims_postings()` / `parse_icims_search()`, college registry platform `iCIMS` (`Feed_URL` = the portal's
