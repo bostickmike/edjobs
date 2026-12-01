@@ -1,3 +1,13 @@
+# edjobs 0.131.0
+
+* `fetch_dsdjobs_postings()` / `parse_dsdjobs_postings()`, registry platform `DSDJobs`: Davis School District's own
+  board (dsdjobs.net, Utah's largest unread district, 72,499 students). One request per 50 announcements to the
+  board's `Jobs/GetList` (69 on 2026-12-01 = 2 requests), `delay = 30` seconds apart for its robots.txt
+  `Crawl-delay: 30`, no quick retry. Title, location, closing date and the board's category; no posted date on the
+  list (shown as the first update that found the posting) and no pay (none on the one detail page read). In-house
+  announcements are dropped (outside candidates can't apply). The endings check doesn't visit these pages. Fixtures:
+  both list pages, 2026-12-01. MT and WY have no `DSDJobs` rows: no change.
+
 # edjobs 0.130.0
 
 * `weekly-run.yml`: the per-source auto-fix step runs last, after the commit and push, with a 15-minute limit, and
