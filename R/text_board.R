@@ -77,32 +77,76 @@ text_board_rule <- function(rules, source) {
 
 #' A dispatch spec for text boards
 #'
-#' For a state's [scraper_specs()]: `TextBoard = text_board_spec(...)` calls [fetch_text_board_postings()] with the
-#' registry row's page, its place and its rule.
+#' For a state's [scraper_specs()]: `TextBoard = text_board_spec(...)` calls [fetch_text_board_postings()] (or
+#' [fetch_text_board_chrome_postings()] when `session = TRUE`) with the registry row's page(s), its place and its rule.
 #' @inheritParams css_board_spec
 #' @param rules The rules ([text_board_rules()]), a CSV path, or a function returning either (read when a source is
 #'   looked up).
+#' @param session Logical: `TRUE` for pages that require a headless browser (`chromote`), e.g. Fastly/bot-challenged
+#'   hosts.
 #' @return A [scraper_spec()].
 #' @export
-text_board_spec <- function(rules, url_col, place_col, name_col) {
+text_board_spec <- function(rules, url_col, place_col, name_col, session = FALSE) {
   force(rules); force(name_col)
-  scraper_spec("fetch_text_board_postings", list(
-    url_col, registry_text(place_col),
-    function(row) text_board_rule(if (is.function(rules)) rules() else rules, row[[name_col]])),
-    parse_fn = "parse_text_board")
+  session <- isTRUE(session)
+  scraper_spec(
+    if (session) "fetch_text_board_chrome_postings" else "fetch_text_board_postings",
+    list(url_col, registry_text(place_col),
+         function(row) text_board_rule(if (is.function(rules)) rules() else rules, row[[name_col]])),
+    session = session,
+    parse_fn = if (session) "parse_text_board_lines" else "parse_text_board"
+  )
+}
+
+split_text_board_urls <- function(url) {
+  urls <- trimws(strsplit(as.character(url), ";", fixed = TRUE)[[1]])
+  urls <- urls[!is.na(urls) & nzchar(urls)]
+  if (length(urls) == 0) stop("text board: no URL provided", call. = FALSE)
+  urls
+}
+
+clean_text_board_lines <- function(text) {
+  lines <- strsplit(paste(text, collapse = "\n"), "\n", fixed = TRUE)[[1]]
+  lines <- trimws(gsub("[[:space:]\u00a0]+", " ", gsub("[\u200b\u200d\ufeff]", "", lines)))
+  lines[nzchar(lines)]
 }
 
 #' Fetch a text board's postings
 #'
-#' One plain request, then [parse_text_board()].
-#' @param url The job page.
+#' One plain request per URL (multiple URLs separated by `;`), then [parse_text_board()].
+#' @param url The job page URL, or `;`-separated URLs.
 #' @param location The registry's place.
 #' @param rule The source's rule ([text_board_rule()]).
 #' @return As [parse_text_board()].
 #' @export
 fetch_text_board_postings <- function(url, location, rule) {
-  resp <- request(url) %>% httr2::req_user_agent(POSTING_STATUS_UA) %>% perform_with_retry()
-  parse_text_board(resp_body_string(resp), url, location, rule)
+  parts <- lapply(split_text_board_urls(url), function(u) {
+    resp <- request(u) %>% httr2::req_user_agent(POSTING_STATUS_UA) %>% perform_with_retry()
+    parse_text_board(resp_body_string(resp), u, location, rule)
+  })
+  do.call(rbind, parts)
+}
+
+#' Fetch a rendered text board's postings through chromote
+#'
+#' Navigates each URL (multiple URLs separated by `;`) in `chromote_session`, reads `document.body.innerText`, and
+#' calls [parse_text_board_lines()]. Use when plain HTTP requests hit a JavaScript challenge.
+#' @param chromote_session An open `chromote::ChromoteSession`.
+#' @param url The job page URL, or `;`-separated URLs.
+#' @param location The registry's place.
+#' @param rule The source's rule ([text_board_rule()]).
+#' @param wait Seconds to wait after load for client rendering (default 4).
+#' @return As [parse_text_board_lines()].
+#' @export
+fetch_text_board_chrome_postings <- function(chromote_session, url, location, rule, wait = 4) {
+  parts <- lapply(split_text_board_urls(url), function(u) {
+    chromote_session$Page$navigate(u)
+    chromote_session$Page$loadEventFired(wait_ = TRUE, timeout_ = 30)
+    if (wait > 0) Sys.sleep(wait)
+    text <- chromote_session$Runtime$evaluate("document.body.innerText")$result$value
+    parse_text_board_lines(clean_text_board_lines(text), u, location, rule)
+  })
+  do.call(rbind, parts)
 }
 
 #' Parse a text board
@@ -117,9 +161,19 @@ fetch_text_board_postings <- function(url, location, rule) {
 #' @export
 parse_text_board <- function(html_text, url, location, rule) {
   stop_if_no_html(html_text)
-  lines <- strsplit(rvest::html_text2(rvest::read_html(html_text)), "\n", fixed = TRUE)[[1]]
-  lines <- trimws(gsub("[[:space:]\u00a0]+", " ", gsub("[\u200b\u200d\ufeff]", "", lines)))
-  lines <- lines[nzchar(lines)]
+  lines <- clean_text_board_lines(rvest::html_text2(rvest::read_html(html_text)))
+  parse_text_board_lines(lines, url, location, rule)
+}
+
+#' Parse pre-split text-board lines
+#'
+#' Shared core of [parse_text_board()] and [fetch_text_board_chrome_postings()].
+#' @param lines Character vector of cleaned, non-empty lines from the page.
+#' @inheritParams parse_text_board
+#' @return Title, Location, Posted_Date (NA: these pages give none), Link and the posted pay columns.
+#' @export
+parse_text_board_lines <- function(lines, url, location, rule) {
+  lines <- clean_text_board_lines(lines)
   parts <- lapply(seq_len(nrow(rule)), function(i) text_board_section(lines, as.list(rule[i, , drop = FALSE]), url))
   rows <- do.call(rbind, parts)
   out <- data.frame(Title = rows$Title, Location = rep(as.character(location), nrow(rows)),

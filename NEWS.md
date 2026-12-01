@@ -1,3 +1,11 @@
+# edjobs 0.145.0
+
+* `fetch_text_board_postings()` accepts semicolon-separated URLs in `url` (like `GoogleDoc` multi-doc entries).
+* `fetch_text_board_chrome_postings()` and `parse_text_board_lines()` (plus `text_board_spec(..., session = TRUE)`)
+  read text-board pages that require headless Chrome rendering (`document.body.innerText`, e.g., Fastly-challenged
+  Apptegy pages with custom text rules).
+* `K12_PLATFORM_SOURCE_LABELS` gains `TextBoardChrome` and `CSSBoard` (`"District site (direct board)"`).
+
 # edjobs 0.144.0
 
 * `K12_PLATFORM_SOURCE_LABELS` gains `Joomla = "Joomla district site (direct board)"` and

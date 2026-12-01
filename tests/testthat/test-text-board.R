@@ -95,4 +95,39 @@ test_that("the dispatch spec passes the page, the place and the source's rule", 
   spec <- text_board_spec(function() data.frame(Source = "A", Title_Regex = "x"), "Job_Link", "City", "District")
   expect_equal(spec$fn, "fetch_text_board_postings")
   expect_equal(spec$parse_fn, "parse_text_board")
+  expect_false(spec$session)
+
+  spec_chrome <- text_board_spec(function() data.frame(Source = "A", Title_Regex = "x"), "Job_Link", "City", "District",
+                                 session = TRUE)
+  expect_equal(spec_chrome$fn, "fetch_text_board_chrome_postings")
+  expect_equal(spec_chrome$parse_fn, "parse_text_board_lines")
+  expect_true(spec_chrome$session)
+})
+
+test_that("fetch_text_board_postings and fetch_text_board_chrome_postings read semicolon-separated URLs", {
+  rule <- rule_of(Start_Regex = "^(See Listings|Current Openings)$", Stop_Regex = "^Find Us$",
+                  Exclude_Regex = "^\\(Internal\\)", Strip_Regex = "\\s*-+\\s*Open Until .*$")
+  httr2::local_mocked_responses(function(req) {
+    html <- if (grepl("page1", req$url)) page("See Listings", "Cook - School A - Open Until Filled", "Find Us")
+            else page("Current Openings", "Math Teacher - School B - Open Until 12/14/2026", "Find Us")
+    httr2::response(200, headers = list("Content-Type" = "text/html"), body = charToRaw(html))
+  })
+  res <- fetch_text_board_postings("https://ex.org/page1; https://ex.org/page2", "City", rule)
+  expect_equal(res$Title, c("Cook - School A", "Math Teacher - School B"))
+  expect_equal(res$Link, c("https://ex.org/page1", "https://ex.org/page2"))
+
+  pages <- list(
+    "https://ex.org/esp" = "See Listings\nCook - A - Open Until Filled\nCook - A - Open Until Filled\nFind Us",
+    "https://ex.org/cert" = "Current Openings\nBCBA - District - Open Until Filled\n(Internal) Coach - HS - Open Until Filled\nFind Us"
+  )
+  cur <- NULL
+  fake_session <- list(
+    Page = list(navigate = function(u) cur <<- u, loadEventFired = function(...) NULL),
+    Runtime = list(evaluate = function(js) list(result = list(value = pages[[cur]])))
+  )
+  res_c <- fetch_text_board_chrome_postings(fake_session, "https://ex.org/esp;https://ex.org/cert", "Brigham City", rule, wait = 0)
+  expect_equal(res_c$Title, c("Cook - A", "Cook - A", "BCBA - District"))
+  expect_equal(res_c$Link, c("https://ex.org/esp", "https://ex.org/esp", "https://ex.org/cert"))
+  expect_equal(k12_posting_source_label("TextBoardChrome"), "District site (direct board)")
+  expect_equal(k12_posting_source_label("CSSBoard"), "District site (direct board)")
 })
