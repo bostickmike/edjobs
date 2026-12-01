@@ -1,3 +1,15 @@
+# edjobs 0.132.0
+
+* `fetch_nimble_postings()` / `parse_nimble_postings()`, registry platform `Nimble`: Nimble job boards
+  (app.hirenimble.com/jobs/<slug>; Nebo School District, Utah, 44,446 students). The same two calls the public board
+  page makes (`api/jobboards/<slug>/`, then `api/search/roles/` for that board and district: all roles at once, 46
+  for Nebo on 2026-12-01); robots.txt allows them. Posted pay from `salary_min`/`salary_max`/`salary_type` (31 of 46
+  roles; units from Nimble's own code: 1 hour, 2 week, 3 month, 4 year, 5 day), school, and the deadline's date in
+  Mountain time; no posted date (first update that found the role). Internal-only roles are dropped. Nebo's bus
+  attendant at $17.81 "per year" is the board's own slip and `drop_implausible_pay()` blanks it. The endings check
+  doesn't visit these pages. Fixtures: Nebo's board record (signed logo URL removed) and roles, 2026-12-01. MT and
+  WY have no `Nimble` rows: no change.
+
 # edjobs 0.131.0
 
 * `fetch_dsdjobs_postings()` / `parse_dsdjobs_postings()`, registry platform `DSDJobs`: Davis School District's own
