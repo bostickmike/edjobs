@@ -10,6 +10,7 @@ K12_PLATFORM_SOURCE_LABELS <- c(
   SchoolSpring = "SchoolSpring (direct district board)", RedRoverK12 = "Red Rover (direct district board)",
   TylerPortico = "Tyler Portico (direct district board)",
   DSDJobs = "dsdjobs.net (direct district board)",
+  Nimble = "Nimble (direct district board)",
   Paylocity = "Paylocity (direct board)",
   SmartSites = "SmartSites district site (direct board)",
   SchoolBlocks = "SchoolBlocks district site (direct board)", Edlio = "Edlio district site (direct board)",

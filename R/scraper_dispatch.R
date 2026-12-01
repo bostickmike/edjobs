@@ -76,7 +76,7 @@ registry_text <- function(col) {
 #' `List_Skip` (K-12), and `Feed_URL`, `Institution` (colleges). Combine with a
 #' state's own specs through [scraper_specs()].
 #'
-#' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, DSDJobs, TylerPortico, CyberSchool,
+#' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, DSDJobs, Nimble, TylerPortico, CyberSchool,
 #' CyberSchoolText, GoogleDoc, Apptegy (rendered text), ApptegyPageBuilder,
 #' GoogleSites, Finalsite, WordPress, Edlio, Joomla, SmartSites, Trakstar. Colleges:
 #' PeopleAdmin, Neogov.
@@ -101,6 +101,9 @@ default_scraper_specs <- function() {
     # Davis (UT): the board's address from Job_Link (scheme and host).
     DSDJobs      = scraper_spec("fetch_dsdjobs_postings",
                                 list(function(row) sub("^(https?://[^/]+).*$", "\\1", row$Job_Link))),
+    # Nebo (UT): the board's slug from Job_Link (app.hirenimble.com/jobs/<slug>).
+    Nimble       = scraper_spec("fetch_nimble_postings",
+                                list(function(row) sub("^.*/jobs/([^/?#]+).*$", "\\1", row$Job_Link))),
     TylerPortico = scraper_spec("fetch_tylerportico_postings",
                                 list("Platform_Key", "District", registry_text("Job_Link")),
                                 parse_fn = "parse_tylerportico_positions"),
