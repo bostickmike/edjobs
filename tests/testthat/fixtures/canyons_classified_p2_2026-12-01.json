@@ -1,0 +1,66 @@
+{
+"data": {
+"collection": [
+{
+"id": 27973,
+"title": "Paraeducator (Lane 3-4)",
+"payrate": "$18.91- $20.51",
+"type": "Full Time",
+"typeCode": "f",
+"openAt": "2025-06-25 08:58:00.0",
+"closeAt": "",
+"locationDescription": "All Schools",
+"categoryDescription": "Contracted (Benefited) School Positions",
+"urlToken": "8GVDCMAW6E",
+"status": "Open",
+"statusCode": "o"
+},
+{
+"id": 27966,
+"title": "ESP-3-4 Health Assistant/504 Assistant Sub",
+"payrate": "$18.91 - $20.51",
+"type": "Part Time",
+"typeCode": "pt",
+"openAt": "2025-06-17 11:49:00.0",
+"closeAt": "",
+"locationDescription": "All Schools",
+"categoryDescription": "Temporary Positions",
+"urlToken": "ZVB73P8NAH",
+"status": "Open",
+"statusCode": "o"
+},
+{
+"id": 27963,
+"title": "ESP-3-4 Library Instructional Technician Brain Booster(Elementary Schools)",
+"payrate": "$18.91 - $20.51",
+"type": "Part Time",
+"typeCode": "pt",
+"openAt": "2025-06-17 11:44:00.0",
+"closeAt": "",
+"locationDescription": "All Schools",
+"categoryDescription": "Part Time School Positions",
+"urlToken": "23CVJXZPVF",
+"status": "Open",
+"statusCode": "o"
+},
+{
+"id": 27787,
+"title": "ESP 3-4 Bus Attendant",
+"payrate": "$18.91-$20.51",
+"type": "Part Time",
+"typeCode": "pt",
+"openAt": "2025-04-02 11:01:00.0",
+"closeAt": "",
+"locationDescription": "Transportation",
+"categoryDescription": "Part Time District Positions",
+"urlToken": "E4R8H7JBR3",
+"status": "Open",
+"statusCode": "o"
+}
+],
+"count": 104
+},
+"messages": [],
+"error": false,
+"token": null
+}

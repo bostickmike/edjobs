@@ -1,3 +1,14 @@
+# edjobs 0.135.0
+
+* `fetch_canyons_postings()`, registry platform `Canyons`: Canyons School District's two boards
+  (jobs.canyonsdistrict.org; Utah, 33,196 students), read through the calls their own pages make; no robots.txt.
+  Licensed jobs from the `/hr/` table's server-side source (22 on 2026-12-01: title, category, location, job type,
+  posting and closing dates); classified jobs from `/human-resources/index.cfm/job/list` (104, paged to its count:
+  title, pay rate, open and close times, location, category). 126 rows, all with a posted date, 104 with posted pay
+  (the board names no unit except the two "per day" substitute rows). `parse_canyons_licensed()`,
+  `parse_canyons_classified()`. Fixtures: both boards, 2026-12-01, classified rows cut to the fields read (no staff
+  emails). MT and WY have no `Canyons` rows: no change.
+
 # edjobs 0.134.0
 
 * `fetch_erplinq_postings()`, registry platform `ERPLinq`: EMS LINQ applicant portals (six Utah districts: Carbon,

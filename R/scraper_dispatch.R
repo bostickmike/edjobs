@@ -76,7 +76,7 @@ registry_text <- function(col) {
 #' `List_Skip` (K-12), and `Feed_URL`, `Institution` (colleges). Combine with a
 #' state's own specs through [scraper_specs()].
 #'
-#' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, DSDJobs, Nimble, ERPLinq, TylerPortico, CyberSchool,
+#' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, DSDJobs, Nimble, ERPLinq, Canyons, TylerPortico, CyberSchool,
 #' CyberSchoolText, GoogleDoc, Apptegy (rendered text), ApptegyPageBuilder,
 #' GoogleSites, Finalsite, WordPress, Edlio, Joomla, SmartSites, Trakstar. Colleges:
 #' PeopleAdmin, Neogov.
@@ -106,6 +106,10 @@ default_scraper_specs <- function() {
                                 list(function(row) sub("^.*/jobs/([^/?#]+).*$", "\\1", row$Job_Link))),
     # Carbon, Kane, Millard, North Sanpete, Provo, Wasatch (UT): the portal's address is Job_Link.
     ERPLinq      = scraper_spec("fetch_erplinq_postings", "Job_Link", parse_fn = "parse_erplinq_rss"),
+    # Canyons (UT): both its boards, on the host of Job_Link.
+    Canyons      = scraper_spec("fetch_canyons_postings",
+                                list(function(row) sub("^(https?://[^/]+).*$", "\\1", row$Job_Link)),
+                                parse_fn = "parse_canyons_classified"),
     TylerPortico = scraper_spec("fetch_tylerportico_postings",
                                 list("Platform_Key", "District", registry_text("Job_Link")),
                                 parse_fn = "parse_tylerportico_positions"),
