@@ -1,3 +1,11 @@
+# edjobs 0.130.0
+
+* `weekly-run.yml`: the per-source auto-fix step runs last, after the commit and push, with a 15-minute limit, and
+  the scrape job's limit goes from 60 to 120 minutes. On 2026-11-30 MT's run was at 55 minutes when it reached the
+  auto-fix step (IPEDS was answering HTTP 524 slowly); the step waited 5 minutes for a Copilot PR (out of AI
+  credits), the job hit 60 and was cancelled before the commit, so that update's data was lost. MT's runs take 38-43
+  minutes, WY's 19-31 (last 10 runs each). No R change.
+
 # edjobs 0.129.0
 
 * A new state's first weekly run works (Utah, 2026-12-01). `weekly-run.yml` saves the pre-run baseline only for the

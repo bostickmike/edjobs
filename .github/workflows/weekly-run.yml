@@ -116,7 +116,9 @@ jobs:
     needs: guard
     if: needs.guard.outputs.skip != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # MT's runs take 38-43 minutes; 11-30's reached 55 before its checks were done (slow IPEDS HTTP 524 replies), so
+    # 60 cut it off. 120 leaves room for a slow source (edjobs 0.130.0).
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -445,25 +447,6 @@ jobs:
               --body-file /tmp/drift_report.md
           fi
 
-      # Tier 3: one issue per likely_broken source, handed to an agent to open a fix PR (claude-autofix.yml by
-      # default, or Copilot); also closes those issues once their source recovers, so it runs even when nothing was
-      # flagged.
-      - name: File per-source auto-fix issues for the auto-fix agent
-        # main only: a test dispatch from a branch still runs the drift check and its report, but files no issue and
-        # starts no agent (Mike, 2026-11-13: branch tests had been handing issues to Copilot).
-        if: github.ref == 'refs/heads/main'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          # User token (Copilot-licensed) -- the Actions token can't start a coding-agent session. Unset -> issues
-          # are filed but unassigned.
-          COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
-          AUTOFIX_ENGINE: ${{ inputs.autofix_engine }}
-          # "true" if a Claude credential is set: then an issue Copilot hasn't fixed in a week goes to
-          # claude-autofix.yml once (2026-11-11).
-          AUTOFIX_CLAUDE_FALLBACK: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
-        run: Rscript .github/scripts/file_autofix_issues.R
-
       - name: Regenerate the Connect Cloud manifest
         run: |
           Rscript -e 'rsconnect::writeManifest(appDir = Sys.getenv("APP_DIR"))'
@@ -530,3 +513,25 @@ jobs:
             done
             if [ "$pushed" != "true" ]; then echo "Push failed after 3 attempts"; exit 1; fi
           fi
+
+      # Tier 3: one issue per likely_broken source, handed to an agent to open a fix PR (claude-autofix.yml by
+      # default, or Copilot); also closes those issues once their source recovers, so it runs even when nothing was
+      # flagged. Last, after the push, with its own time limit (edjobs 0.130.0): on 2026-11-30 it waited 5 minutes
+      # for a Copilot PR (out of credits) while MT's job hit its 60-minute limit, and that week's data was never
+      # committed.
+      - name: File per-source auto-fix issues for the auto-fix agent
+        # main only: a test dispatch from a branch still runs the drift check and its report, but files no issue and
+        # starts no agent (Mike, 2026-11-13: branch tests had been handing issues to Copilot).
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # User token (Copilot-licensed) -- the Actions token can't start a coding-agent session. Unset -> issues
+          # are filed but unassigned.
+          COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
+          AUTOFIX_ENGINE: ${{ inputs.autofix_engine }}
+          # "true" if a Claude credential is set: then an issue Copilot hasn't fixed in a week goes to
+          # claude-autofix.yml once (2026-11-11).
+          AUTOFIX_CLAUDE_FALLBACK: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
+        run: Rscript .github/scripts/file_autofix_issues.R
