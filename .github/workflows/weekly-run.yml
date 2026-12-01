@@ -486,11 +486,17 @@ jobs:
                    k12_district_weekly_totals.csv he_institution_weekly_totals.csv k12_jobtype_weekly_totals.csv \
                    he_jobtype_weekly_totals.csv salarymap2.csv salarymap.csv job_duration_spells.csv \
                    he_job_duration_spells.csv k12_salary_history.csv source_retrieved_dates.csv manifest.json; do
-            shared="$shared $APP_DIR/$f"
+            # A state's first runs lack some of these (Utah, 2026-12-01: no ipeds_staff_salaries.csv until the
+            # second run, no spells or manifest yet); `git add` of a missing path failed the whole commit and lost
+            # the run's data, so a missing file is a warning, not the end of the run (edjobs 0.143.0).
+            if [ -e "$APP_DIR/$f" ]; then shared="$shared $APP_DIR/$f"; else echo "::warning::$APP_DIR/$f doesn't exist: not committed this run."; fi
           done
           state=$(echo "$STATE_FILES" | xargs)
           # Word splitting is wanted here: the archive globs and the file lists.
-          git add $shared $state Archived_HE_Data/*.xlsx Archivek12_Data/*.csv
+          for f in $state; do [ -e "$f" ] || echo "::warning::$f (state_files) doesn't exist: not committed this run."; done
+          state=$(for f in $state; do [ -e "$f" ] && echo "$f"; done | xargs)
+          archives=$(ls Archived_HE_Data/*.xlsx Archivek12_Data/*.csv 2>/dev/null | xargs)
+          git add $shared $state $archives
           for f in schoolspring_endings.csv posting_status.csv coverage_calendar.csv \
                    posting_spells_k12.csv posting_durations_k12.csv posting_spells_he.csv posting_durations_he.csv \
                    advertised_windows.csv "$APP_DIR/posting_first_seen.csv" "$APP_DIR/k12_recent_postings.csv" \

@@ -1,3 +1,10 @@
+# edjobs 0.143.0
+
+* `weekly-run.yml`'s commit step adds only the shared output files, state files and archives that exist, with a
+  `::warning::` naming each missing one. Utah's first weekly run (2026-12-01) scraped and checked everything, then
+  failed at `git add` ("pathspec 'Ut_Ed_Jobs/ipeds_staff_salaries.csv' did not match any files": 0.133.0 skips that
+  file on a first run) and committed nothing. MT and WY write every file: no change.
+
 # edjobs 0.142.0
 
 * `classify_k12_position()`: Utah's aide wording is Paraprofessional ("Classroom Assistant", "Inst Asst", "Instruction
