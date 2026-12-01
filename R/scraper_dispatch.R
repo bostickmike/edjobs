@@ -76,10 +76,10 @@ registry_text <- function(col) {
 #' `List_Skip` (K-12), and `Feed_URL`, `Institution` (colleges). Combine with a
 #' state's own specs through [scraper_specs()].
 #'
-#' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, DSDJobs, Nimble, ERPLinq, TylerPortico, CyberSchool,
+#' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, DSDJobs, Nimble, ERPLinq, Canyons, TeachersTeachers, TylerPortico, CyberSchool,
 #' CyberSchoolText, GoogleDoc, Apptegy (rendered text), ApptegyPageBuilder,
 #' GoogleSites, Finalsite, WordPress, Edlio, Joomla, SmartSites, Trakstar. Colleges:
-#' PeopleAdmin, Neogov.
+#' PeopleAdmin, Neogov, iCIMS, ApplicantPro, UKGReady.
 #' @return A named list of `scraper_spec()`.
 #' @export
 default_scraper_specs <- function() {
@@ -106,6 +106,13 @@ default_scraper_specs <- function() {
                                 list(function(row) sub("^.*/jobs/([^/?#]+).*$", "\\1", row$Job_Link))),
     # Carbon, Kane, Millard, North Sanpete, Provo, Wasatch (UT): the portal's address is Job_Link.
     ERPLinq      = scraper_spec("fetch_erplinq_postings", "Job_Link", parse_fn = "parse_erplinq_rss"),
+    # Canyons (UT): both its boards, on the host of Job_Link.
+    Canyons      = scraper_spec("fetch_canyons_postings",
+                                list(function(row) sub("^(https?://[^/]+).*$", "\\1", row$Job_Link)),
+                                parse_fn = "parse_canyons_classified"),
+    # Beaver (UT): the employer's teachers-teachers.com widget id in Platform_Key.
+    TeachersTeachers = scraper_spec("fetch_teachersteachers_postings", "Platform_Key",
+                                    parse_fn = "parse_teachersteachers_jobs"),
     TylerPortico = scraper_spec("fetch_tylerportico_postings",
                                 list("Platform_Key", "District", registry_text("Job_Link")),
                                 parse_fn = "parse_tylerportico_positions"),
@@ -128,6 +135,12 @@ default_scraper_specs <- function() {
     SmartSites   = scraper_spec("fetch_smartsites_postings", list("Job_Link", registry_text("City"))),
     PeopleAdmin  = scraper_spec("fetch_peopleadmin_atom", c("Feed_URL", "Institution")),
     Neogov       = scraper_spec("fetch_neogov_postings", "Feed_URL", parse_fn = "parse_neogov_html"),
+    # Utah State University (UT): the portal's address in Feed_URL.
+    iCIMS        = scraper_spec("fetch_icims_postings", "Feed_URL", parse_fn = "parse_icims_search"),
+    # Dixie Technical College (UT): the board's address in Feed_URL.
+    ApplicantPro = scraper_spec("fetch_applicantpro_postings", "Feed_URL", parse_fn = "parse_applicantpro_jobs"),
+    # Bridgerland, Southwest, Tooele, Uintah Basin technical colleges (UT): the careers page in Feed_URL.
+    UKGReady     = scraper_spec("fetch_ukgready_postings", "Feed_URL", parse_fn = "parse_ukgready_requisitions"),
     Trakstar     = scraper_spec("fetch_trakstar_postings", "Job_Link", parse_fn = "parse_trakstar_list")
   )
 }

@@ -1,3 +1,51 @@
+# edjobs 0.139.0
+
+* `fetch_teachersteachers_postings()` / `parse_teachersteachers_jobs()`, registry platform `TeachersTeachers`
+  (`Platform_Key` = the employer's widget id): a teachers-teachers.com employer page's jobs, from the widget's own
+  `api.teachers-teachers.com/api/JobsWidget/GetJobs` call (www robots.txt allows everything; the api host has none).
+  Title, town(s), posted date, position area, the job's page; no pay or closing date. First employer: Beaver County
+  School District (Utah; widget 519, 17 jobs on 2026-12-01), which lists only on k12jobspot and here. Fixture: that
+  response. MT and WY have no `TeachersTeachers` rows: no change.
+
+# edjobs 0.138.0
+
+* `fetch_ukgready_postings()` / `parse_ukgready_requisitions()`, college registry platform `UKGReady` (`Feed_URL` =
+  the careers page, `https://<host>/ta/<company id>.careers?CareersSearch`): the page's own
+  `rest/ui/recruitment/companies/|<id>/job-requisitions` call, paged to its total; robots.txt disallows only `/---`.
+  Four Utah technical colleges on 2026-12-01: Bridgerland 16, Uintah Basin 14, Southwest 5, Tooele 2. Title, "City,
+  ST", employee type, posted pay (`base_pay_from`/`base_pay_to`, `base_pay_frequency`); no dates anywhere in the
+  portal's records (first update that found the job). Fixtures: Bridgerland and Southwest, descriptions and the
+  portal's messages removed. MT and WY have no `UKGReady` rows: no change.
+
+# edjobs 0.137.0
+
+* `fetch_applicantpro_postings()` / `parse_applicantpro_jobs()`, college registry platform `ApplicantPro`
+  (`Feed_URL` = the board's address): the board page's `domainId`, then `/core/jobs/<domainId>`, the call the page
+  makes (robots.txt disallows only the internal-job paths). Title, "City, ST", posted date (`startDateRef`), closing
+  date unless open until filled, posted pay from `minSalary`/`maxSalary` and `payTypeFrame`. First board: Dixie
+  Technical College (Utah), 9 jobs on 2026-12-01, all with pay. Fixture: that response. MT and WY have no
+  `ApplicantPro` rows: no change.
+
+# edjobs 0.136.0
+
+* `fetch_icims_postings()` / `parse_icims_search()`, college registry platform `iCIMS` (`Feed_URL` = the portal's
+  address): iCIMS careers portals' own search pages, 20 cards a page, read to the last page one second apart;
+  robots.txt allows them. First portal: Utah State University (`careers-usu.icims.com`, 10 pages on 2026-12-01, 187
+  cards, 75 with posted pay). Each card's title, posted date, location ("US-UT-Price" written "Price, UT", several joined with "; "),
+  campus name, position type and Advertised Salary (posted pay through `extract_posted_pay()`). Fixtures: pages 1 and
+  10, 2026-12-01. MT and WY have no `iCIMS` rows: no change.
+
+# edjobs 0.135.0
+
+* `fetch_canyons_postings()`, registry platform `Canyons`: Canyons School District's two boards
+  (jobs.canyonsdistrict.org; Utah, 33,196 students), read through the calls their own pages make; no robots.txt.
+  Licensed jobs from the `/hr/` table's server-side source (22 on 2026-12-01: title, category, location, job type,
+  posting and closing dates); classified jobs from `/human-resources/index.cfm/job/list` (104, paged to its count:
+  title, pay rate, open and close times, location, category). 126 rows, all with a posted date, 104 with posted pay
+  (the board names no unit except the two "per day" substitute rows). `parse_canyons_licensed()`,
+  `parse_canyons_classified()`. Fixtures: both boards, 2026-12-01, classified rows cut to the fields read (no staff
+  emails). MT and WY have no `Canyons` rows: no change.
+
 # edjobs 0.134.0
 
 * `fetch_erplinq_postings()`, registry platform `ERPLinq`: EMS LINQ applicant portals (six Utah districts: Carbon,

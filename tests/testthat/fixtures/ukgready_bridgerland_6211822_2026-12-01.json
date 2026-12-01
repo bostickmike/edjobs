@@ -1,0 +1,337 @@
+{
+"job_requisitions": [
+{
+"id": 654794951,
+"has_questionnaire": true,
+"job_title": "Substitute Drafting and Design Instructor",
+"location": {
+"address_line_1": "1301 North 600 West",
+"country": "USA",
+"city": "Logan",
+"state": "UT",
+"zip": "84321"
+},
+"base_pay_from": 20.0,
+"base_pay_to": 22.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731905,
+"name": "PT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 654786568,
+"has_questionnaire": true,
+"job_title": "Evening Part-time Drafting and Design Instructor",
+"location": {
+"address_line_1": "1301 North 600 West",
+"country": "USA",
+"city": "Logan",
+"state": "UT",
+"zip": "84321"
+},
+"base_pay_from": 22.0,
+"base_pay_to": 25.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731905,
+"name": "PT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 654783527,
+"has_questionnaire": true,
+"job_title": "Part-Time CDL Department Instructor",
+"location": {
+"address_line_1": "1410 North 1000 West",
+"country": "USA",
+"city": "Logan",
+"state": "UT",
+"zip": "84321"
+},
+"base_pay_from": 26.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731905,
+"name": "PT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 654780418,
+"has_questionnaire": true,
+"job_title": "Part-Time Construction Technology Instructor",
+"location": {
+"address_line_1": "1301 North 600 West",
+"country": "USA",
+"city": "Logan",
+"state": "UT",
+"zip": "84321"
+},
+"base_pay_from": 28.0,
+"base_pay_to": 30.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731905,
+"name": "PT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 654778481,
+"has_questionnaire": true,
+"job_title": "Veterinary Assisting Department Head",
+"location": {
+"address_line_1": "1410 North 1000 West",
+"country": "USA",
+"city": "Logan",
+"state": "UT",
+"zip": "84321"
+},
+"base_pay_from": 60000.0,
+"base_pay_to": 66000.0,
+"base_pay_frequency": "YEAR",
+"employee_type": {
+"id": 118731904,
+"name": "FT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 654778468,
+"has_questionnaire": true,
+"job_title": "Nail Technician Substitute",
+"location": {
+"address_line_1": "1410 North 1000 West",
+"country": "USA",
+"city": "Logan",
+"state": "UT",
+"zip": "84321"
+},
+"base_pay_from": 16.0,
+"base_pay_to": 22.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731905,
+"name": "PT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 638054809,
+"has_questionnaire": true,
+"job_title": "Veterinary Assisting Substitute",
+"location": {
+"address_line_1": "1410 North 1000 West",
+"country": "USA",
+"city": "Logan",
+"state": "UT",
+"zip": "84321"
+},
+"base_pay_from": 17.0,
+"base_pay_to": 20.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731905,
+"name": "PT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 638054980,
+"has_questionnaire": true,
+"job_title": "Drafting and Design Part-Time Instructor",
+"location": {
+"address_line_1": "1301 North 600 West",
+"country": "USA",
+"city": "Logan",
+"state": "UT",
+"zip": "84321"
+},
+"base_pay_from": 22.0,
+"base_pay_to": 25.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731905,
+"name": "PT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 638035020,
+"has_questionnaire": true,
+"job_title": "Drafting and Design Instructor",
+"location": {
+"address_line_1": "1301 North 600 West",
+"country": "USA",
+"city": "Logan",
+"state": "UT",
+"zip": "84321"
+},
+"base_pay_from": 45000.0,
+"base_pay_to": 50000.0,
+"base_pay_frequency": "YEAR",
+"employee_type": {
+"id": 118731904,
+"name": "FT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 638028045,
+"has_questionnaire": true,
+"job_title": "Plumbing Apprenticeship Substitute",
+"location": {
+"address_line_1": "1301 North 600 West",
+"country": "USA",
+"city": "Logan",
+"state": "UT",
+"zip": "84321"
+},
+"base_pay_from": 35.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731905,
+"name": "PT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 621278792,
+"has_questionnaire": true,
+"job_title": "Cosmetology Instructor ",
+"location": {
+"address_line_1": "325 West 1100 South",
+"country": "USA",
+"city": "Brigham City",
+"state": "UT",
+"zip": "84302"
+},
+"base_pay_from": 18.0,
+"base_pay_to": 23.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731905,
+"name": "PT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 621219647,
+"job_title": "Electrical Instructor",
+"location": {
+"address_line_1": "1301 North 600 West",
+"country": "USA",
+"city": "Logan",
+"state": "UT",
+"zip": "84321"
+},
+"base_pay_from": 27.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731905,
+"name": "PT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 621219561,
+"has_questionnaire": true,
+"job_title": "Maker Space Service Technician ",
+"location": {
+"address_line_1": "940 West 1400 North",
+"country": "USA",
+"city": "Logan",
+"state": "UT",
+"zip": "84321"
+},
+"base_pay_from": 18.0,
+"base_pay_to": 20.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731908,
+"name": "PT Non-Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 604488520,
+"has_questionnaire": true,
+"job_title": "Interior Design Substitute",
+"location": {
+"address_line_1": "1301 North 600 West",
+"country": "USA",
+"city": "Logan",
+"state": "UT",
+"zip": "84321"
+},
+"base_pay_from": 21.5,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731905,
+"name": "PT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 604469223,
+"job_title": "Cosmetology Substitute Instructor",
+"location": {
+"address_line_1": "325 West 1100 South",
+"country": "USA",
+"city": "Brigham City",
+"state": "UT",
+"zip": "84302"
+},
+"base_pay_from": 18.0,
+"base_pay_to": 23.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731905,
+"name": "PT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+},
+{
+"id": 587674559,
+"job_title": "Machining Technology Substitute",
+"location": {
+"address_line_1": "1301 North 600 West",
+"country": "USA",
+"city": "Logan",
+"state": "UT",
+"zip": "84321"
+},
+"base_pay_from": 25.0,
+"base_pay_frequency": "HOUR",
+"employee_type": {
+"id": 118731905,
+"name": "PT Exempt"
+},
+"allow_quick_apply": false,
+"is_remote_job": false
+}
+],
+"_paging": {
+"offset": 1,
+"size": 100,
+"total": 16
+}
+}
