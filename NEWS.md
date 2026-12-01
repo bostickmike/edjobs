@@ -1,3 +1,14 @@
+# edjobs 0.142.0
+
+* `classify_k12_position()`: Utah's aide wording is Paraprofessional ("Classroom Assistant", "Inst Asst", "Instruction
+  Assistant", "Title One Assistant", "MTSS Assistant", "Multilingual (ML) Assistant", "Classroom/Literacy Staff
+  Assistant", "Preschool Assistant", "Child Development Assistant", "Reading Assistant(s)", "Rotation Assistant"), and a
+  "Playground (Staff) Assistant" is Support Services like a playground aide. On Utah's 2026-12-01 rehearsal (1,047
+  openings after 0.141.0's drops), Other goes from 63 to 21: 36 Other and 2 Support Services rows become
+  Paraprofessional, 6 Other become Support Services, and 8 rows counted as Teacher (Provo's "Inst Asst ... Special
+  Ed", Canyons' "Title One Assistant - Interventionist") become Paraprofessional. `classifier_archive_diff.R` over MT's
+  and WY's archives (8,073 K-12 and 3,853 college titles): no title changes bucket.
+
 # edjobs 0.141.0
 
 * `is_placeholder_posting()` drops volunteer sign-up forms ("Volunteer Application", "Volunteer Applications"),

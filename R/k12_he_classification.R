@@ -111,10 +111,12 @@ classify_k12_position <- function(title, role_hint = NULL) {
     # Paraprofessional" stay Paraprofessional.
     grepl("\\bBus\\s+Para", title, ignore.case = TRUE) ~ "Transportation",
 
-    # Paraprofessional-related positions
+    # Paraprofessional-related positions. Utah's boards (2026-12-01) write aides as "Classroom Assistant I PT"
+    # (Jordan), "Inst Asst 2-General" (Provo), "ESP-3 Title One Assistant" / "MTSS Assistant" (Canyons),
+    # "Early Literacy Staff Assistant" (Ogden), "Child Development Assistant" (San Juan).
     # \bPara, not bare "Para" -- matched inside "Preparation"/"Comparative"
     # otherwise; and not "Paradise" (Paradise Valley Elementary, Casper).
-    grepl("\\bPara(?!dise)|Paraeducator|Teacher Assistant|Teacher'?s? Aides?\\b|Teaching Assistant|Instructional Assistant|Instructional Aide|Classroom Aide|Library Assistant|Media Assistant|Media Center Assistant|Education Assistant|Special Needs Assistant|\\bSNA\\b|\\bSPEA\\b|Testing Assistant|Personal Care Attendant", title, ignore.case = TRUE, perl = TRUE) ~ "Paraprofessional",
+    grepl("\\bPara(?!dise)|Paraeducator|Teacher Assistant|Teacher'?s? Aides?\\b|Teaching Assistant|Instructional Assistant|Instructional Aide|Classroom Aide|Library Assistant|Media Assistant|Media Center Assistant|Education Assistant|Special Needs Assistant|\\bSNA\\b|\\bSPEA\\b|Testing Assistant|Personal Care Attendant|Classroom (Staff )?Assistant|Literacy Staff Assistant|\\bInst\\.? Asst\\b|Instruction Assistant|Title (One|I|1) Assistant|MTSS Assistant|Multilingual \\(ML\\) Assistant|Preschool Assistant|Child Development Assistant|Reading Assistants?\\b|Rotation Assistant", title, ignore.case = TRUE, perl = TRUE) ~ "Paraprofessional",
 
     # Teaching roles whose titles also carry a word claimed by an earlier
     # non-teaching rule below: ensemble "Band/Choir Director" (Administration)
@@ -157,7 +159,7 @@ classify_k12_position <- function(title, role_hint = NULL) {
     # Support Services-related positions
     # \bIntern\b, not bare "Intern" -- matched inside "Internal Applicants Only"
     # otherwise, pulling teacher and bus-driver postings into this bucket.
-    grepl("Counselor|Psychologist|Therapist|Pathologist|Occupational|Alternative Behavior Program|Audiologist|Lifeguard|Interpreter|Translator|Monitor|Safety Patrol|Social Worker|Technology Intern|Tutor|Instructional Facilitator|Resource Officer|Behavior|Occupational|\\bAides?\\b|\\bAids?\\b|Support|\\bLPN\\b|Mental Health (Specialist|Clinician|Therapist)|\\bIntern(ship)?s?\\b|Crossing Guard|Crosswalk Guard|Noon Duty|Recess|Lunchroom Supervis|General Duty Assistant|\\bGDA\\b|Liaison|Advocate|Ambassador|Orientation and Mobility|\\bSLP|Speech[- ]Language|Physical Therapy|Accompanist|\\bPsych\\b|Security|Assistive Technolog",
+    grepl("Counselor|Psychologist|Therapist|Pathologist|Occupational|Alternative Behavior Program|Audiologist|Lifeguard|Interpreter|Translator|Monitor|Safety Patrol|Social Worker|Technology Intern|Tutor|Instructional Facilitator|Resource Officer|Behavior|Occupational|\\bAides?\\b|\\bAids?\\b|Support|\\bLPN\\b|Mental Health (Specialist|Clinician|Therapist)|\\bIntern(ship)?s?\\b|Crossing Guard|Crosswalk Guard|Noon Duty|Recess|Playground (Staff )?Assistant|Lunchroom Supervis|General Duty Assistant|\\bGDA\\b|Liaison|Advocate|Ambassador|Orientation and Mobility|\\bSLP|Speech[- ]Language|Physical Therapy|Accompanist|\\bPsych\\b|Security|Assistive Technolog",
           title, ignore.case = TRUE) ~ "Support Services",
 
     # Staff-related positions (checked before Teacher so clerical titles like "General Secretary - Library" land here).
