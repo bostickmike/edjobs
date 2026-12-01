@@ -2,28 +2,31 @@
 % Please edit documentation in R/pipeline_reference_stages.R
 \name{refresh_data_coverage}
 \alias{refresh_data_coverage}
-\title{Pipeline stage: refresh the districts' data coverage tier}
+\title{Pipeline stage: refresh the districts' (or colleges') data coverage tier}
 \usage{
 refresh_data_coverage(
   tiers,
   file = "salarymap2.csv",
   config = current_state_config(),
-  before = NULL
+  before = NULL,
+  key = "District"
 )
 }
 \arguments{
-\item{tiers}{A data frame with \code{District} and \code{Data_Coverage}, one row per district that isn't "Full".}
+\item{tiers}{A data frame with the \code{key} column and \code{Data_Coverage}, one row per entity that isn't "Full".}
 
-\item{file}{The profile CSV inside the app folder.}
+\item{file}{The profile CSV inside the app folder (\code{"salarymap.csv"} with \code{key = "Name"} for colleges).}
 
 \item{config}{The state's config; the session's by default.}
 
 \item{before}{A function of the file's frame applied first (Wyoming's fixed columns from its registry), or NULL.}
+
+\item{key}{The column naming the entity in both \code{tiers} and \code{file}: \code{"District"} (K-12) or \code{"Name"} (colleges).}
 }
 \value{
 The rewritten frame, invisibly.
 }
 \description{
-Sets the profile file's \code{Data_Coverage} from \code{tiers}; a district not in it is "Full". Runs every week: the tier is
-a fact about the platform a district is read from, not something fetched.
+Sets the profile file's \code{Data_Coverage} from \code{tiers}; a row not in it is "Full". Runs every week: the tier is
+a fact about the platform a district or college is read from, not something fetched.
 }

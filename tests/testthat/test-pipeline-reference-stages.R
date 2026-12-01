@@ -121,6 +121,23 @@ test_that("refresh_data_coverage writes what the old block wrote", {
   expect_error(refresh_data_coverage(tiers["District"], config = f$config))
 })
 
+test_that("refresh_data_coverage takes another key column (colleges' salarymap.csv)", {
+  f <- e_fixture(); withr::local_dir(f$dir)
+  utils::write.csv(data.frame(Name = c("A College", "B University"), Faculty_Count = c(10, 20),
+                              Data_Coverage = c("Full", "Full")),
+                   file.path(f$app, "salarymap.csv"), row.names = FALSE)
+  tiers <- data.frame(Name = "B University", Data_Coverage = NOT_READ_COVERAGE, Extra = 1, stringsAsFactors = FALSE)
+  out <- refresh_data_coverage(tiers, file = "salarymap.csv", config = f$config, key = "Name")
+  back <- utils::read.csv(file.path(f$app, "salarymap.csv"), fileEncoding = "UTF-8")
+  expect_identical(back$Data_Coverage, c("Full", NOT_READ_COVERAGE))
+  expect_identical(names(back), c("Name", "Faculty_Count", "Data_Coverage"))  # tiers' other columns not joined
+  expect_identical(nrow(back), 2L)
+  # The K-12 default key on a file without District, and tiers without the key, are errors.
+  expect_error(refresh_data_coverage(data.frame(District = "x", Data_Coverage = "Partial"), file = "salarymap.csv",
+                                    config = f$config), "has no District column")
+  expect_error(refresh_data_coverage(tiers["Data_Coverage"], file = "salarymap.csv", config = f$config, key = "Name"))
+})
+
 oews_rows <- function() data.frame(Area_Code = "0000030", SOC = "25-2021", Year = "2025", Median = 50000)
 
 test_that("refresh_pay_benchmarks passes the state, keeps the files on errors, and reads the codes as text", {

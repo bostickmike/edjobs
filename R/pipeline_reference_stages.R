@@ -140,23 +140,28 @@ refresh_ccd_teacher_fte <- function(district_ids, file = "salarymap2.csv", confi
     })
 }
 
-#' Pipeline stage: refresh the districts' data coverage tier
+#' Pipeline stage: refresh the districts' (or colleges') data coverage tier
 #'
-#' Sets the profile file's `Data_Coverage` from `tiers`; a district not in it is "Full". Runs every week: the tier is
-#' a fact about the platform a district is read from, not something fetched.
-#' @param tiers A data frame with `District` and `Data_Coverage`, one row per district that isn't "Full".
-#' @param file The profile CSV inside the app folder.
+#' Sets the profile file's `Data_Coverage` from `tiers`; a row not in it is "Full". Runs every week: the tier is
+#' a fact about the platform a district or college is read from, not something fetched.
+#' @param tiers A data frame with the `key` column and `Data_Coverage`, one row per entity that isn't "Full".
+#' @param file The profile CSV inside the app folder (`"salarymap.csv"` with `key = "Name"` for colleges).
+#' @param key The column naming the entity in both `tiers` and `file`: `"District"` (K-12) or `"Name"` (colleges).
 #' @param config The state's config; the session's by default.
 #' @param before A function of the file's frame applied first (Wyoming's fixed columns from its registry), or NULL.
 #' @return The rewritten frame, invisibly.
 #' @export
-refresh_data_coverage <- function(tiers, file = "salarymap2.csv", config = current_state_config(), before = NULL) {
+refresh_data_coverage <- function(tiers, file = "salarymap2.csv", config = current_state_config(), before = NULL,
+                                  key = "District") {
   if (is.null(config)) stop("refresh_data_coverage(): no state config (set_state_config())")
-  stopifnot(c("District", "Data_Coverage") %in% names(tiers), is.null(before) || is.function(before))
+  stopifnot(is.character(key), length(key) == 1, c(key, "Data_Coverage") %in% names(tiers),
+            is.null(before) || is.function(before))
   path <- file.path(config$app_dir, file)
   d <- utils::read.csv(path, fileEncoding = "UTF-8")
   if (!is.null(before)) d <- before(d)
-  d <- dplyr::left_join(d[, setdiff(names(d), "Data_Coverage"), drop = FALSE], tiers, by = "District")
+  if (!key %in% names(d)) stop("refresh_data_coverage(): ", file, " has no ", key, " column")
+  d <- dplyr::left_join(d[, setdiff(names(d), "Data_Coverage"), drop = FALSE], tiers[, c(key, "Data_Coverage")],
+                        by = key)
   d$Data_Coverage <- dplyr::coalesce(d$Data_Coverage, "Full")
   utils::write.csv(d, path, row.names = FALSE)
   invisible(d)
