@@ -1,3 +1,8 @@
+# edjobs 0.144.0
+
+* `K12_PLATFORM_SOURCE_LABELS` gains `TextBoard = "District site (direct board)"`: a text board is a district's own
+  job page (Utah's Murray and Morgan), so its rows no longer fall back to `"TextBoard (direct board)"` with a warning.
+
 # edjobs 0.143.0
 
 * `weekly-run.yml`'s commit step adds only the shared output files, state files and archives that exist, with a
