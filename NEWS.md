@@ -1,3 +1,11 @@
+# edjobs 0.128.0
+
+* `refresh_data_coverage()` takes `key` (default `"District"`), so a state can set colleges' `Data_Coverage` in
+  `salarymap.csv` with `key = "Name"`: Utah marks the 7 of its 16 colleges whose boards aren't read yet with
+  `NOT_READ_COVERAGE`, as it does districts (Mike, 2026-12-01). Only `key` and `Data_Coverage` are joined from
+  `tiers`; a file without the `key` column is an error. MT and WY pass `District` / `Data_Coverage` tiers on
+  `salarymap2.csv`: no change.
+
 # edjobs 0.127.0
 
 * The drift and pay-coverage checks read each archived week's counted rows: `counted_archive_rows()` restates an
