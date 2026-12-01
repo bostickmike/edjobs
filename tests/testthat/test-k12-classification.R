@@ -266,3 +266,16 @@ test_that("a fractional FTE in a title makes a part-time teacher (2026-11-17 rev
   expect_equal(classify_k12_position(t), c(rep("Part-Time Teacher", 4), rep("Teacher", 3)))
   expect_equal(k12_role_hint(c("A .5 FTE science teacher for 2026-27", "A 1.0 FTE teacher")), c("Part-Time", "Teacher"))
 })
+
+test_that("Utah's aide wording is Paraprofessional; playground assistants are Support Services", {
+  # Utah's 2026-12-01 rehearsal: these were Other, and Provo's "Inst Asst ... Special Ed" were Teacher.
+  para <- c("Classroom Assistant I PT", "Classroom Assistant II PT - ESL", "Inst Asst 2-General", "Inst Asst 1-Special Ed",
+            "Inst Asst 2 - Title 1", "ESP-3 Title One Assistant", "Title One Assistant - Interventionist (Lane 3)",
+            "ESP Lane 1-2 MTSS Assistant", "ESP-4 Multilingual (ML) Assistant", "Early Literacy Staff Assistant [ESP3677]",
+            "MLL Classroom Staff Assistant [ESP3919]", "Preschool Assistant", "Child Development Assistant at Del Dayo ECE",
+            "Reading Assistants", "Rotation Assistant I PT - PE", "Instruction Assistant Deaf/Hard of Hearing")
+  expect_equal(unique(classify_k12_position(para)), "Paraprofessional")
+  expect_equal(unique(classify_k12_position(c("Playground Assistant", "Playground Staff Assistant [ESP3940]"))), "Support Services")
+  # Words near these that stay where they were.
+  expect_false("Paraprofessional" %in% classify_k12_position(c("Foundation Financial and Office Specialist", "Bus Driver")))
+})
