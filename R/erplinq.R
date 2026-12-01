@@ -90,7 +90,7 @@ parse_erplinq_detail <- function(html_text) {
   labels <- rvest::html_text2(rvest::html_elements(doc, "td.jdvtheading1"))
   values <- vapply(rvest::html_elements(doc, "td.jdvtheading1"), function(td) {
     v <- xml2::xml_find_first(td, "following-sibling::td[1]")
-    if (inherits(v, "xml_missing")) NA_character_ else trimws(gsub(" ", " ", rvest::html_text2(v)))
+    if (inherits(v, "xml_missing")) NA_character_ else trimws(gsub("\u00a0", " ", rvest::html_text2(v)))
   }, character(1))
   get <- function(label) {
     v <- values[trimws(labels) == label][1]
