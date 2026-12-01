@@ -4,7 +4,7 @@
 \alias{text_board_spec}
 \title{A dispatch spec for text boards}
 \usage{
-text_board_spec(rules, url_col, place_col, name_col)
+text_board_spec(rules, url_col, place_col, name_col, session = FALSE)
 }
 \arguments{
 \item{rules}{The rules (\code{\link[=text_board_rules]{text_board_rules()}}), a CSV path, or a function returning either (read when a source is
@@ -12,11 +12,14 @@ looked up).}
 
 \item{url_col, place_col, name_col}{The registry's page, place and name columns (K-12 \code{Job_Link}, \code{City},
 \code{District}; higher ed \code{Feed_URL}, \code{Town}, \code{Institution}).}
+
+\item{session}{Logical: \code{TRUE} for pages that require a headless browser (\code{chromote}), e.g. Fastly/bot-challenged
+hosts.}
 }
 \value{
 A \code{\link[=scraper_spec]{scraper_spec()}}.
 }
 \description{
-For a state's \code{\link[=scraper_specs]{scraper_specs()}}: \code{TextBoard = text_board_spec(...)} calls \code{\link[=fetch_text_board_postings]{fetch_text_board_postings()}} with the
-registry row's page, its place and its rule.
+For a state's \code{\link[=scraper_specs]{scraper_specs()}}: \code{TextBoard = text_board_spec(...)} calls \code{\link[=fetch_text_board_postings]{fetch_text_board_postings()}} (or
+\code{\link[=fetch_text_board_chrome_postings]{fetch_text_board_chrome_postings()}} when \code{session = TRUE}) with the registry row's page(s), its place and its rule.
 }

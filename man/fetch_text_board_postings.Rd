@@ -7,7 +7,7 @@
 fetch_text_board_postings(url, location, rule)
 }
 \arguments{
-\item{url}{The job page.}
+\item{url}{The job page URL, or \verb{;}-separated URLs.}
 
 \item{location}{The registry's place.}
 
@@ -17,5 +17,5 @@ fetch_text_board_postings(url, location, rule)
 As \code{\link[=parse_text_board]{parse_text_board()}}.
 }
 \description{
-One plain request, then \code{\link[=parse_text_board]{parse_text_board()}}.
+One plain request per URL (multiple URLs separated by \verb{;}), then \code{\link[=parse_text_board]{parse_text_board()}}.
 }
