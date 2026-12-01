@@ -1,3 +1,12 @@
+# edjobs 0.139.0
+
+* `fetch_teachersteachers_postings()` / `parse_teachersteachers_jobs()`, registry platform `TeachersTeachers`
+  (`Platform_Key` = the employer's widget id): a teachers-teachers.com employer page's jobs, from the widget's own
+  `api.teachers-teachers.com/api/JobsWidget/GetJobs` call (www robots.txt allows everything; the api host has none).
+  Title, town(s), posted date, position area, the job's page; no pay or closing date. First employer: Beaver County
+  School District (Utah; widget 519, 17 jobs on 2026-12-01), which lists only on k12jobspot and here. Fixture: that
+  response. MT and WY have no `TeachersTeachers` rows: no change.
+
 # edjobs 0.138.0
 
 * `fetch_ukgready_postings()` / `parse_ukgready_requisitions()`, college registry platform `UKGReady` (`Feed_URL` =

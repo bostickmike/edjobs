@@ -76,7 +76,7 @@ registry_text <- function(col) {
 #' `List_Skip` (K-12), and `Feed_URL`, `Institution` (colleges). Combine with a
 #' state's own specs through [scraper_specs()].
 #'
-#' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, DSDJobs, Nimble, ERPLinq, Canyons, TylerPortico, CyberSchool,
+#' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, DSDJobs, Nimble, ERPLinq, Canyons, TeachersTeachers, TylerPortico, CyberSchool,
 #' CyberSchoolText, GoogleDoc, Apptegy (rendered text), ApptegyPageBuilder,
 #' GoogleSites, Finalsite, WordPress, Edlio, Joomla, SmartSites, Trakstar. Colleges:
 #' PeopleAdmin, Neogov, iCIMS, ApplicantPro, UKGReady.
@@ -110,6 +110,9 @@ default_scraper_specs <- function() {
     Canyons      = scraper_spec("fetch_canyons_postings",
                                 list(function(row) sub("^(https?://[^/]+).*$", "\\1", row$Job_Link)),
                                 parse_fn = "parse_canyons_classified"),
+    # Beaver (UT): the employer's teachers-teachers.com widget id in Platform_Key.
+    TeachersTeachers = scraper_spec("fetch_teachersteachers_postings", "Platform_Key",
+                                    parse_fn = "parse_teachersteachers_jobs"),
     TylerPortico = scraper_spec("fetch_tylerportico_postings",
                                 list("Platform_Key", "District", registry_text("Job_Link")),
                                 parse_fn = "parse_tylerportico_positions"),
