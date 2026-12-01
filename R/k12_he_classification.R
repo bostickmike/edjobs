@@ -507,7 +507,8 @@ classify_k12_broad_category <- function(category) {
 #' Is placeholder posting
 #'
 #' Board entries that are not job openings: account-creation templates,
-#' "future/sample position" placeholders, student-teaching notices, volunteer applications, and a
+#' "future/sample position" placeholders, student-teaching notices, volunteer applications, general
+#' application forms, postings marked "[Internal]" (current employees only), and a
 #' scraped table header ("Job Title"). Dropped before any count, in both the
 #' weekly pipeline and the rebuild-from-archive scripts. Standing applicant
 #' pools (e.g. "Applicant Pool - Substitute Teacher") are real, ongoing
@@ -527,6 +528,10 @@ is_placeholder_posting <- function(title) {
            # A sign-up form for unpaid volunteers, one per school (Utah's Jordan SD: 68 of 153 board entries,
            # 2026-12-01: "2026-2027 Volunteer Application - Copper Hills High"). Stipend roles stay.
            "\\bVolunteer\\s+Applications?\\b|",
+           # A general application form, not an opening (Sevier, 2026-12-01; the Red Rover reader drops its own).
+           "^(Generic\\s+)?(Classified|Certified|Licensed)\\s+Application$|",
+           # Marked open to current employees only: an outside candidate can't apply (Weber SD's SchoolSpring titles).
+           "\\[Internal\\]|",
            "^No Jobs|H-?1 ?B Hiring Notification|",
            "^Job Title$"),
     t, ignore.case = TRUE
