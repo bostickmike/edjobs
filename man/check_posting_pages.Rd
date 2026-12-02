@@ -9,7 +9,8 @@ check_posting_pages(
   checked_on = Sys.Date(),
   session_factory = NULL,
   pause = 1,
-  fetch = fetch_posting_page_text
+  fetch = fetch_posting_page_text,
+  max_host_failures = 3L
 )
 }
 \arguments{
@@ -22,6 +23,8 @@ check_posting_pages(
 \item{pause}{Seconds between page requests.}
 
 \item{fetch}{Function \verb{(check_url, platform, session)} returning page text; \code{fetch_posting_page_text()} in production.}
+
+\item{max_host_failures}{Consecutive fetch errors for one host before remaining URLs on that host are marked \code{unknown} without fetching; \code{Inf} disables.}
 }
 \value{
 Data frame with one row per page checked: \code{Check_URL}, \code{Platform}, \code{Status} ("open", "closed" or "unknown"), \code{Signal} (what on the page decided it) and \code{Stated_Close_Date}.

@@ -72,6 +72,38 @@ test_that("a failed check is unknown, not closed", {
   expect_match(x$Signal, "check failed")
 })
 
+test_that("check_posting_pages trips per-host circuit breaker after consecutive fetch errors and resets on success", {
+  calls <- character(0)
+  urls <- c(
+    sprintf("https://www.governmentjobs.com/careers/lcccwy/jobs/%d", 1:5),
+    "https://fremont2.tedk12.com/hire/ViewJob.aspx?JobID=99"
+  )
+  flaky <- function(check_url, platform, session) {
+    calls <<- c(calls, check_url)
+    if (grepl("governmentjobs", check_url)) stop("Connection timed out after 30000 milliseconds")
+    "Bus Driver Job Description Apply Now"
+  }
+  res <- suppressMessages(check_posting_pages(urls, "2026-11-06", pause = 0, fetch = flaky, max_host_failures = 3L))
+  expect_equal(length(calls), 4L)   # 3 timeouts on governmentjobs + 1 healthy tedk12 call; 4th & 5th skipped
+  expect_equal(res$Status, c("unknown", "unknown", "unknown", "unknown", "unknown", "open"))
+  expect_match(res$Signal[1:3], "^check failed:")
+  expect_match(res$Signal[4:5], "^skipped: 3 consecutive host failures \\(www\\.governmentjobs\\.com\\)$")
+
+  # A successful fetch resets the consecutive-error counter so intermittent errors don't trip the breaker.
+  calls2 <- character(0)
+  attempt <- 0L
+  intermittent <- function(check_url, platform, session) {
+    attempt <<- attempt + 1L
+    calls2 <<- c(calls2, check_url)
+    if (attempt %in% c(1L, 2L, 4L)) stop("transient timeout")
+    "Job posting is not found or expired"
+  }
+  urls2 <- sprintf("https://www.governmentjobs.com/careers/lcccwy/jobs/%d", 10:14)
+  res2 <- suppressMessages(check_posting_pages(urls2, "2026-11-06", pause = 0, fetch = intermittent, max_host_failures = 3L))
+  expect_equal(length(calls2), 5L)
+  expect_equal(res2$Status, c("unknown", "unknown", "closed", "unknown", "closed"))
+})
+
 test_that("the status table keeps closings, dates them by a passed closing date, and re-checks the rest", {
   ck <- function(url, status, close = NA, last = "2026-10-30")
     data.frame(Check_URL = url, Platform = "neogov", Status = status, Signal = "s", Stated_Close_Date = close,

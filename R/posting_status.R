@@ -210,25 +210,52 @@ fetch_posting_page_text <- function(check_url, platform, session = NULL) {
 #' @param session_factory Function of no arguments returning a chromote session; called once, only when a browser platform is in the list.
 #' @param pause Seconds between page requests.
 #' @param fetch Function `(check_url, platform, session)` returning page text; `fetch_posting_page_text()` in production.
+#' @param max_host_failures Consecutive fetch errors for one host before remaining URLs on that host are marked `unknown` without fetching; `Inf` disables.
 #' @return Data frame with one row per page checked: `Check_URL`, `Platform`, `Status` ("open", "closed" or "unknown"), `Signal` (what on the page decided it) and `Stated_Close_Date`.
 #' @export
 check_posting_pages <- function(urls, checked_on = Sys.Date(), session_factory = NULL, pause = 1,
-                                fetch = fetch_posting_page_text) {
+                                fetch = fetch_posting_page_text, max_host_failures = 3L) {
   check <- unique(stats::na.omit(posting_status_check_url(urls)))
   empty <- data.frame(Check_URL = character(0), Platform = character(0), Status = character(0), Signal = character(0),
                       Stated_Close_Date = character(0), stringsAsFactors = FALSE)
   if (length(check) == 0) return(empty)
   platform <- posting_status_platform(check)
+  host <- tolower(sub("^https?://([^/:]+).*$", "\\1", check))
+  host_failures <- integer(0)
   session <- NULL
   on.exit(if (!is.null(session)) tryCatch(session$close(), error = function(e) NULL), add = TRUE)
   rows <- lapply(seq_along(check), function(i) {
+    h <- host[i]
+    fails <- if (h %in% names(host_failures)) host_failures[[h]] else 0L
+    if (is.finite(max_host_failures) && fails >= max_host_failures) {
+      return(data.frame(Check_URL = check[i], Platform = platform[i], Status = "unknown",
+                        Signal = sprintf("skipped: %d consecutive host failures (%s)", fails, h),
+                        Stated_Close_Date = NA_character_, stringsAsFactors = FALSE))
+    }
     if (platform[i] %in% POSTING_STATUS_BROWSER_PLATFORMS && is.null(session) && !is.null(session_factory)) {
       session <<- tryCatch(session_factory(), error = function(e) NULL)
     }
     t0 <- Sys.time()
-    r <- tryCatch(parse_posting_status(platform[i], fetch(check[i], platform[i], session), checked_on),
-                  error = function(e) data.frame(Status = "unknown", Signal = paste("check failed:", substr(conditionMessage(e), 1, 80)),
-                                                 Stated_Close_Date = NA_character_, stringsAsFactors = FALSE))
+    page_text <- NULL
+    fetch_err <- NULL
+    tryCatch(
+      page_text <- fetch(check[i], platform[i], session),
+      error = function(e) fetch_err <<- conditionMessage(e)
+    )
+    if (!is.null(fetch_err)) {
+      host_failures[[h]] <<- fails + 1L
+      r <- data.frame(Status = "unknown", Signal = paste("check failed:", substr(fetch_err, 1, 80)),
+                      Stated_Close_Date = NA_character_, stringsAsFactors = FALSE)
+      if (is.finite(max_host_failures) && host_failures[[h]] == max_host_failures) {
+        message(sprintf("Posting status: tripping host circuit breaker for %s after %d consecutive fetch errors.",
+                        h, max_host_failures))
+      }
+    } else {
+      host_failures[[h]] <<- 0L
+      r <- tryCatch(parse_posting_status(platform[i], page_text, checked_on),
+                    error = function(e) data.frame(Status = "unknown", Signal = paste("check failed:", substr(conditionMessage(e), 1, 80)),
+                                                   Stated_Close_Date = NA_character_, stringsAsFactors = FALSE))
+    }
     # One line per page (the weekly run's log shows where time goes; 2026-11-13).
     message(sprintf("Posting status %d/%d: %-8s %5.1fs %-7s %s", i, length(check), platform[i],
                     as.numeric(Sys.time() - t0, units = "secs"), r$Status[1], check[i]))
