@@ -62,7 +62,7 @@ k12_page_posting_id <- function(url) {
 }
 
 # The link IDs k12_link_posting_id() and k12_source_posting_id() give: a platform's own job number (or GUID).
-K12_NUMBERED_LINK_ID_RX <- "^(applitrack|schoolspring|paylocity|redrover|tedk12|tylerportico):"
+K12_NUMBERED_LINK_ID_RX <- "^(applitrack|schoolspring|paylocity|redrover|tedk12|tylerportico|tylermunis|bamboohr):"
 
 #' One ID per posting per run
 #'

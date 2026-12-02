@@ -137,3 +137,23 @@ test_that("safe_scrape logs a scraper that returns something other than a data f
   expect_equal(l$status, "error")
   expect_match(l$error_message, "not a data frame")
 })
+
+test_that("perform_with_retry retries over HTTP/1.1 when libcurl raises an HTTP/2 framing error", {
+  seen_versions <- list()
+  testthat::local_mocked_bindings(
+    req_perform = function(req, path = NULL) {
+      seen_versions[length(seen_versions) + 1] <<- list(req$options$http_version)
+      if (length(seen_versions) == 1) {
+        err <- simpleError("Stream error in the HTTP/2 framing layer")
+        stop(structure(list(message = "Failed to perform HTTP request.", parent = err),
+                       class = c("httr2_failure", "error", "condition")))
+      }
+      httr2::response(200)
+    },
+    .package = "httr2"
+  )
+  resp <- perform_with_retry(httr2::request("https://example.org"))
+  expect_equal(httr2::resp_status(resp), 200)
+  expect_null(seen_versions[[1]])
+  expect_equal(seen_versions[[2]], 2L)
+})

@@ -44,9 +44,18 @@
 #' @return The httr2 response; an error if the last attempt fails.
 #' @export
 perform_with_retry <- function(req, max_tries = 3, path = NULL, is_transient = NULL) {
-  req <- httr2::req_retry(req, max_tries = max_tries, backoff = function(i) 2^i,
-                          is_transient = is_transient)
-  httr2::req_perform(req, path = path)
+  req <- httr2::req_retry(req, max_tries = max_tries, retry_on_failure = TRUE,
+                          backoff = function(i) 2^i, is_transient = is_transient)
+  tryCatch(
+    httr2::req_perform(req, path = path),
+    error = function(e) {
+      msg <- paste(conditionMessage(e), tryCatch(conditionMessage(e$parent), error = function(...) ""))
+      if (grepl("HTTP/2|Empty reply from server", msg, ignore.case = TRUE)) {
+        return(httr2::req_perform(httr2::req_options(req, http_version = 2L), path = path))
+      }
+      stop(e)
+    }
+  )
 }
 
 #' Try one year of a federal source

@@ -76,7 +76,7 @@ registry_text <- function(col) {
 #' `List_Skip` (K-12), and `Feed_URL`, `Institution` (colleges). Combine with a
 #' state's own specs through [scraper_specs()].
 #'
-#' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, DSDJobs, Nimble, ERPLinq, Canyons, TeachersTeachers, TylerPortico, CyberSchool,
+#' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, DSDJobs, Nimble, ERPLinq, Canyons, TeachersTeachers, TylerPortico, TylerMunis, Paycom, BambooHR, CyberSchool,
 #' CyberSchoolText, GoogleDoc, Apptegy (rendered text), ApptegyPageBuilder,
 #' GoogleSites, Finalsite, WordPress, Edlio, Joomla, SmartSites, Trakstar. Colleges:
 #' PeopleAdmin, Neogov, iCIMS, ApplicantPro, UKGReady.
@@ -116,6 +116,25 @@ default_scraper_specs <- function() {
     TylerPortico = scraper_spec("fetch_tylerportico_postings",
                                 list("Platform_Key", "District", registry_text("Job_Link")),
                                 parse_fn = "parse_tylerportico_positions"),
+    TylerMunis   = scraper_spec("fetch_tylermunis_postings",
+                                list("Job_Link", registry_text("City")),
+                                session = TRUE,
+                                parse_fn = "parse_tylermunis_html"),
+    Paycom       = scraper_spec("fetch_paycom_postings",
+                                list(
+                                  function(row) {
+                                    k <- registry_text("Platform_Key")(row)
+                                    if (is.na(k)) registry_text("Feed_URL")(row) else k
+                                  },
+                                  function(row) {
+                                    n <- registry_text("District")(row)
+                                    if (is.na(n)) registry_text("Institution")(row) else n
+                                  }
+                                ),
+                                parse_fn = "parse_paycom_postings"),
+    BambooHR     = scraper_spec("fetch_bamboohr_postings",
+                                list("Job_Link", registry_text("City")),
+                                parse_fn = "parse_bamboohr_postings"),
     # Mode and list rules passed as the state Rmds did (0.92.0), so a rule added to a CyberSchool row is read.
     CyberSchool  = scraper_spec("fetch_cyberschool_postings",
                                 c(list("Job_Link", registry_text("City"), function(row) "items"), rules)),
