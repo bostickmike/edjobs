@@ -1,3 +1,13 @@
+# edjobs 0.146.0
+
+* `check_data_quality()` and `data_quality_spec()`: shared Tier-2 data-quality invariant sweep covering the union
+  of Montana's and Wyoming's `test-weekly-data-quality.R` checks (NaN/Inf, count signs, salary/staffing/census bands,
+  salary-source consistency, proportion bounds, state bounding box, duplicate/ID integrity, registry membership,
+  `Data_Coverage` and identity-method enums, K-12/HE classifier parity, `Other` ceiling, placeholder titles, spell and
+  duration-dummy consistency, app category palette coverage, temporal sanity, posted pay and reference tables). Missing
+  optional files (e.g. spell files or single-week histories on a first run) skip cleanly; replayed across committed MT
+  (32/32 pass), WY (32/32 pass) and Utah (28 pass / 4 skip) datasets with zero failures.
+
 # edjobs 0.145.0
 
 * `fetch_text_board_postings()` accepts semicolon-separated URLs in `url` (like `GoogleDoc` multi-doc entries).
