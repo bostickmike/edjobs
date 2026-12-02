@@ -1,3 +1,33 @@
+# edjobs 0.151.0
+
+* `classify_he_job_type()`: rules for Utah college titles (physicians and other clinicians, "UU Student" and other
+  student jobs, tenure-track and endowed-chair faculty, department chairs, stage and costume crews, trainers,
+  gardeners, representatives); Utah's committed `hedata.xlsx` Other 196 -> 17 of 1,465. A bare "Management" counts
+  as Management only without Specialist/Analyst/Intern, and work-study child care stays a student job. MT+WY archive
+  diff against 0.150.0: 10 HE titles move, no K-12 titles.
+* `classify_k12_position()`: `\bMedia\b` in the Teacher rules (a "Cook - Harris/Young Intermediate" was a Teacher);
+  custodial interns are Custodial/Maintenance.
+* `extract_posted_pay()` reads "$17.55/h" as hourly; pay with no unit below $7 is implausible (a "+$2.50"
+  differential is not base pay).
+* `K12_PLATFORM_SOURCE_LABELS`: `GoogleDoc` and `GoogleSites`.
+* `combine_he_frames()` accepts a frame without `Posted_Date`.
+* A test now requires a NEWS.md heading for the DESCRIPTION version (0.148.0-0.150.0 shipped without one).
+
+# edjobs 0.150.0
+
+* Paycom (`fetch_paycom_postings()`), BambooHR (`fetch_bamboohr_postings()`) and Tyler Munis ESS
+  (`fetch_tylermunis_postings()`, chromote All-rows view) K-12 readers, with fixtures.
+* `perform_with_retry()` retries on failure and falls back to HTTP/1.1 on HTTP/2 framing errors or empty replies.
+
+# edjobs 0.149.0
+
+* TeachersTeachers `Platform_Key` may be `<widget_id>|<employer>` (aliases separated by `;`), so a shared
+  multi-employer widget is filtered to one employer.
+
+# edjobs 0.148.0
+
+* `check_posting_pages()` stops trying a host after 3 consecutive fetch errors (its remaining pages are `unknown`).
+
 # edjobs 0.147.0
 
 * `parse_ccd_teacher_fte()` includes independent charter agencies (`agency_type == 7`, with `number_of_schools >= 1`)

@@ -157,6 +157,10 @@ classify_k12_position <- function(title, role_hint = NULL) {
     grepl("\\b(Secretary|Clerk)\\b.*\\bSupport\\b|\\bSupport\\s+(Secretary|Clerk)\\b", title, ignore.case = TRUE) ~ "Staff",
 
     # Support Services-related positions
+    # Custodial interns ("Custodial Intern Program", Davis) belong with Custodial/Maintenance rather than Support Services.
+    (grepl("Custodian|Custodial|Janitor", title, ignore.case = TRUE) &
+       grepl("\\bIntern(ship)?s?\\b", title, ignore.case = TRUE)) ~ "Custodial/Maintenance",
+
     # \bIntern\b, not bare "Intern" -- matched inside "Internal Applicants Only"
     # otherwise, pulling teacher and bus-driver postings into this bucket.
     grepl("Counselor|Psychologist|Therapist|Pathologist|Occupational|Alternative Behavior Program|Audiologist|Lifeguard|Interpreter|Translator|Monitor|Safety Patrol|Social Worker|Technology Intern|Tutor|Instructional Facilitator|Resource Officer|Behavior|Occupational|\\bAides?\\b|\\bAids?\\b|Support|\\bLPN\\b|Mental Health (Specialist|Clinician|Therapist)|\\bIntern(ship)?s?\\b|Crossing Guard|Crosswalk Guard|Noon Duty|Recess|Playground (Staff )?Assistant|Lunchroom Supervis|General Duty Assistant|\\bGDA\\b|Liaison|Advocate|Ambassador|Orientation and Mobility|\\bSLP|Speech[- ]Language|Physical Therapy|Accompanist|\\bPsych\\b|Security|Assistive Technolog",
@@ -196,13 +200,13 @@ classify_k12_position <- function(title, role_hint = NULL) {
     # Part-time / reduced-FTE teaching positions -- kept out of the full-FTE
     # "Teacher" bucket so they don't get counted equally with full teacher
     # postings in the subject-category trend charts.
-    (grepl("Teacher|Instructor|Interventionist|English|Math|Library|Media|Language Arts|Science|Educator",
+    (grepl("Teacher|Instructor|Interventionist|English|Math|Library|\\bMedia\\b|Language Arts|Science|Educator",
            title, ignore.case = TRUE) &
        grepl(paste0("Part[- ]?Time|Half[- ]?Time|\\b1/[2-9]th\\b|", PART_FTE_RX),
              title, ignore.case = TRUE, perl = TRUE)) ~ "Part-Time Teacher",
 
     # Teacher-related positions
-    grepl("Teacher|Instructor|Interventionist|English|Math|Library|Media|Language Arts|Science|Educator",
+    grepl("Teacher|Instructor|Interventionist|English|Math|Library|\\bMedia\\b|Language Arts|Science|Educator",
           title, ignore.case = TRUE) ~ "Teacher",
 
     # School nurses and counseling roles -- checked after Staff, Administration
@@ -820,7 +824,7 @@ extract_posted_pay <- function(text) {
       # Hourly" when none is entered), not a wage.
       if (is.na(lo) || max(lo, hi, na.rm = TRUE) <= 0) next
       unit <- dplyr::case_when(
-        grepl("^[^a-z]{0,3}(/|per|an|a)?\\s*(hour|hr\\b)|^[^a-z]{0,3}hourly", after) ~ "hour",
+        grepl("^[^a-z]{0,3}(/|per|an|a)?\\s*(hour|hr\\b)|^[^a-z]{0,3}(/|per)\\s*h\\b|^[^a-z]{0,3}hourly", after) ~ "hour",
         grepl("^[^a-z]{0,3}(/|per|a)?\\s*((whole|half|full) )?(day\\b|daily)|^[^a-z]{0,3}per diem", after) |
           grepl("daily rate[^.]{0,60}$", before) |
           # The unit before the amount: Melstone's "Full day/$100 and 1/2 day/$50" (2026-11-17). Only a full/half day
@@ -903,7 +907,7 @@ ensure_posted_pay_columns <- function(df) {
 PAY_PLAUSIBLE_RANGE <- list(
   hour = c(7, 200), day = c(30, 1500), week = c(100, 10000), month = c(50, 30000),
   year = c(10000, 500000), `credit hour` = c(50, 5000), stipend = c(10, 60000),
-  unknown = c(1, 500000)
+  unknown = c(7, 500000)
 )
 
 #' Is implausible pay
@@ -987,6 +991,9 @@ classify_he_job_type_rules <- function(title) {
     # land these in the faculty bucket.
     grepl("Classroom Aide|Instructional Aide|Instructional Assistant|Teacher Aide|Teacher Assistant|Assistant Teacher|Associate Teacher|Classroom Support|Children.s (Discovery )?Center|\\bECLC\\b",
           title, ignore.case = TRUE) ~ "Support Services",
+    # Work-study child care jobs stay Student Positions ("SLCC Student only, Work Study, Child Care Provider").
+    grepl("Child Care Provider", title, ignore.case = TRUE) &
+      !grepl("Work[- ]?Study|\\bStudents?\\b", title, ignore.case = TRUE) ~ "Support Services",
     grepl("Instructional (Technologist|Designer|Design|Technology|Specialist|Lab)", title, ignore.case = TRUE) ~ "Professional",
 
     # Adjunct / part-time pool positions. A bare "Part-Time" is not enough on
@@ -1016,13 +1023,16 @@ classify_he_job_type_rules <- function(title) {
     grepl("Faculty Affairs|Faculty Development|Provost Office|Office of the Provost", title, ignore.case = TRUE) ~ "Administration",
 
     # Instructor/Teacher/Faculty
-    grepl("Instructor|Instructional Professor|Teacher|Faculty|Professor|Lecturer|Post Doc|Postdoc|Subject Matter Expert|Librarian|Educator", title, ignore.case = TRUE) ~ "Instructor/Teacher/Faculty",
+    grepl("Instructor|Instructional Professor|Teacher|Faculty|Professor|Lecturer|Post Doc|Postdoc|Subject Matter Expert|Librarian|Educator|Endowed Chair|(?<!Non[- ])\\bTenure[- ]?Track\\b",
+          title, ignore.case = TRUE, perl = TRUE) ~ "Instructor/Teacher/Faculty",
 
     # Student Positions
-    grepl("Student Worker|Student Position|Work[- ]?Study|Students Only|Student Library Aid|Student Employment|Student Assistant|Student Staff|Student Lab Assistant|Student Ambassador|\\bFWS\\b|\\(Student\\)|^\\s*Student\\s*,", title, ignore.case = TRUE) ~ "Student Positions",
+    grepl("Student Worker|Student Position|Work[- ]?Study|Students Only|Student Library Aid|Student Employment|Student Assistant|Student Staff|Student Lab Assistant|Student Ambassador|Student Office Worker|UU Student|\\bFWS\\b|\\(Student\\)|^\\s*Student\\s*[-,]|Graduate (Teaching|Research) Asst",
+          title, ignore.case = TRUE) ~ "Student Positions",
 
     # Healthcare
-    grepl("Nurse|Wellbeing|Health|Medicine|Medical Support Assistant|\\bRN\\b|Dietitian|Psychiatric|Practice Provider", title, ignore.case = TRUE) ~ "Healthcare",
+    grepl("Nurse|Wellbeing|Health|Medicine|Medical Support Assistant|Medical (Coder|Coding|Billing)|\\bRN\\b|Dietitian|Psychiatric|Practice Provider|Physician|Pediatrician|Psychiatrist|Surgeon|Endoscopist|Hospitalist|Intensivist|Attending Provider|Geneticist|Otolaryngologist|Oncology|Hematology|Clinician|Clinical Ethicist|Clinical Care|(Occupational|Physical|Massage|Speech|Respiratory) Therapist|Pharmacist|Outreach Case Mgr|Standardized Patient",
+          title, ignore.case = TRUE) ~ "Healthcare",
 
     # Temporary Position
     grepl("Pooled Position|Temporary|Monthly Pooled", title, ignore.case = TRUE) ~ "Temporary Position",
@@ -1046,7 +1056,7 @@ classify_he_job_type_rules <- function(title) {
     # Culinary -- checked before Maintenance & Service so "Cook"/"Baker"
     # land here instead of being swallowed by Maintenance & Service's own
     # copy of the same words.
-    grepl("Chef|Cook|Baker|Dining|Culinary|Barista|Caf[e\u00e9]|Dishwasher|Kitchen|Catering|Food Service|Line Server", title, ignore.case = TRUE) ~ "Culinary",
+    grepl("Chef|Cook|Baker|Dining|Culinary|Barista|Caf[e\u00e9]|Dishwasher|Kitchen|Catering|Food Service|Line Server|Beverage", title, ignore.case = TRUE) ~ "Culinary",
 
     # Officers before Professional's "Officer" (2026-11-17 review, bug 11): a chief officer runs a division
     # (Administration, like "Chief" below), and police and security officers are campus safety staff (Support
@@ -1062,7 +1072,8 @@ classify_he_job_type_rules <- function(title) {
           title, ignore.case = TRUE) ~ "Professional",
 
     # Administration
-    grepl("\\bDean\\b|Vice President|Chancellor|Provost|Chief|Business Manager|Enrollment Specialist|Finance Technician|HR Records Specialist", title, ignore.case = TRUE) ~ "Administration",
+    grepl("\\bDean\\b|Vice President|Chancellor|Provost|Chief|Business Manager|Enrollment Specialist|Finance Technician|HR Records Specialist|Department (Chair|Head)|^\\s*(Vice[- ]?)?Chair\\b|\\bVice[- ]?Chair\\b",
+          title, ignore.case = TRUE) ~ "Administration",
 
     # Coaching or Athletics
     grepl("coach|Athletic|Athletics", title, ignore.case = TRUE) ~ "Coaching or Athletics",
@@ -1071,7 +1082,8 @@ classify_he_job_type_rules <- function(title) {
     grepl("Accountant|Receivable|Accounts|Payroll|Bursar|Accounting|Cashier|Financial Associate|Storekeeper", title, ignore.case = TRUE) ~ "Accounting/Finance",
 
     # Research & Science (only actual research/scientific roles)
-    grepl("Research Associate|Laboratory Technician|Lab Technician|Research Scientist|Research Assistant|Lab Assistant|Laboratory Assistant|Lab/Clinical|Farm M|Researcher|ologist\\b|Research Pilot|Laboratory Aide|Lab Aide|Husbandry|Paleontolog|Fossil", title, ignore.case = TRUE) ~ "Research & Science",
+    grepl("Research Associate|Laboratory Technician|Lab Technician|Research Scientist|Research Assistant|Lab Assistant|Laboratory Assistant|Lab/Clinical|Farm M|Researcher|ologist\\b|Research Pilot|Laboratory Aide|Lab Aide|Husbandry|Paleontolog|Fossil|Field Data Collector|Research Scholar",
+          title, ignore.case = TRUE) ~ "Research & Science",
 
     # Technical -- bare "Specialist" excluded (it shadows later, more
     # specific buckets like Support Services' "Library Information
@@ -1085,20 +1097,26 @@ classify_he_job_type_rules <- function(title) {
     grepl("Stationary Engineer", title, ignore.case = TRUE) ~ "Maintenance & Service",
     grepl("(Enterprise|Solutions?|Data|Cloud|Software) Architect", title, ignore.case = TRUE) ~ "Technical",
 
-    grepl("Control Specialist|Engineer|IT Support Technician|Information Security Analyst|Programmer Analyst|Network Specialist|Data Operation Engineer|Design Engineer|GIS Specialist|Systems? Administrator|Network Administrator|Software|Information Technology|\\bI\\. ?T\\.|Computer|Linux|Developer|Programmer|\\bIT\\b", title, ignore.case = TRUE) ~ "Technical",
+    grepl("Control Specialist|Engineer|IT Support Technician|Information Security Analyst|Programmer Analyst|Network Specialist|Data Operation Engineer|Design Engineer|GIS Specialist|Systems? Administrator|Network Administrator|Web Administrator|Software|Information Technology|\\bI\\. ?T\\.|Computer|Linux|Developer|Programmer|\\bIT\\b|A/V Tech|Web Accessibility",
+          title, ignore.case = TRUE) ~ "Technical",
 
     # Maintenance & Service ("Cook"/"Baker" excluded -- see Culinary above)
-    grepl("Maintenance|Technician|Facilities|Grounds|Custodian|HVAC|Plumber|Carpenter|Logistics Handler|Glazier|Painter|Operator|Mechanic|Flooring|Electrician|Locksmith|Custodial|Warehouse|Mail|Postal|Shipping|Receiving|Foreman|Stage Tech|Scene Shop|Laborer", title, ignore.case = TRUE) ~ "Maintenance & Service",
+    grepl("Maintenance|Technician|Facilities|Grounds|Custodian|HVAC|Plumber|Carpenter|Logistics Handler|Glazier|Painter|Operator|Mechanic|Flooring|Electrician|Locksmith|Custodial|Warehouse|Mail|Postal|Shipping|Receiving|Foreman|Stage Tech|Scene Shop|Laborer|Gardener|Housekeep|\\bMover\\b|Ranch Worker",
+          title, ignore.case = TRUE) ~ "Maintenance & Service",
 
     # Support Services
-    grepl("Safety|Security|Police|Dispatch|Fire Marshal|Interpreter|Custodian|Laborer|Driver|Cleaner|Facilities|Grounds|Library Information Specialist|Museum Exhibit Specialist|Specialist, Student Services|Lifeguard|Resident Assistant|Campus Services I|Outdoor Recreation Lab Room|Bookstore Sales Clerk|Student Service Assistant|Aide|Monitor|Attendant|Scorekeeper|Referee|Accompanist|Stall Assistant|Night Watch",
+    grepl("Safety|Security|Police|Dispatch|Fire Marshal|Interpreter|Custodian|Laborer|Driver|Cleaner|Facilities|Grounds|Library Information Specialist|Museum Exhibit Specialist|Specialist, Student Services|Lifeguard|Resident Assistant|Campus Services I|Outdoor Recreation Lab Room|Bookstore Sales Clerk|Student Service Assistant|Aide|Monitor|Attendant|Scorekeeper|Referee|Accompanist|Stall Assistant|Night Watch|Stage Crew|Stage Management|Costume Shop Staff|Prop Shop Staff|Scenic Artist|(Audio|Lighting|Hair and Makeup) Staff|Event Staff|Support Staff|Program Support|Theatrical",
           title, ignore.case = TRUE) ~ "Support Services",
 
     # Management ("Coordinator" excluded -- Professional's own copy of that
     # keyword is checked earlier and always wins, making a copy here dead
     # code).
+    # Bare "Management" only without "Specialist"/"Analyst": "Textbook Management Specialist" and
+    # "Library Specialist - ... Management Division" (UW) are specialists (archive diff 2026-12-02).
     grepl("Director|\\bDirector\\b|Manager|Supervisor|Assoc Director|Assoc Dir|Assist Dir|Asst Dir",
-          title, ignore.case = TRUE) ~ "Management",
+          title, ignore.case = TRUE) |
+      (grepl("\\bManagement\\b", title, ignore.case = TRUE) &
+         !grepl("Specialist|Analyst|\\bIntern(ship)?s?\\b", title, ignore.case = TRUE)) ~ "Management",
 
     # Student-facing counseling/mentoring roles, checked after Management so
     # "Assistant Director, Academic Support Center" stays Management.
@@ -1106,11 +1124,14 @@ classify_he_job_type_rules <- function(title) {
 
     # Generic professional titles, checked last so the specific
     # "<Thing> Specialist"/"Analyst" phrases above keep their own buckets.
-    grepl("Specialist|Analyst|Marketing|Communications|Writer|Editor|Producer|Curator|Archivist|Buyer|Consultant|Generalist|Extension Agent|Counsel\\b|Attorney|Investigator|Reporter|Journalist|Announcer|Photographer|Designer|Planner|Program Lead|Partner\\b|Recruiter",
+    grepl("Specialist|Analyst|Marketing|Communications|Writer|Editor|Producer|Curator|Archivist|Buyer|Consultant|Generalist|Extension Agent|Counsel\\b|Attorney|Investigator|Reporter|Journalist|Announcer|Photographer|Designer|Planner|Program Lead|Partner\\b|Recruiter|Trainer|Facilitator|Strategist|Grant Administrator|Donor Relations|^Development$",
           title, ignore.case = TRUE) ~ "Professional",
 
+    # Internships & Apprenticeships not matched earlier -> Student Positions
+    grepl("\\bIntern(ship)?s?\\b|\\bApprentice\\b", title, ignore.case = TRUE) ~ "Student Positions",
+
     # Remaining generic assistant/associate/clerk titles are office staff.
-    grepl("Assistant|Associate|Clerk|\\bAid\\b", title, ignore.case = TRUE) ~ "Staff",
+    grepl("Assistant|Associate|Clerk|\\bAid\\b|Representative|Office Administrator", title, ignore.case = TRUE) ~ "Staff",
 
     TRUE ~ "Other"
   )

@@ -293,4 +293,7 @@ test_that("monthly pay from $50 and weekly pay are plausible (full review 2026-1
   expect_true(is_implausible_pay(18.85, 23.851, "month"))
   expect_false(is_implausible_pay(1200, 1200, "week"))
   expect_true(is_implausible_pay(20, 20, "week"))
+  # Unknown-unit differentials below $7 (e.g., "+$2.50 NESS pay") are implausible base pay.
+  expect_true(is_implausible_pay(2.5, 2.5, NA))
+  expect_equal(extract_posted_pay("$17.55/h. 03/01/2027")$Pay_Unit, "hour")
 })

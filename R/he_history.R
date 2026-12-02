@@ -22,7 +22,7 @@ HE_FACULTY_COLUMNS <- c("Title", "Location", "Posted_Date", "Institution", "Link
 combine_he_frames <- function(frames, run_date = Sys.Date()) {
   if (is.data.frame(frames)) frames <- list(frames)
   out <- lapply(unname(frames), function(df) {
-    df$Posted_Date <- as.character(df$Posted_Date)
+    df$Posted_Date <- if ("Posted_Date" %in% names(df)) as.character(df$Posted_Date) else rep(NA_character_, nrow(df))
     df$Close_Date <- if ("Close_Date" %in% names(df)) as.character(df$Close_Date) else rep(NA_character_, nrow(df))
     ensure_posted_pay_columns(df)
   })

@@ -22,6 +22,8 @@ K12_PLATFORM_SOURCE_LABELS <- c(
   SchoolBlocks = "SchoolBlocks district site (direct board)", Edlio = "Edlio district site (direct board)",
   EdlioTabs = "Edlio district site (direct board)",
   GoogleSitesBespoke = "Google Sites district site (direct board)",
+  GoogleSites = "Google Sites district site (direct board)",
+  GoogleDoc = "Google Docs district site (direct board)",
   EducationalNetworks = "Educational Networks district site (direct board)",
   Apptegy = "Apptegy district site (direct board)", PrairieViewHeuristic = "Prairie View district site (direct board)",
   Joomla = "Joomla district site (direct board)", TextBoard = "District site (direct board)",
