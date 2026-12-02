@@ -34,6 +34,20 @@ test_that("parse_ccd_teacher_fte leaves out non-district agencies and gives NA f
   expect_equal(r$District, c("Coop", "County", "Missing"))
 })
 
+test_that("parse_ccd_teacher_fte includes independent charter agencies (agency_type 7)", {
+  df <- data.frame(
+    leaid = c("4900174", "4900069"),
+    agency_type = c(7L, 4L),
+    number_of_schools = c(5L, 1L),
+    teachers_total_fte = c(156, 50),
+    enrollment = c(2750, 200),
+    stringsAsFactors = FALSE
+  )
+  r <- parse_ccd_teacher_fte(df, list("Charter" = "4900174", "State" = "4900069"))
+  expect_equal(r$Teachers_Total_FTE, c(156, NA_real_))
+  expect_equal(r$Enrollment, c(2750, NA_real_))
+})
+
 test_that("parse_ccd_teacher_fte gives WY's 48 districts the figures the old name match gave", {
   df <- read.csv(test_path("fixtures", "ccd_wy_directory_2024.csv"), colClasses = c(leaid = "character"))
   real <- df[df$agency_type == 1 & !is.na(df$number_of_schools) & df$number_of_schools >= 1, ]
