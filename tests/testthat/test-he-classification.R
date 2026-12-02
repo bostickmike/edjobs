@@ -134,6 +134,69 @@ test_that("HE job type keeps staff and child-center aides out of faculty", {
   expect_equal(classify_he_job_type("Student Assistant, Music"), "Student Positions")
   expect_equal(classify_he_job_type("Barista, Café 1968 (Part-Time)"), "Culinary")
 })
+test_that("classify_he_job_type handles Utah HE physician, student, management, production, and tenure-track titles", {
+  expect_equal(classify_he_job_type(c(
+    "UU Student - Research",
+    "PS UU Student - Research",
+    "Student - Treasury Services Intern",
+    "Student Office Worker",
+    "OCHE Intern",
+    "Academic General Pediatrician",
+    "Hospitalist",
+    "Pediatric Cardiac Intensivist",
+    "Medical Coders",
+    "PS Occupational Therapist",
+    "Open Rank, Tenure Track Position",
+    "Tenure Track Position in Nursing",
+    "Janet Q. Lawson Endowed Chair in Nursing",
+    "Department Chair",
+    "Administration Management",
+    "Operations Management - Division/Business Unit (Non-Executive)",
+    "2027 USF AEA Stage Management",
+    "2027 Costume Shop Staff",
+    "2027 USF Stage Crew",
+    "Child Care Provider II, Jordan Campus Child Care, Part Time",
+    "Welding Workforce Trainer (Part Time)",
+    "Gardeners",
+    "Customer Service Representatives"
+  )), c(
+    "Student Positions",
+    "Student Positions",
+    "Student Positions",
+    "Student Positions",
+    "Student Positions",
+    "Healthcare",
+    "Healthcare",
+    "Healthcare",
+    "Healthcare",
+    "Healthcare",
+    "Instructor/Teacher/Faculty",
+    "Instructor/Teacher/Faculty",
+    "Instructor/Teacher/Faculty",
+    "Administration",
+    "Management",
+    "Management",
+    "Support Services",
+    "Support Services",
+    "Support Services",
+    "Support Services",
+    "Professional",
+    "Maintenance & Service",
+    "Staff"
+  ))
+  # Bare "Management" stays with specialists (UW titles, archive diff 2026-12-02).
+  expect_equal(classify_he_job_type(c(
+    "Textbook Management Specialist (Part Time Benefited)",
+    "Library Specialist - Resource Discovery and Management Division, UW Libraries"
+  )), c("Professional", "Professional"))
+  # Utah moves checked 2026-12-02: bare "Management" doesn't take an intern (it keeps v0.150.0's bucket);
+  # work-study child care stays a student job.
+  expect_equal(classify_he_job_type(c(
+    "Construction Management Marketing/Events Intern",
+    "SLCC Student only, Work Study, Child Care Provider (South City Campus or Jordan by choice)P/T"
+  )), c("Professional", "Student Positions"))
+})
+
 test_that("classify_he_job_type separates full-time faculty from adjunct and part-time roles", {
   expect_equal(
     classify_he_job_type(c(

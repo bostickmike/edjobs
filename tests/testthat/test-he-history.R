@@ -16,6 +16,9 @@ test_that("combine_he_frames adds the missing columns, keeps Page_Places and mix
   expect_equal(out$Close_Date, c(NA, "2026-12-01"))
   expect_equal(unique(out$Archive_Date), as.Date("2026-11-24"))
   expect_equal(nrow(combine_he_frames(a)), 1)
+  no_date <- data.frame(Title = "t3", Location = "L", Institution = "C", Link = "w")
+  expect_no_warning(out_no_date <- combine_he_frames(list(no_date, no_date[0, ])))
+  expect_true(is.na(out_no_date$Posted_Date[1]))
 })
 
 test_that("finish_he_rows drops placeholders, and skips the estimates without a staff file", {
