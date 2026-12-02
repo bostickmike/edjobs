@@ -17,9 +17,10 @@
 # district in both states (claude-notes/2026-11-15_phase5-federal/).
 #
 # CCD reports teachers as FTE; negative values are sentinel codes (missing,
-# not applicable) and become NA. Only regular districts with at least one
-# school count (agency_type 1, number_of_schools >= 1): supervisory unions,
-# state agencies and districts with no schools have no staff of their own.
+# not applicable) and become NA. Regular districts (agency_type 1) and
+# independent charter agencies (agency_type 7) with at least one school count
+# (number_of_schools >= 1): supervisory unions, co-ops, state agencies and
+# districts with no schools have no staff of their own.
 
 #' `CCD_DISTRICT_DIRECTORY_ENDPOINT`
 #' @keywords internal
@@ -86,7 +87,7 @@ parse_ccd_teacher_fte <- function(df, district_ids) {
   empty <- data.frame(District = character(0), Teachers_Total_FTE = numeric(0), Enrollment = numeric(0),
                       stringsAsFactors = FALSE)
   if (nrow(df) == 0 || length(district_ids) == 0) return(empty)
-  keep <- which(df$agency_type == 1 & !is.na(df$number_of_schools) & df$number_of_schools >= 1)
+  keep <- which(df$agency_type %in% c(1, 7) & !is.na(df$number_of_schools) & df$number_of_schools >= 1)
   lea <- data.frame(leaid = pad_nces_id(df$leaid[keep]),
                     fte = ifelse(is.na(df$teachers_total_fte[keep]) | df$teachers_total_fte[keep] < 0, NA_real_,
                                  df$teachers_total_fte[keep]),

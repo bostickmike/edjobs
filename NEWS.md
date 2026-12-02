@@ -1,3 +1,9 @@
+# edjobs 0.147.0
+
+* `parse_ccd_teacher_fte()` includes independent charter agencies (`agency_type == 7`, with `number_of_schools >= 1`)
+  alongside regular school districts (`agency_type == 1`), so `fetch_ccd_teacher_fte()` populates `Teachers_Total_FTE`
+  and `Enrollment` for states whose charter schools are independent LEAs in CCD. MT and WY remain unchanged.
+
 # edjobs 0.146.0
 
 * `check_data_quality()` and `data_quality_spec()`: shared Tier-2 data-quality invariant sweep covering the union
