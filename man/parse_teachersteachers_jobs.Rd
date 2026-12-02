@@ -4,10 +4,12 @@
 \alias{parse_teachersteachers_jobs}
 \title{Parse a Teachers-Teachers jobs widget response}
 \usage{
-parse_teachersteachers_jobs(json_text)
+parse_teachersteachers_jobs(json_text, employer = NULL)
 }
 \arguments{
 \item{json_text}{The response body (a JSON array of jobs).}
+
+\item{employer}{Optional \code{district} filter (exact match, case-insensitive; multiple allowed via \code{";"}).}
 }
 \value{
 Data frame: \code{Title}, \code{Location} ("Town, ST", the trailing \verb{<BR>} dropped; several joined with "; "),
