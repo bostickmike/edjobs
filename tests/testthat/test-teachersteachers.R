@@ -21,3 +21,30 @@ test_that("several towns, a missing link, an empty widget; the spec and label", 
   expect_equal(default_scraper_specs()$TeachersTeachers$fn, "fetch_teachersteachers_postings")
   expect_equal(k12_posting_source_label("TeachersTeachers"), "Teachers-Teachers (employer job board)")
 })
+
+test_that("shared multi-employer widget filters by exact district name or semicolon-separated aliases", {
+  raw601 <- paste(readLines(test_path("fixtures", "teachersteachers_widget601_charters_2026-12-02.json"),
+                            warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  all601 <- parse_teachersteachers_jobs(raw601)
+  expect_equal(nrow(all601), 104)
+
+  jh <- parse_teachersteachers_jobs(raw601, employer = "john hancock charter school")
+  expect_equal(nrow(jh), 6)
+  expect_true(all(grepl("Pleasant Grove", jh$Location)))
+
+  uma <- parse_teachersteachers_jobs(raw601, employer = "Utah Military Academy;Valdez Peterson Campus, Utah Military Academy")
+  expect_equal(nrow(uma), 7)
+
+  none <- parse_teachersteachers_jobs(raw601, employer = "Nonexistent Charter School")
+  expect_equal(nrow(none), 0)
+  expect_equal(names(none), names(all601))
+
+  seen_widget <- NULL
+  httr2::local_mocked_responses(function(req) {
+    seen_widget <<- sub("^.*WidgetID=([^&]+).*$", "\\1", req$url)
+    httr2::response(status_code = 200, url = req$url, body = charToRaw(enc2utf8(raw601)))
+  })
+  fetched <- fetch_teachersteachers_postings("601|Renaissance Academy")
+  expect_equal(seen_widget, "601")
+  expect_equal(nrow(fetched), 3)
+})

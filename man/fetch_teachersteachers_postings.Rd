@@ -7,7 +7,7 @@
 fetch_teachersteachers_postings(widget_id)
 }
 \arguments{
-\item{widget_id}{The employer's widget id (registry \code{Platform_Key}).}
+\item{widget_id}{The employer's widget id (registry \code{Platform_Key}), optionally \verb{<id>|<district>} for a shared widget.}
 }
 \value{
 Data frame, as from \code{\link[=parse_teachersteachers_jobs]{parse_teachersteachers_jobs()}}.
@@ -16,5 +16,6 @@ Data frame, as from \code{\link[=parse_teachersteachers_jobs]{parse_teachersteac
 An employer page on teachers-teachers.com is a widget filled by
 \verb{https://api.teachers-teachers.com/api/JobsWidget/GetJobs?Location=&PortalURL=main&WidgetID=<id>}, the call made
 here (www's robots.txt allows everything; the api host has none). Beaver County School District (Utah), widget
-519: 17 jobs on 2026-12-01. Title, posted date, town, position area; no pay or closing date.
+519: 17 jobs on 2026-12-01. Title, posted date, town, position area; no pay or closing date. Shared multi-employer
+widgets can be filtered by appending \verb{|<district>} (or semicolon-separated aliases, \code{"601|Name A;Name B"}).
 }
