@@ -15,6 +15,7 @@ as in \code{\link[=validate_and_pad_schema]{validate_and_pad_schema()}}.}
 \value{
 A named list: \code{first_seen_table} (or \code{NULL}), \code{qcew_school_pay}, \code{he_institution_weekly_totals},
 \code{k12_jobtype_weekly_totals}, \code{he_jobtype_weekly_totals}, \code{data_dictionary}, \code{he_job_duration_spells},
+\code{listing_durations_k12} and \code{listing_durations_he} (\code{NULL} when the file isn't there),
 \code{henowsum_he}, \code{he_history} (faculty postings, with \code{Appointment}), \code{k12_recent} and \code{he_recent} (\code{NULL}
 unless the file holds at least two runs), \code{he_new_this_week}, \code{he_faculty_current_counts}, \code{source_dates}.
 }

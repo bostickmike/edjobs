@@ -4,7 +4,11 @@
 \alias{k12_spells_panel}
 \title{K-12 Listing Duration tab}
 \usage{
-k12_spells_panel()
+k12_spells_panel(durations_live = FALSE)
+}
+\arguments{
+\item{durations_live}{TRUE shows the medians, charts and table built on the posting spells
+(\code{\link[=listing_duration_rows]{listing_duration_rows()}}); FALSE (the default until the agreed checks pass) keeps the table-only tab.}
 }
 \value{
 A bslib \code{nav_panel()}.

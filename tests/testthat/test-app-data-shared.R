@@ -29,12 +29,15 @@ test_that("read_dashboard_tables reads the shared app files under the apps' name
   msgs <- character(0)
   t <- suppressWarnings(read_dashboard_tables(dir, on_missing = function(m) msgs <<- c(msgs, m)))  # absent optional files
   expect_named(t, c("first_seen_table", "qcew_school_pay", "he_institution_weekly_totals", "k12_jobtype_weekly_totals",
-                    "he_jobtype_weekly_totals", "data_dictionary", "he_job_duration_spells", "henowsum_he", "he_history",
+                    "he_jobtype_weekly_totals", "data_dictionary", "he_job_duration_spells", "listing_durations_k12",
+                    "listing_durations_he", "henowsum_he", "he_history",
                     "k12_recent", "he_recent", "he_new_this_week", "he_faculty_current_counts", "source_dates"))
   expect_length(msgs, 0)
   # Optional files absent: NULL or the apps' empty frames.
   expect_null(t$first_seen_table)
   expect_null(t$k12_recent)
+  expect_null(t$listing_durations_k12)
+  expect_null(t$listing_durations_he)
   expect_equal(nrow(t$qcew_school_pay), 0)
   expect_named(t$data_dictionary, c("Dataset", "File_Name", "Column_Name", "Data_Type", "Primary_Authority", "Definition"))
   expect_equal(t$he_job_duration_spells, data.frame())
@@ -144,4 +147,18 @@ test_that("the slice 2b constants are exported with the apps' values", {
   expect_equal(VACANCY_RATE_MIN_FTE, 10)
   expect_equal(IPEDS_SALARY_SOURCE_URL, "https://educationdata.urban.org")
   expect_true(all(c("WINDOW_WEEKS", "VACANCY_RATE_MIN_FTE", "IPEDS_SALARY_SOURCE_URL") %in% dashboard_constant_names()))
+})
+
+test_that("read_dashboard_tables reads listing_durations_*.csv back with logical flags and character dates", {
+  dir <- withr::local_tempdir()
+  write_app_files(dir)
+  rows <- listing_duration_rows(utils::read.csv(test_path("fixtures", "posting_spells_mt_he_2026-12-03.csv"),
+                                                stringsAsFactors = FALSE), "he")
+  utils::write.csv(rows, file.path(dir, "listing_durations_he.csv"), row.names = FALSE, na = "")
+  t <- suppressWarnings(read_dashboard_tables(dir))
+  back <- t$listing_durations_he
+  expect_null(t$listing_durations_k12)
+  expect_type(back$Event, "logical"); expect_type(back$Standing, "logical"); expect_type(back$In_Durations, "logical")
+  expect_type(back$Start_Date, "character")
+  expect_equal(listing_duration_medians(back)$Median_Days, listing_duration_medians(rows)$Median_Days)
 })
