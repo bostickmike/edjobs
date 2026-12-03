@@ -22,9 +22,13 @@
 #' - `HIDDEN_COLS`: helper columns the app adds to the postings and leaves out of tables and downloads.
 #' - `NOT_MARKED_SHOWING`, `NOT_MARKED_SHOWING_HE`: what the "not marked" switch leaves out, for the
 #'   "Showing:" lines.
+#' - `WINDOW_WEEKS`: weeks the trend charts' date range spans by default (52).
+#' - `VACANCY_RATE_MIN_FTE`: the fewest FTE teachers or faculty a map dot needs for a vacancy rate (10).
+#' - `IPEDS_SALARY_SOURCE_URL`: where the IPEDS salary figures are read (the Urban Institute's Education Data Portal).
 #' @name dashboard_constants
 #' @aliases k12_collapse_map he_collapse_map BASE8 EXT_HUES K12_CATEGORY_COLORS_AGG K12_CATEGORY_COLORS_DETAIL
 #'   HE_CATEGORY_COLORS_AGG HE_CATEGORY_COLORS_DETAIL HIDDEN_COLS NOT_MARKED_SHOWING NOT_MARKED_SHOWING_HE
+#'   WINDOW_WEEKS VACANCY_RATE_MIN_FTE IPEDS_SALARY_SOURCE_URL
 NULL
 
 #' @export
@@ -128,5 +132,17 @@ NOT_MARKED_SHOWING_HE <- "excluding adjunct, part-time, student and temporary po
 dashboard_constant_names <- function() {
   c("k12_collapse_map", "he_collapse_map", "EXT_HUES", "BASE8", "K12_CATEGORY_COLORS_AGG",
     "K12_CATEGORY_COLORS_DETAIL", "HE_CATEGORY_COLORS_AGG", "HE_CATEGORY_COLORS_DETAIL", "HIDDEN_COLS",
-    "NOT_MARKED_SHOWING", "NOT_MARKED_SHOWING_HE")
+    "NOT_MARKED_SHOWING", "NOT_MARKED_SHOWING_HE", "WINDOW_WEEKS", "VACANCY_RATE_MIN_FTE", "IPEDS_SALARY_SOURCE_URL")
 }
+
+#' @export
+#' @rdname dashboard_constants
+WINDOW_WEEKS <- 52
+
+#' @export
+#' @rdname dashboard_constants
+VACANCY_RATE_MIN_FTE <- 10
+
+#' @export
+#' @rdname dashboard_constants
+IPEDS_SALARY_SOURCE_URL <- "https://educationdata.urban.org"

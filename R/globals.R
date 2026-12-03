@@ -31,4 +31,6 @@ utils::globalVariables(c("N_Rows", ".data", "parts_sum", "total_value", "Distric
                          "Campus_Note", "Campus_Of", "Child_Poverty_Basis", "Child_Poverty_High", "Child_Poverty_Low",
                          "Child_Poverty_Rate", "Data_Coverage", "Free_Reduced_Lunch_Share", "FRL_Year", "Salary_Source",
                          "Salary_Year", "School_Pay_County", "School_Pay_Year", "SearchActive", "SearchBand",
-                         "SearchKeyword", "SearchQuery"))
+                         "SearchKeyword", "SearchQuery",
+                         # app_data_shared.R: slice 2b
+                         "Campus_Town", "Campus_County", "Campus_Latitude", "Campus_Longitude", "ACS_Year"))
