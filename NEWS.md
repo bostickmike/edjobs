@@ -1,3 +1,17 @@
+# edjobs 0.157.0
+
+* The frames every state's `app.R` derived from its own tables with the same code (`?dashboard_derived_frames`):
+  `place_he_campuses()` (`.Map_Name`, `he_campus_points`, `he_unplaced_n`), `he_salary_lookup_table()`,
+  `trend_aggregates()` (`last_refreshed_date`, `k12sum_agg`, `hesum_he_agg`), `k12_map_counts()` and
+  `he_map_counts()` (current counts, sample titles and new-this-week per map dot), `he_county_context_table()`,
+  `add_he_campus_dots()`, `map_scales()` (`combined_map_data`, `vacancy_rate_domain`, `vacancy_rate_palette`) and
+  `dashboard_theme()`. Each is that code as it was in Montana's, Wyoming's and Utah's `app.R` (identical in all
+  three). Replay on the three states' committed data (2026-12-03), each app.R before and after in its own process:
+  every app object and the 32 objects passed to `dashboard_server_shared()` are identical; the UI is identical
+  once Shiny's random element ids are masked.
+* `WINDOW_WEEKS`, `VACANCY_RATE_MIN_FTE` and `IPEDS_SALARY_SOURCE_URL` join the exported `?dashboard_constants`
+  (same values as the apps' copies), so `check_data_quality()` fails when an `app.R` still defines one.
+
 # edjobs 0.156.0
 
 * `read_dashboard_tables()`: reads the 14 app tables whose loading code was the same in every state's `app.R`

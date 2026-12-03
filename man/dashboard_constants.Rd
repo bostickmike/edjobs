@@ -13,6 +13,9 @@
 \alias{HIDDEN_COLS}
 \alias{NOT_MARKED_SHOWING}
 \alias{NOT_MARKED_SHOWING_HE}
+\alias{WINDOW_WEEKS}
+\alias{VACANCY_RATE_MIN_FTE}
+\alias{IPEDS_SALARY_SOURCE_URL}
 \title{Shared dashboard constants}
 \usage{
 k12_collapse_map
@@ -36,6 +39,12 @@ HIDDEN_COLS
 NOT_MARKED_SHOWING
 
 NOT_MARKED_SHOWING_HE
+
+WINDOW_WEEKS
+
+VACANCY_RATE_MIN_FTE
+
+IPEDS_SALARY_SOURCE_URL
 }
 \description{
 Category collapse maps, trend-chart palettes, the Jobs table's hidden helper columns and the "not marked"
@@ -51,5 +60,8 @@ notes that every state's dashboard uses.
 \item \code{HIDDEN_COLS}: helper columns the app adds to the postings and leaves out of tables and downloads.
 \item \code{NOT_MARKED_SHOWING}, \code{NOT_MARKED_SHOWING_HE}: what the "not marked" switch leaves out, for the
 "Showing:" lines.
+\item \code{WINDOW_WEEKS}: weeks the trend charts' date range spans by default (52).
+\item \code{VACANCY_RATE_MIN_FTE}: the fewest FTE teachers or faculty a map dot needs for a vacancy rate (10).
+\item \code{IPEDS_SALARY_SOURCE_URL}: where the IPEDS salary figures are read (the Urban Institute's Education Data Portal).
 }
 }

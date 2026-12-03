@@ -96,3 +96,160 @@ read_dashboard_tables <- function(app_dir = ".", on_missing = NULL) {
                                error = function(e) data.frame(Source = character(0), Retrieved = character(0)))
   out
 }
+
+# The frames every state's app.R derived from its own tables with the same code (slice 2b, 2026-12-03). Each
+# function is the apps' code as it was in Montana's, Wyoming's and Utah's app.R (identical in all three), with the
+# calls namespaced; the app keeps the objects under the same names (list2env() for the ones returning a list).
+
+#' Frames every state's app derives the same way
+#'
+#' Helpers for the app objects whose code was the same in every state's `app.R`, each called at the point in
+#' `app.R` where that code was:
+#'
+#' - `place_he_campuses(ccdata)`: names each college posting's map dot (`.Map_Name`, a branch campus when its town
+#'   has coordinates, else the institution) and returns `ccdata`, `he_campus_points` (one row per placed campus)
+#'   and `he_unplaced_n` (postings that name no in-state town).
+#' - `he_salary_lookup_table(mapdata2_he)`: the IPEDS average salary per institution, with its display column.
+#' - `trend_aggregates(k12sum, hesum_he)`: `last_refreshed_date` and the collapsed trend tables `k12sum_agg`,
+#'   `hesum_he_agg`.
+#' - `k12_map_counts(combineddata, k12_new_this_week)`, `he_map_counts(ccdata, he_new_this_week)`: the map's
+#'   current counts, sample titles and new-this-week counts per district or map dot.
+#' - `he_county_context_table(map_k12, map_he)`: one row of county context (ACS) per county.
+#' - `add_he_campus_dots(map_he, map_he_campus)`: `he_other_site_counts` and `map_he` with the campus dots
+#'   appended and the main dot's note on openings at other sites.
+#' - `map_scales(map_k12, map_he)`: `combined_map_data`, `vacancy_rate_domain` and `vacancy_rate_palette`.
+#' - `dashboard_theme()`: the apps' `bslib` theme.
+#'
+#' @param ccdata The current college postings.
+#' @param mapdata2_he The college map table (`salarymap.csv`).
+#' @param k12sum,hesum_he The weekly K-12 and college category totals.
+#' @param combineddata The current K-12 postings.
+#' @param k12_new_this_week,he_new_this_week The postings new in the latest run.
+#' @param map_k12,map_he The K-12 and college map rows.
+#' @param map_he_campus The branch-campus map rows.
+#' @return A named list of the objects above, or for `he_salary_lookup_table()`, `he_county_context_table()` and
+#'   `dashboard_theme()` the one object.
+#' @name dashboard_derived_frames
+NULL
+
+#' @rdname dashboard_derived_frames
+#' @export
+place_he_campuses <- function(ccdata) {
+  ccdata$.Map_Name <- he_map_name(ccdata$Institution, ccdata$Campus_Town)
+  he_campus_points <- ccdata %>%
+    dplyr::filter(!is.na(Campus_Town), !is.na(Campus_Latitude), !is.na(Campus_Longitude)) %>%
+    dplyr::distinct(.Map_Name, Institution, Campus_Town, Campus_County, Campus_Latitude, Campus_Longitude)
+  ccdata$.Map_Name <- ifelse(ccdata$.Map_Name %in% he_campus_points$.Map_Name, ccdata$.Map_Name, ccdata$Institution)
+  list(ccdata = ccdata, he_campus_points = he_campus_points,
+       he_unplaced_n = sum(ccdata$Place_Basis %in% c("no_town", "out_of_state")))
+}
+
+#' @rdname dashboard_derived_frames
+#' @export
+he_salary_lookup_table <- function(mapdata2_he) {
+  mapdata2_he %>%
+    dplyr::select(Name, Faculty_Avg_Salary) %>%
+    dplyr::mutate(
+      `Avg. Salary, Full-Time Instructional Staff (IPEDS)` = ifelse(
+        is.na(Faculty_Avg_Salary),
+        "—",
+        scales::dollar(Faculty_Avg_Salary, accuracy = 1)
+      )
+    )
+}
+
+#' @rdname dashboard_derived_frames
+#' @export
+trend_aggregates <- function(k12sum, hesum_he) {
+  list(
+    last_refreshed_date = format(max(k12sum$Archive_Date, hesum_he$Archive_Date, na.rm = TRUE), "%B %d, %Y"),
+    k12sum_agg = k12sum %>%
+      dplyr::mutate(Broad_Category = dplyr::recode(Broad_Category, !!!k12_collapse_map)) %>%
+      dplyr::group_by(Broad_Category, Archive_Date, District) %>%
+      dplyr::summarize(sum = sum(sum), .groups = "drop"),
+    hesum_he_agg = hesum_he %>%
+      dplyr::mutate(Category = dplyr::recode(as.character(Category), !!!he_collapse_map)) %>%
+      dplyr::group_by(Category, Archive_Date, Institution, Job_Type) %>%
+      dplyr::summarize(sum = sum(sum), .groups = "drop")
+  )
+}
+
+#' @rdname dashboard_derived_frames
+#' @export
+k12_map_counts <- function(combineddata, k12_new_this_week) {
+  list(
+    k12_current_counts = combineddata %>% dplyr::count(District, name = "CurrentCount"),
+    k12_sample_titles = combineddata %>%
+      dplyr::group_by(District) %>%
+      dplyr::summarize(SampleTitles = paste(utils::head(Title, 3), collapse = "; "), .groups = "drop"),
+    k12_weekly_new = k12_new_this_week %>% dplyr::count(District, name = "WeeklyNew")
+  )
+}
+
+#' @rdname dashboard_derived_frames
+#' @export
+he_map_counts <- function(ccdata, he_new_this_week) {
+  list(
+    he_current_counts = ccdata %>% dplyr::count(Institution = .Map_Name, name = "CurrentCount"),
+    he_sample_titles = ccdata %>%
+      dplyr::group_by(Institution = .Map_Name) %>%
+      dplyr::summarize(SampleTitles = paste(utils::head(Title, 3), collapse = "; "), .groups = "drop"),
+    he_weekly_new = he_new_this_week %>%
+      dplyr::left_join(ccdata %>% dplyr::distinct(Institution, Title, Location, .Map_Name) %>%
+                         dplyr::distinct(Institution, Title, Location, .keep_all = TRUE),
+                       by = c("Institution", "Title", "Location")) %>%
+      dplyr::count(Institution = dplyr::coalesce(.Map_Name, Institution), name = "WeeklyNew")
+  )
+}
+
+#' @rdname dashboard_derived_frames
+#' @export
+he_county_context_table <- function(map_k12, map_he) {
+  dplyr::bind_rows(map_k12, map_he) %>%
+    dplyr::filter(!is.na(County), !is.na(Median_Household_Income)) %>%
+    dplyr::distinct(County, .keep_all = TRUE) %>%
+    dplyr::select(County, Median_Household_Income, Median_Gross_Rent, Mining_Employment_Share, Population_Change_Pct,
+                  ACS_Year, Median_Household_Income_MOE, Median_Gross_Rent_MOE, Mining_Employment_Share_MOE)
+}
+
+#' @rdname dashboard_derived_frames
+#' @export
+add_he_campus_dots <- function(map_he, map_he_campus) {
+  he_other_site_counts <- map_he_campus %>%
+    dplyr::group_by(Campus_Of) %>%
+    dplyr::summarize(n = sum(CurrentCount), .groups = "drop")
+  map_he <- map_he %>%
+    dplyr::mutate(Campus_Of = NA_character_,
+                  Campus_Note = {
+                    n <- he_other_site_counts$n[match(Name, he_other_site_counts$Campus_Of)]
+                    ifelse(!is.na(n) & n > 0, paste0("Plus ", n, " opening", ifelse(n == 1, "", "s"),
+                                                     " at other campuses or sites (their own dots)."), NA_character_)
+                  }) %>%
+    dplyr::bind_rows(map_he_campus)
+  list(he_other_site_counts = he_other_site_counts, map_he = map_he)
+}
+
+#' @rdname dashboard_derived_frames
+#' @export
+map_scales <- function(map_k12, map_he) {
+  if (!requireNamespace("leaflet", quietly = TRUE)) stop("map_scales() needs the leaflet package.", call. = FALSE)
+  combined_map_data <- dplyr::bind_rows(map_k12, map_he)
+  vacancy_rate_domain <- compute_vacancy_rate_domain(combined_map_data$Vacancy_Rate)
+  list(combined_map_data = combined_map_data, vacancy_rate_domain = vacancy_rate_domain,
+       vacancy_rate_palette = leaflet::colorNumeric(palette = "YlOrRd", domain = vacancy_rate_domain,
+                                                    na.color = "#9e9e9e"))
+}
+
+#' @rdname dashboard_derived_frames
+#' @export
+dashboard_theme <- function() {
+  if (!requireNamespace("bslib", quietly = TRUE)) stop("dashboard_theme() needs the bslib package.", call. = FALSE)
+  bslib::bs_theme(
+    version = 5,
+    preset = "shiny",
+    primary = "#2a78d6",
+    base_font = bslib::font_collection(bslib::font_google("Inter", local = FALSE), "system-ui", "-apple-system",
+                                       "Segoe UI", "Roboto", "sans-serif"),
+    "font-size-base" = "0.925rem"
+  )
+}
