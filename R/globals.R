@@ -37,4 +37,6 @@ utils::globalVariables(c("N_Rows", ".data", "parts_sum", "total_value", "Distric
                          # app_state_frames.R: slice 3
                          "Pay_Min", "Pay_Max", "Pay_Unit", "Est_Pay", "Est_Pay_Unit", "Est_Occupation", "Est_Area",
                          "Est_Year", "Est_Source", "Place_Basis", "Posted_Date", "Posted Pay", "Typical pay (est.)",
-                         "Sum", "Broad_Category", "n_not_marked", "TeacherCurrentCount", "Posting_ID"))
+                         "Sum", "Broad_Category", "n_not_marked", "TeacherCurrentCount", "Posting_ID",
+                         # app_map_frames.R
+                         "FacultyCurrentCount", "Job_Link", "Teachers_Total_FTE", "Vacancy_Numerator", "Vacancy_Rate_Shared"))

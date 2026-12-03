@@ -1,3 +1,20 @@
+# edjobs 0.159.0
+
+* The page frame and map rows every state's `app.R` still wrote out in full (app data-loading move, slice 4;
+  measured in the workspace's `claude-notes/2026-12-03_slice4-what-is-still-state-specific.md`):
+  `dashboard_page()` (the navbar page: id `sidebar_tabs`, "<State> Education Jobs", the theme, the dark navbar and
+  `dashboard_head()`, the CSS and script header), `sources_footer()` (the job-postings line, the federal sources with
+  their retrieval dates, the state's own paragraphs, the Census and BLS disclaimers and "Built with edjobs"; the
+  Census Geocoder is named when the state has its retrieval date), `county_choices()` (`?dashboard_page`), and
+  `k12_map_rows()` / `he_map_rows()` (`?dashboard_map_rows`: the joins and shared columns; `columns` keeps the
+  state's own pay and finance columns, `vacancy_rate_shared`, `data_coverage` and `share_rate_by_salary_note` carry
+  Montana's and Wyoming's settings). A map frame no longer carries the other segment's state columns as NA; the
+  `bind_rows()` in `map_scales()` fills them. Replay on the three states' committed data (2026-12-03), each app.R
+  before and after in its own process: every server-data object identical (`combined_map_data` with its columns in
+  the old order; nothing reads them by position); Montana's and Wyoming's page identical, CSS head included; Utah's
+  identical once whitespace and CSS comments are set aside, except its USBE source line, which now follows the
+  federal sources as in the other states.
+
 # edjobs 0.158.0
 
 * The app code Wyoming's and Utah's `app.R` had alike and Montana's had in an older form (`?dashboard_state_frames`;
