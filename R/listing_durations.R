@@ -204,7 +204,7 @@ listing_durations_server <- function(input, output, session, rows, prefix, unit_
     m <- listing_duration_medians(for_medians())
     val <- if (nrow(m) && !is.na(m$Median_Days[1])) paste0(format(m$Median_Days[1]), " days") else "Too few endings"
     sub <- if (nrow(m) && !is.na(m$Median_Days[1]))
-      paste0("Median days listed (95% interval ", format(m$Lower_95[1]), "–",
+      paste0("Median days listed (95% interval ", format(m$Lower_95[1]), "\u2013",
              ifelse(is.na(m$Upper_95[1]), "not yet reached", format(m$Upper_95[1])), ")")
     else "Median days listed (needs 20 endings)"
     kpi_value_box(val, sub, icon = shiny::icon("stopwatch"), color = "blue")
@@ -234,7 +234,7 @@ listing_durations_server <- function(input, output, session, rows, prefix, unit_
     m$Upper_Shown <- ifelse(is.na(m$Upper_95), m$Median_Days, m$Upper_95)
     m$Group <- stats::reorder(m$Group, m$Median_Days)
     m$Tip <- paste0("<b>", m$Group, "</b><br>Median: ", format(m$Median_Days), " days<br>95% interval: ",
-                    format(m$Lower_95), "–", ifelse(is.na(m$Upper_95), "not yet reached", format(m$Upper_95)),
+                    format(m$Lower_95), "\u2013", ifelse(is.na(m$Upper_95), "not yet reached", format(m$Upper_95)),
                     "<br>Postings: ", scales::comma(m$Postings), " (", scales::comma(m$Endings), " ended)")
     p <- ggplot2::ggplot(m, ggplot2::aes(x = Group, y = Median_Days, text = Tip)) +
       ggplot2::geom_linerange(ggplot2::aes(ymin = Lower_95, ymax = Upper_Shown), color = "#9bbce8", linewidth = 2) +
