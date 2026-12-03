@@ -23,7 +23,7 @@ test_that("parse_canyons_classified() reads 104 open rows over two pages, all wi
   expect_equal(anyDuplicated(all$Posting_ID), 0)
   expect_equal(sum(!is.na(all$Pay_Min)), 104)
   expect_equal(c1$Pay_Min[1], 18.91); expect_equal(c1$Pay_Max[1], 20.51)
-  expect_true(is.na(c1$Pay_Unit[1]))              # the board names no unit
+  expect_equal(c1$Pay_Unit[1], "hour")            # a bare $7.25-$60 pay field is hourly (0.153.0)
   expect_equal(c1$Posted_Date[1], "2026-11-30"); expect_equal(c1$Close_Date[1], "2026-12-11")
   expect_true(is.na(c1$Close_Date[2]))            # closeAt ""
   expect_match(c1$Link[1], "^https://jobs\\.canyonsdistrict\\.org/human-resources/index\\.cfm#!/jobDetails/[A-Z0-9]+$")

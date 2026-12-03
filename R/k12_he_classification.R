@@ -736,6 +736,7 @@ extract_posted_pay <- function(text) {
     t <- gsub("(\\$\\s?\\d[0-9,]*\\.\\d{2})(\\d{2,})", "\\1; \\2", t, perl = TRUE)
     m <- gregexpr(pattern, t, perl = TRUE)[[1]]
     if (m[1] == -1) next
+    bare_field <- grepl("^\\s*\\$\\s?[0-9][0-9,]*(\\.[0-9]+)?\\s*((-|\u2013|\u2014|to)\\s*\\$?\\s?[0-9][0-9,]*(\\.[0-9]+)?)?\\s*$", t)
     starts <- as.integer(m); lens <- attr(m, "match.length")
     cs <- attr(m, "capture.start"); cl <- attr(m, "capture.length")
     best <- NULL; best_score <- -Inf; skipped_end <- NA_integer_; chain_end <- NA_integer_
@@ -851,6 +852,10 @@ extract_posted_pay <- function(text) {
         # states' postings, 2026-11-10).
         lo >= 7.25 & hi <= 60 & (grepl("wage|\\bpay\\b|salary|\\brate\\b|schedule|\\bstep\\b|\\bgrade\\b|starting", pay_words_before) |
                                    grepl("^[^a-z]{0,3}(starting )?(pay|wage)\\b", after)) ~ "hour",
+        # A pay field holding only the amount ("$18.91-$20.51", Canyons' payrate; "$18.69", ERPLinq's Salary): the
+        # field is the pay word. Over MT, WY and UT archives (2026-12-02), 1,155 of 1,157 amounts in $7.25-$60 with a
+        # stated unit were hourly (the other two misreads), and all 21 bare ones with a unit.
+        lo >= 7.25 & hi <= 60 & bare_field ~ "hour",
         TRUE ~ NA_character_
       )
       # An "hourly" figure in the thousands, or a "yearly" one under $1,000,

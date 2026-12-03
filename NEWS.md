@@ -1,3 +1,10 @@
+# edjobs 0.153.0
+
+* `extract_posted_pay()`: a pay field holding only a $7.25-$60 amount or range ("$18.91-$20.51", Canyons' payrate;
+  "$18.69", ERPLinq's Salary) is hourly. Over the MT, WY and UT archives, 1,155 of 1,157 amounts in that range with a
+  stated unit were hourly (the other two misreads), and all 21 bare ones. Replay on 2,029 distinct archived pay
+  snippets: 54 change, all from no unit to hourly; no amount changes.
+
 # edjobs 0.152.0
 
 * `check_pay_coverage_step()` also flags colleges whose postings lost the Location they usually carry
