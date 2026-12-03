@@ -2,6 +2,12 @@
 # collapse maps, the trend charts' palettes, the Jobs table's hidden helper columns and the "not marked" notes.
 # The category names are the classifier's (classify_k12_broad_category(), classify_he_category()), so they live
 # with it. An app.R must not define its own copy: it would mask these (check_data_quality() fails on one).
+#
+# The palettes (from Wyoming's app.R): one fixed hex per category, shared by every chart in its section, so a
+# category is never a different color on the current-snapshot chart than on the trend chart. The first 8 slots (by
+# all-time volume) are the validated categorical palette from the dataviz skill (fixed order, CVD-checked); slots
+# past 8 extend it with further well-separated hues for the lower-volume categories rather than cycling a slot. The
+# collapsed ("Simple") and detailed views have separate palettes since they are different category sets.
 
 #' Shared dashboard constants
 #'
