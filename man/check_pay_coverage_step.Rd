@@ -24,5 +24,6 @@ The flagged sources, invisibly.
 \description{
 Non-blocking and informational: a source whose postings still arrive but have lost the pay they used to carry
 (\code{flag_pay_coverage_drop()}, against its own archived weeks, one run a week) goes into the drift report; so do
-the posted amounts \code{drop_implausible_pay()} blanked in today's raw archives.
+the posted amounts \code{drop_implausible_pay()} blanked in today's raw archives, and the colleges whose postings lost
+the Location they usually carry (\code{build_location_coverage_report_markdown()}, same weekly history and thresholds).
 }

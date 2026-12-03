@@ -330,13 +330,10 @@ fetch_neogov_postings <- function(agency_slug, details = TRUE, detail_delay = 0.
     return(out)
   }
   postings <- dplyr::bind_rows(all_pages)
-  # A shared board's campus assignment reads Location
-  # (assign_shared_board_institutions()); all NA means the card markup changed
-  # and every posting would stay with the board's owner.
-  if (all(is.na(postings$Location))) {
-    warning("NEOGOV agency '", agency_slug, "': no posting has a Location (", nrow(postings),
-            " postings); the card markup may have changed", call. = FALSE)
-  }
+  # No warning when no posting has a Location: some agencies' cards never show
+  # one (Utah's otech, utahtech, uvu). A board that loses the Locations it used
+  # to carry is flagged by the weekly drift check against its own archives
+  # (build_location_coverage_report_markdown(), 0.152.0).
   postings$Close_Date <- rep(NA_character_, nrow(postings))
   if (!details) return(postings)
 

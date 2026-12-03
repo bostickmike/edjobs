@@ -403,7 +403,7 @@ test_that("parse_neogov_html gives NA for one card's missing date and keeps the 
   expect_equal(out$Posted_Date[-3], full$Posted_Date[-3])
 })
 
-test_that("fetch_neogov_postings warns when no posting on the board has a Location", {
+test_that("fetch_neogov_postings does not warn when no posting has a Location (Utah's uvu cards carry none)", {
   page1 <- '<ul class="job-listing-container"><li class="list-item" data-job-id="1">
     <h3><a class="item-details-link" href="/careers/x/jobs/1/a">A job</a></h3></li></ul>'
   none <- '<div class="jobs-not-found-container"><h2>No jobs at this time.</h2></div>'
@@ -411,7 +411,8 @@ test_that("fetch_neogov_postings warns when no posting on the board has a Locati
   httr2::local_mocked_responses(list(
     httr2::response(200, url = paste0(landed, 1), body = charToRaw(page1)),
     httr2::response(200, url = paste0(landed, 2), body = charToRaw(none))))
-  expect_warning(out <- fetch_neogov_postings("x", details = FALSE), "no posting has a Location")
+  expect_no_warning(out <- fetch_neogov_postings("x", details = FALSE))
+  expect_true(all(is.na(out$Location)))
   expect_equal(nrow(out), 1)
 })
 

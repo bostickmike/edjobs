@@ -1,3 +1,12 @@
+# edjobs 0.152.0
+
+* `check_pay_coverage_step()` also flags colleges whose postings lost the Location they usually carry
+  (`build_location_coverage_report_markdown()`: `flag_pay_coverage_drop()` on postings with a Location, same weekly
+  history and thresholds). Replayed on the archives: 2 flags in 122 WY weeks, both real (Western Wyoming Community
+  College, 2025-09-19 and 09-26), 0 in MT's 18 weeks.
+* `fetch_neogov_postings()` no longer warns when no posting has a Location: Utah's otech, utahtech and uvu cards
+  never carry one (their postings sit at the main campus); the check above replaces it.
+
 # edjobs 0.151.0
 
 * `classify_he_job_type()`: rules for Utah college titles (physicians and other clinicians, "UU Student" and other

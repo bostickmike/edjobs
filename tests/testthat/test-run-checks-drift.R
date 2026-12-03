@@ -82,6 +82,18 @@ test_that("the archives' stale rows stay out of the drift and pay-coverage histo
   capture.output(pay <- check_pay_coverage_step(today = "2026-11-01", out_csv = file.path(root, "pay.csv"),
                                                 report_path = file.path(root, "report.md")))
   expect_equal(nrow(pay), 0)
+  expect_false(file.exists(file.path(root, "report.md")))   # nor any Location section: no archive has Location
+
+  # Location coverage (0.152.0): "U" always had Locations and lost them today; "N" never had any (Utah's uvu).
+  he_week <- data.frame(Institution = rep(c("U", "N"), each = 4), Pay_Min = 1, Location = rep(c("Main", NA), each = 4))
+  for (w in weeks) writexl::write_xlsx(he_week, file.path("Archived_HE_Data", paste0("hedata_", w, ".xlsx")))
+  writexl::write_xlsx(transform(he_week, Location = NA_character_), file.path("app", "hedata.xlsx"))
+  out <- capture.output(check_pay_coverage_step(today = "2026-11-01", out_csv = file.path(root, "pay.csv"),
+                                                report_path = file.path(root, "report.md")))
+  expect_true(any(grepl("Location coverage: 4 HE archived weeks with Location, 1 college(s) flagged.", out, fixed = TRUE)))
+  report <- readLines(file.path(root, "report.md"))
+  expect_true(any(grepl("**U** (Higher Ed): usually 100% of postings have a Location, now 0 of 4", report, fixed = TRUE)))
+  expect_false(any(grepl("**N**", report, fixed = TRUE)))
   capture.output(drift <- check_drift_step(today = "2026-11-01", out_csv = file.path(root, "drift.csv")))
   expect_equal(nrow(drift), 0)
 })
