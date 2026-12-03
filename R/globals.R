@@ -33,4 +33,8 @@ utils::globalVariables(c("N_Rows", ".data", "parts_sum", "total_value", "Distric
                          "Salary_Year", "School_Pay_County", "School_Pay_Year", "SearchActive", "SearchBand",
                          "SearchKeyword", "SearchQuery",
                          # app_data_shared.R: slice 2b
-                         "Campus_Town", "Campus_County", "Campus_Latitude", "Campus_Longitude", "ACS_Year"))
+                         "Campus_Town", "Campus_County", "Campus_Latitude", "Campus_Longitude", "ACS_Year",
+                         # app_state_frames.R: slice 3
+                         "Pay_Min", "Pay_Max", "Pay_Unit", "Est_Pay", "Est_Pay_Unit", "Est_Occupation", "Est_Area",
+                         "Est_Year", "Est_Source", "Place_Basis", "Posted_Date", "Posted Pay", "Typical pay (est.)",
+                         "Sum", "Broad_Category", "n_not_marked", "TeacherCurrentCount", "Posting_ID"))
