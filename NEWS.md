@@ -1,3 +1,14 @@
+# edjobs 0.156.0
+
+* `read_dashboard_tables()`: reads the 14 app tables whose loading code was the same in every state's `app.R`
+  (`first_seen_table`, `qcew_school_pay`, the HE institution and job-type weekly totals, `data_dictionary`,
+  `he_job_duration_spells`, `henowsum_he`, `he_history`, `k12_recent`/`he_recent`, `he_new_this_week`,
+  `he_faculty_current_counts`, `source_dates`). Replay on Montana's, Wyoming's and Utah's committed data
+  (2026-12-03), each app.R before and after the change in its own process: the 32 objects passed to
+  `dashboard_server_shared()` and every other app object are identical (the UI and `app_theme` differ only as two
+  runs of the same app do).
+* `R/app_constants.R` notes how the category palettes are built (from Wyoming's app.R).
+
 # edjobs 0.155.0
 
 * The dashboard constants every state's `app.R` had the same copy of are exported (`?dashboard_constants`): the
