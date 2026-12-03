@@ -38,11 +38,11 @@ test_that("detail pages give dates and pay; a bare amount in Salary is read as p
   expect_equal(out$Pay_Min[out$Posting_ID == "erplinq:carbonschools:343"], 17.59)
   expect_equal(out$Pay_Unit[out$Posting_ID == "erplinq:carbonschools:343"], "hour")
   expect_equal(out$Pay_Min[out$Posting_ID == "erplinq:carbonschools:345"], 23.78)
-  expect_true(is.na(out$Pay_Unit[out$Posting_ID == "erplinq:carbonschools:345"]))   # "23.78": no unit named
+  expect_equal(out$Pay_Unit[out$Posting_ID == "erplinq:carbonschools:345"], "hour")   # "23.78": bare pay field (0.153.0)
   p <- add_erplinq_details(data.frame(Title = c("a", "b", "c"), stringsAsFactors = FALSE),
                            list(d("provo", 8882), d("provo", 8873), d("provo", 8875)))
   expect_equal(p$Pay_Min, c(18.96, 17.01, NA))
-  expect_equal(p$Pay_Unit, c("hour", NA, NA))    # "TBA": no pay
+  expect_equal(p$Pay_Unit, c("hour", "hour", NA))    # 17.01: bare pay field (0.153.0); "TBA": no pay
   expect_equal(parse_erplinq_detail("")$Published, NA_character_)
 })
 

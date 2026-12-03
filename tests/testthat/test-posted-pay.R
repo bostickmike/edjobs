@@ -174,6 +174,16 @@ test_that("a bare $7.25-$60 amount beside a pay word is read as hourly", {
   expect_false(p$Pay_Unit[7] %in% "hour")
 })
 
+test_that("a pay field holding only a $7.25-$60 amount is read as hourly", {
+  # Real pay fields: Canyons' payrate and Provo's/Carbon's ERPLinq Salary (2026-12-01/02).
+  p <- extract_posted_pay(c("$18.91-$20.51", "$18.91 -$20.51", "$17.23", "$16.05 \u2013 $17.23",
+                            # Not changed: outside $7.25-$60, or more than the amount.
+                            "$65.00", "$1,082.40", "Salary: $40.79-$63.98", "$5"))
+  expect_equal(p$Pay_Unit[1:4], rep("hour", 4))
+  expect_equal(c(p$Pay_Min[1], p$Pay_Max[1]), c(18.91, 20.51))
+  expect_true(all(is.na(p$Pay_Unit[5:8])))
+})
+
 # Moved in phase 3 (2026-11-11) with the platform scrapers.
 
 test_that("a NEOGOV pay field with an implausible unit falls back to the card's description", {
