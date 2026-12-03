@@ -152,7 +152,7 @@ he_salary_lookup_table <- function(mapdata2_he) {
     dplyr::mutate(
       `Avg. Salary, Full-Time Instructional Staff (IPEDS)` = ifelse(
         is.na(Faculty_Avg_Salary),
-        "—",
+        "\u2014",
         scales::dollar(Faculty_Avg_Salary, accuracy = 1)
       )
     )
