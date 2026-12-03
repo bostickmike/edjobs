@@ -12,7 +12,8 @@ STATE_NAME_ALLOWED <- list(
   # The canary's status words, not Oklahoma.
   "run_checks_canary.R" = c("OK", "[OK]  "),
   # The K-12 subject category "English Language Arts" (the classifier's label), not Louisiana.
-  "app_constants.R" = "Engl. LA"
+  "app_constants.R" = "Engl. LA",
+  "app_state_frames.R" = "Engl. LA"
 )
 
 package_code_strings <- function(file) {

@@ -1,3 +1,18 @@
+# edjobs 0.158.0
+
+* The app code Wyoming's and Utah's `app.R` had alike and Montana's had in an older form (`?dashboard_state_frames`;
+  app data-loading move, slice 3): `relative_posted_label()`, `first_seen_date()`, `format_he_estimate()` (a salary
+  book's median when the source ends in "salary book", else the college's IPEDS average), `he_jobs_table()` (the
+  college Jobs table from `hedata.xlsx`, read with every row guessing column types), `k12_history_tables()` (the K-12
+  weekly totals, duration spells, current category sums, history and teacher counts; `relabel` merges employers, as
+  Montana's tribal schools) and `he_campus_map_rows()` (`data_coverage`, `vacancy_rate_shared`). The college Jobs
+  table's estimate column is "Typical pay (est.)" in every state (Mike, 2026-12-03; Montana's was "Typical pay (IPEDS
+  est.)"). Teacher counts are postings with a distinct `Posting_ID` (Montana's rule; Wyoming's and Utah's counted
+  rows, the same numbers on all three states' data). Replay on the three states' committed data, each app.R before
+  and after in its own process: Wyoming and Utah identical (every app object, the 32 server-data objects, the UI with
+  ids masked); Montana differs only by the renamed column (in the data and the Jobs-tab note) and
+  `k12_teacher_current_counts` being a data frame instead of a tibble (same values).
+
 # edjobs 0.157.0
 
 * The frames every state's `app.R` derived from its own tables with the same code (`?dashboard_derived_frames`):
