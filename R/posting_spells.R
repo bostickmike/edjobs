@@ -475,14 +475,112 @@ source_health <- function(panel, calendar, district, source, is_feed, run, feed_
   if (any(panel$Run_Date == run & panel$District == district & panel$Posting_Source == source)) "ok_proxy" else "no_rows"
 }
 
+#' Missing days of daily checks that still count as one stretch
+#'
+#' A posting back on its board within this many missing days of the daily
+#' check is the same stretch (presence audit rerun 2026-12-03: 5 of 1,961
+#' keys came back within 3 days, one after 12).
+#' @export
+PRESENCE_RETURN_DAYS <- 3
+
+#' Endings that the daily check can't overrule
+#'
+#' A daily check knows only whether the posting was on its board, so endings
+#' censored for what it can't see (a relisting, a page still open, a move to
+#' another board, a return after a gap) stay censored.
+#' @keywords internal
+PRESENCE_KEEP_CENSORED <- c("censored: relisted next run", "censored: still open on its page",
+                            "censored: moved boards", "censored: back after a gap")
+
+#' Read the daily presence check's files from its branch
+#'
+#' The daily presence workflow keeps `presence_checks.csv` and
+#' `presence_sightings.csv` on a side branch (see [refresh_presence()]);
+#' this reads both with `git show`, so the weekly run needs only that branch
+#' fetched (`git fetch origin presence`). A state without the branch gets NULL.
+#' @param repo_dir The state repository's checkout.
+#' @param ref The branch ref holding the files.
+#' @return `list(checks, sightings)` shaped like the files, or NULL when the
+#'   ref (or a file on it) is missing.
+#' @export
+read_presence_branch <- function(repo_dir = ".", ref = "origin/presence") {
+  read_one <- function(file, empty) {
+    path <- paste0(ref, ":", file)
+    out <- suppressWarnings(system2("git", c("-C", shQuote(repo_dir), "show", shQuote(path)),
+                                    stdout = TRUE, stderr = FALSE))
+    if (!is.null(attr(out, "status")) || length(out) == 0) return(NULL)
+    tmp <- tempfile(fileext = ".csv"); on.exit(unlink(tmp))
+    writeLines(out, tmp, useBytes = TRUE)
+    read_presence_file(tmp, empty)
+  }
+  checks <- read_one("presence_checks.csv", PRESENCE_CHECKS_EMPTY)
+  sightings <- read_one("presence_sightings.csv", PRESENCE_SIGHTINGS_EMPTY)
+  if (is.null(checks) || is.null(sightings)) return(NULL)
+  list(checks = checks, sightings = sightings)
+}
+
+#' How the daily presence check dates each spell's ending
+#'
+#' For each spell whose `Posting_ID` is a daily `Link_Key` (not feed rows):
+#' the daily stretch (stretches merged across up to `return_days` missing
+#' days) around its weekly last sighting gives `Last_Seen_Day`, and the
+#' board's next answered check (ok or empty) after it bounds the ending. A
+#' posting the daily check saw on the morning of the weekly run that found it
+#' gone ended that day. Measured on MT 2026-12-03
+#' (`claude-notes/2026-12-03_presence-phase1/`).
+#' @param sp Spells as built inside [build_posting_spells()] (Posting_ID,
+#'   Is_Feed, Last_Seen, Next_Run as Dates, Event).
+#' @param presence `list(checks, sightings)` from [read_presence_branch()].
+#' @param return_days `PRESENCE_RETURN_DAYS`.
+#' @return Data frame, one row per spell: `Daily` ("ended", "ended same day",
+#'   "still on its board", "no later check", or NA), `Day_Last`, `Day_Next`.
+#' @keywords internal
+presence_day_endings <- function(sp, presence, return_days = PRESENCE_RETURN_DAYS) {
+  out <- data.frame(Daily = rep(NA_character_, nrow(sp)), Day_Last = as.Date(NA), Day_Next = as.Date(NA),
+                    stringsAsFactors = FALSE)
+  checks <- presence$checks; s <- presence$sightings
+  if (is.null(checks) || is.null(s) || nrow(checks) == 0 || nrow(s) == 0) return(out)
+  s <- s[!is.na(s$Link_Key), , drop = FALSE]
+  s <- s[order(s$Board, s$Link_Key, s$First_Day), , drop = FALSE]
+  key <- paste(s$Board, s$Link_Key, sep = "\u001f")
+  prev_last <- c(as.Date(NA), s$Last_Day[-nrow(s)])
+  new_grp <- c(TRUE, key[-1] != key[-length(key)]) | as.integer(s$First_Day - prev_last) - 1L > return_days
+  grp <- cumsum(new_grp)
+  m <- data.frame(Board = s$Board[new_grp], Link_Key = s$Link_Key[new_grp],
+                  First_Day = as.Date(tapply(as.numeric(s$First_Day), grp, min), origin = "1970-01-01"),
+                  Last_Day = as.Date(tapply(as.numeric(s$Last_Day), grp, max), origin = "1970-01-01"),
+                  stringsAsFactors = FALSE)
+  answered <- checks[checks$Status %in% c("ok", "empty"), , drop = FALSE]
+  by_board <- split(answered$Date, answered$Board)
+  first_day <- min(checks$Date); last_day <- max(checks$Date)
+  for (i in which(sp$Posting_ID %in% m$Link_Key & !(sp$Is_Feed %in% TRUE))) {
+    w_last <- sp$Last_Seen[i]
+    if (w_last < first_day) next
+    hit <- m[m$Link_Key == sp$Posting_ID[i] & m$First_Day <= w_last + return_days &
+               m$Last_Day >= w_last - return_days, , drop = FALSE]
+    if (nrow(hit) == 0) next
+    hit <- hit[which.max(hit$Last_Day), ]
+    out$Day_Last[i] <- hit$Last_Day
+    if (isTRUE(sp$Event[i]) && !is.na(sp$Next_Run[i]) && hit$Last_Day == sp$Next_Run[i]) {
+      out$Daily[i] <- "ended same day"; out$Day_Next[i] <- hit$Last_Day + 1; next
+    }
+    if (hit$Last_Day >= last_day) { out$Daily[i] <- "still on its board"; next }
+    later <- by_board[[hit$Board]]; later <- later[later > hit$Last_Day]
+    if (length(later) == 0) { out$Daily[i] <- "no later check"; next }
+    out$Daily[i] <- "ended"; out$Day_Next[i] <- min(later)
+  }
+  out
+}
+
 #' Columns of a posting-spells table, in order
 #' @export
 POSTING_SPELL_COLUMNS <- c(
   "Posting_ID", "District", "Title", "Position", "Role_Hint", "Posting_Source", "Identity", "Is_Feed", "URL",
   "Posted_Date", "First_Seen", "Last_Seen", "Runs_Seen", "Runs_Spanned", "Next_Run", "Next_Run_Source_Status",
   "Moved_Boards", "Page_Status", "Ending", "Event", "Start_Basis", "Start_Date", "School_Year", "Left_Censored",
-  "Days_Before_First_Seen", "Stated_Close_Date", "End_Basis", "End_Date", "Days_Listed", "Advertised_Days",
-  "Evergreen", "Pool", "Frozen_Weeks", "Frozen_Board", "Shared_Title", "In_Durations")
+  "Days_Before_First_Seen", "Stated_Close_Date", "End_Basis", "End_Date", "End_Precision", "Last_Seen_Day",
+  "Days_Listed", "Advertised_Days", "Evergreen", "Pool", "Frozen_Weeks", "Frozen_Board", "Shared_Title",
+  "In_Durations")
 
 #' Build posting spells from a panel
 #'
@@ -500,10 +598,19 @@ POSTING_SPELL_COLUMNS <- c(
 #' @param rules `spell_rules()`.
 #' @param frozen_min_weeks ISO weeks inside a frozen stretch that make a
 #'   posting `Frozen_Board`: the `min_weeks` `frozen` was built with.
+#' @param presence The daily presence check, `list(checks, sightings)` from
+#'   [read_presence_branch()], or NULL (endings dated between runs only). With
+#'   it, an ending on a daily-checked board is dated to the day: the midpoint
+#'   from its last daily sighting to its board's next answered check, or the
+#'   stated closing date in that window (`End_Precision` "day"; "run" for
+#'   endings dated between runs). An ending a weekly source error had censored
+#'   counts when the daily check dates it; a posting the next run missed but
+#'   the daily check still sees is censored ("censored: still on its board
+#'   (daily check)").
 #' @return Data frame with one row per posting spell (`POSTING_SPELL_COLUMNS`).
 #' @export
 build_posting_spells <- function(panel, calendar = NULL, endings = NULL, frozen = NULL, statuses = NULL,
-                                 rules = spell_rules(), frozen_min_weeks = FROZEN_MIN_WEEKS) {
+                                 rules = spell_rules(), frozen_min_weeks = FROZEN_MIN_WEEKS, presence = NULL) {
   if (is.null(panel$Close_Date)) panel$Close_Date <- NA_character_
   if (is.null(panel$Is_Feed)) panel$Is_Feed <- FALSE
   if (is.null(panel$Bridged_From)) panel$Bridged_From <- NA_character_
@@ -608,6 +715,17 @@ build_posting_spells <- function(panel, calendar = NULL, endings = NULL, frozen 
   # (split_posting_gaps()): it may have ended or been missed, so its absence is no ending.
   sp$Ending[sp$Gap_Censored & sp$Ending == "no longer listed"] <- "censored: back after a gap"
   sp$Event <- sp$Ending %in% POSTING_SPELL_EVENTS
+  daily <- presence_day_endings(sp, presence)
+  day_dated <- daily$Daily %in% c("ended", "ended same day")
+  # A weekly ending censored only because the source failed the next run: the daily check saw the board answer.
+  newly <- day_dated & !sp$Event & sp$Ending != "still listed" & !(sp$Ending %in% PRESENCE_KEEP_CENSORED)
+  sp$Ending[newly] <- "no longer listed"
+  # The next run missed it, but its board still lists it (a posting's own record or page saying it closed wins).
+  missed <- sp$Ending == "no longer listed" & daily$Daily %in% "still on its board"
+  sp$Ending[missed] <- "censored: still on its board (daily check)"
+  sp$Event <- sp$Ending %in% POSTING_SPELL_EVENTS
+  day_dated <- day_dated & sp$Event
+  sp$Last_Seen_Day <- format(daily$Day_Last)
 
   posted <- suppressWarnings(as.Date(substr(sp$Posted_Date, 1, 10), format = "%Y-%m-%d"))
   lag <- as.numeric(sp$First_Seen - posted)
@@ -651,6 +769,16 @@ build_posting_spells <- function(panel, calendar = NULL, endings = NULL, frozen 
   sp$End_Date <- as.Date(ifelse(on_close, close,
                                 ifelse(sp$Event, sp$Last_Seen + as.numeric(sp$Next_Run - sp$Last_Seen) / 2, sp$Last_Seen)),
                          origin = "1970-01-01")
+  # Day-dated endings (daily presence check): the window is the last daily sighting to the board's next answered check.
+  day_close <- day_dated & !is.na(close) & close >= daily$Day_Last & close <= daily$Day_Next
+  sp$End_Basis[day_dated] <- ifelse(day_close[day_dated], "stated closing date",
+                                    ifelse(daily$Daily[day_dated] == "ended same day", "daily check, gone by that day's run",
+                                           "midpoint to next daily check"))
+  sp$End_Date[day_dated] <- as.Date(ifelse(day_close[day_dated], close[day_dated],
+                                           daily$Day_Last[day_dated] +
+                                             as.numeric(daily$Day_Next[day_dated] - daily$Day_Last[day_dated]) / 2),
+                                    origin = "1970-01-01")
+  sp$End_Precision <- ifelse(day_dated, "day", ifelse(sp$Event, "run", NA_character_))
   sp$Days_Listed <- as.numeric(sp$End_Date - sp$Start_Date)
   # Advertised application window: start to the stated closing date, from the
   # posting itself; needs no ending. A date a year or more out is a board

@@ -243,11 +243,14 @@ jobs:
           done
 
       # Posting-level K-12 and HE spells and Kaplan-Meier durations, rebuilt from the archives each week; a failure
-      # here doesn't stop the run.
+      # here doesn't stop the run. The daily presence check's branch is fetched first, so a state's script can date
+      # endings to the day with edjobs::read_presence_branch() (0.162.0); a state without the branch gets none.
       - name: Rebuild posting-level K-12 and HE spells
         id: build_posting_spells
         continue-on-error: true
         run: |
+          git fetch --depth=1 origin presence:refs/remotes/origin/presence 2>/dev/null \
+            || echo "No presence branch in this repo; spells are dated between runs only."
           if [ -f scripts/build_posting_spells.R ]; then Rscript scripts/build_posting_spells.R
           else echo "No scripts/build_posting_spells.R in this repo; skipped."; fi
 

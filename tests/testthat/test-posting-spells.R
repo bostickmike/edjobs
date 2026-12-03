@@ -451,3 +451,79 @@ test_that("build_posting_spells censors the earlier piece of an undated split as
   expect_equal(s$Runs_Spanned[s$Posting_ID == "fb:same"], 5)
   expect_equal(nrow(split_posting_gaps(gap_panel()[0, ])), 0)
 })
+
+test_that("the daily presence check dates endings to the day (phase 1, measured on MT 2026-12-03)", {
+  sw <- "Sweetwater County School District 1"; b2 <- "Big Horn County School District 2"
+  at <- function(run, n, district = sw) {
+    ps_row(run, paste0("applitrack:t:", n), paste("Job", n), district = district, method = "Stable per-posting ID",
+           source = paste0("applitrack.com/", district),
+           url = paste0("https://www.applitrack.com/t/onlineapp/default.aspx?AppliTrackLayoutMode=detail&AppliTrackJobId=", n))
+  }
+  p <- rbind(at("2026-11-19", 1), at("2026-11-23", 1),                       # gone 11-26
+             at("2026-11-19", 2), at("2026-11-23", 2),                       # seen the morning of 11-26, gone by that run
+             at("2026-11-19", 3),                                            # next run missed it; its board still lists it
+             at("2026-11-19", 4), at("2026-11-23", 4),                       # one missing day in the daily check
+             at("2026-11-19", 5), at("2026-11-23", 5),                       # no daily sightings: dated between runs
+             at("2026-11-19", 7), at("2026-11-23", 7), at("2026-11-26", 7),  # still listed
+             at("2026-11-19", 6, b2))                                        # its board returned nothing on 11-23
+  days <- seq(as.Date("2026-11-17"), as.Date("2026-11-26"), by = 1)
+  checks <- data.frame(Date = rep(days, 2), Board = rep(c(sw, b2), each = length(days)), Platform = "AppliTrack",
+                       Status = "ok", N_Postings = 1L, N_Keyed = 1L, Seconds = 0.1, Error = NA_character_,
+                       stringsAsFactors = FALSE)
+  st <- function(board, n, from, to) data.frame(Board = board, Platform = "AppliTrack", District = board,
+                                               Link_Key = paste0("applitrack:t:", n), List_Key = NA_character_,
+                                               First_Day = as.Date(from), Last_Day = as.Date(to),
+                                               Days_Seen = as.integer(as.Date(to) - as.Date(from)) + 1L,
+                                               Title = paste("Job", n), URL = "u", stringsAsFactors = FALSE)
+  sightings <- rbind(st(sw, 1, "2026-11-17", "2026-11-24"), st(sw, 2, "2026-11-17", "2026-11-26"),
+                     st(sw, 3, "2026-11-17", "2026-11-26"), st(sw, 4, "2026-11-17", "2026-11-20"),
+                     st(sw, 4, "2026-11-22", "2026-11-24"), st(sw, 7, "2026-11-17", "2026-11-26"),
+                     st(b2, 6, "2026-11-17", "2026-11-20"))
+  pres <- list(checks = checks, sightings = sightings)
+  a <- build_posting_spells(p)
+  b <- build_posting_spells(p, presence = pres)
+  ga <- function(sp, col) setNames(sp[[col]], sub("applitrack:t:", "", sp$Posting_ID))
+  expect_equal(unname(ga(a, "End_Precision")[c("1", "2", "4", "5")]), rep("run", 4))
+  expect_equal(unname(ga(a, "Ending")["6"]), "censored: source no_rows")
+  expect_true(all(is.na(a$Last_Seen_Day)))
+  e <- ga(b, "Ending"); d <- ga(b, "Days_Listed"); bs <- ga(b, "End_Basis"); pr <- ga(b, "End_Precision")
+  start <- as.Date("2026-09-01")
+  expect_equal(unname(e[c("1", "2", "4", "5", "6", "7")]),
+               c(rep("no longer listed", 5), "still listed"))
+  expect_equal(unname(e["3"]), "censored: still on its board (daily check)")
+  expect_equal(unname(d["1"]), as.numeric(as.Date("2026-11-24") - start) + 0.5)   # last seen 11-24, gone 11-25
+  expect_equal(unname(bs["1"]), "midpoint to next daily check")
+  expect_equal(unname(d["2"]), as.numeric(as.Date("2026-11-26") - start) + 0.5)
+  expect_equal(unname(bs["2"]), "daily check, gone by that day's run")
+  expect_equal(unname(d["4"]), unname(d["1"]))                                     # the one-day gap doesn't end it
+  expect_equal(unname(pr[c("1", "2", "4", "6")]), rep("day", 4))
+  expect_equal(unname(pr["5"]), "run")
+  expect_equal(unname(d["5"]), unname(ga(a, "Days_Listed")["5"]))
+  expect_true(is.na(pr["3"]) && is.na(pr["7"]))
+  expect_equal(unname(ga(b, "Last_Seen_Day")["6"]), "2026-11-20")
+  expect_equal(names(b), POSTING_SPELL_COLUMNS)
+  # A stated closing date inside the daily window is the end.
+  p1 <- p; p1$Close_Date <- ifelse(p1$Posting_ID == "applitrack:t:1", "2026-11-25", NA)
+  c1 <- build_posting_spells(p1, presence = pres)
+  expect_equal(c1$End_Basis[c1$Posting_ID == "applitrack:t:1"], "stated closing date")
+  expect_equal(c1$End_Date[c1$Posting_ID == "applitrack:t:1"], "2026-11-25")
+})
+
+test_that("read_presence_branch reads the two files from a branch, NULL without it", {
+  skip_if(Sys.which("git") == "")
+  d <- tempfile(); dir.create(d); on.exit(unlink(d, recursive = TRUE))
+  g <- function(...) system2("git", c("-C", d, ...), stdout = FALSE, stderr = FALSE)
+  g("init", "-q"); g("config", "user.email", "t@example.com"); g("config", "user.name", "t")
+  expect_null(read_presence_branch(d, "presence"))
+  g("checkout", "-q", "-b", "presence")
+  writeLines(c('"Date","Board","Platform","Status","N_Postings","N_Keyed","Seconds","Error"',
+               '2026-11-14,"A","AppliTrack","ok",1,1,0.2,'), file.path(d, "presence_checks.csv"))
+  writeLines(c('"Board","Platform","District","Link_Key","List_Key","First_Day","Last_Day","Days_Seen","Title","URL"',
+               '"A","AppliTrack","A","applitrack:a:1",,2026-11-14,2026-11-14,1,"Cook","u"'),
+             file.path(d, "presence_sightings.csv"))
+  g("add", "."); g("commit", "-q", "-m", "x")
+  x <- read_presence_branch(d, "presence")
+  expect_equal(x$checks$Date, as.Date("2026-11-14"))
+  expect_equal(x$sightings$Link_Key, "applitrack:a:1")
+  expect_s3_class(x$sightings$Last_Day, "Date")
+})

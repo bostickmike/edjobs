@@ -1,3 +1,17 @@
+# edjobs 0.162.0
+
+* Posting spells read the daily presence check (phase 1 of the presence plan). `build_posting_spells()` takes
+  `presence` (`list(checks, sightings)`, from the new `read_presence_branch()`, which reads both files off the
+  `presence` branch with `git show`; NULL keeps today's behavior). For a posting on a daily-checked board, the
+  ending is the midpoint from its last daily sighting to its board's next answered check (or the stated closing
+  date in that window); a posting the daily check saw the morning of the run that found it gone ended that day. A
+  return within `PRESENCE_RETURN_DAYS` (3) missing days is the same stretch. An ending a source error had censored
+  counts when the daily check dates it; a posting the next run missed but its board still lists is
+  "censored: still on its board (daily check)". New columns in `POSTING_SPELL_COLUMNS`: `End_Precision` ("day",
+  "run", or NA when censored) and `Last_Seen_Day`. Measured on Montana's data from 11-14 to 12-03 before building
+  (workspace `claude-notes/2026-12-03_presence-phase1/`): 63 endings dated to the day, the ending window 3.3 days
+  -> 1.1 on average, no median moved more than a day, no weekly ending contradicted.
+
 # edjobs 0.161.0
 
 * A district whose students per teacher isn't comparable with the others' (Wyoming: Weston County SD 7, 859
