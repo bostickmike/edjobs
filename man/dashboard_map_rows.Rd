@@ -37,7 +37,7 @@ he_map_rows(
 (college): \code{District} (\code{Institution}) and \code{TeacherCurrentCount} (\code{FacultyCurrentCount}).}
 
 \item{columns}{The state's own columns of the map table to keep (pay, finance, \code{Salary_Note}), placed after
-\code{Link}.}
+\code{Link}. On district rows, whole-number columns among them are made doubles.}
 
 \item{vacancy_rate_shared}{\code{TRUE} to carry a \code{Vacancy_Rate_Shared} column (\code{FALSE} on districts); Montana's map
 has none.}

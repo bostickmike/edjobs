@@ -9,7 +9,8 @@ refresh_data_coverage(
   file = "salarymap2.csv",
   config = current_state_config(),
   before = NULL,
-  key = "District"
+  key = "District",
+  blocked = blocked_board_sources()
 )
 }
 \arguments{
@@ -22,11 +23,16 @@ refresh_data_coverage(
 \item{before}{A function of the file's frame applied first (Wyoming's fixed columns from its registry), or NULL.}
 
 \item{key}{The column naming the entity in both \code{tiers} and \code{file}: \code{"District"} (K-12) or \code{"Name"} (colleges).}
+
+\item{blocked}{Names (\code{key} values) whose board blocked this update's request: \code{\link[=blocked_board_sources]{blocked_board_sources()}} on the
+working directory's \code{scrape_log.csv} for today.}
 }
 \value{
 The rewritten frame, invisibly.
 }
 \description{
 Sets the profile file's \code{Data_Coverage} from \code{tiers}; a row not in it is "Full". Runs every week: the tier is
-a fact about the platform a district or college is read from, not something fetched.
+a fact about the platform a district or college is read from, not something fetched. A board that blocked this
+update's request (\code{blocked}, HTTP 403 in the scrape log) gets \link{BLOCKED_COVERAGE} instead of its tier, this update
+only (edjobs 0.160.0); run it after the scrapes.
 }

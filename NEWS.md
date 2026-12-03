@@ -1,3 +1,14 @@
+# edjobs 0.160.0
+
+* Job boards that block an update's request (2026-12-03: Montana's twelve Finalsite district sites and Whitewater
+  answered every automated request with HTTP 403 and a Cloudflare challenge). `blocked_board_sources()` reads the
+  update's `scrape_log.csv` for sources whose latest attempt that day failed with HTTP 403;
+  `refresh_data_coverage()` (new argument `blocked`, by default those sources) gives each such district or college
+  the tier `BLOCKED_COVERAGE` ("Board blocked automated requests in the latest update") in place of its usual one,
+  so the map popup and the Districts table badge it; `blocked_boards_note()` writes the sentence naming them, with
+  the state's own words for what is counted instead. The boards stay in the registry and are tried every update:
+  the tier goes away on its own when a board answers again. Blocks are not worked around.
+
 # edjobs 0.159.0
 
 * The page frame and map rows every state's `app.R` still wrote out in full (app data-loading move, slice 4;
