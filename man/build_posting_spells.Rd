@@ -11,7 +11,8 @@ build_posting_spells(
   frozen = NULL,
   statuses = NULL,
   rules = spell_rules(),
-  frozen_min_weeks = FROZEN_MIN_WEEKS
+  frozen_min_weeks = FROZEN_MIN_WEEKS,
+  presence = NULL
 )
 }
 \arguments{
@@ -31,6 +32,16 @@ it dropped off its board, or NULL.}
 
 \item{frozen_min_weeks}{ISO weeks inside a frozen stretch that make a
 posting \code{Frozen_Board}: the \code{min_weeks} \code{frozen} was built with.}
+
+\item{presence}{The daily presence check, \code{list(checks, sightings)} from
+\code{\link[=read_presence_branch]{read_presence_branch()}}, or NULL (endings dated between runs only). With
+it, an ending on a daily-checked board is dated to the day: the midpoint
+from its last daily sighting to its board's next answered check, or the
+stated closing date in that window (\code{End_Precision} "day"; "run" for
+endings dated between runs). An ending a weekly source error had censored
+counts when the daily check dates it; a posting the next run missed but
+the daily check still sees is censored ("censored: still on its board
+(daily check)").}
 }
 \value{
 Data frame with one row per posting spell (\code{POSTING_SPELL_COLUMNS}).

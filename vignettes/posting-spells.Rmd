@@ -71,6 +71,10 @@ spells[, c("Title", "First_Seen", "Last_Seen", "Ending", "Start_Basis", "Left_Ce
   source). Otherwise the end is censored ("censored: source error", "... partial", "... moved boards", "... relisted
   next run"). SchoolSpring's own record (filled, canceled) and the posting's own page (`posting_status.csv`) can
   confirm or overrule an ending. `POSTING_SPELL_EVENTS` lists the endings that count.
+- **Day-dated endings.** With `presence = read_presence_branch()` (the daily presence check), an ending on a
+  daily-checked board is dated between the posting's last daily sighting (`Last_Seen_Day`) and its board's next
+  answered check, about a day, instead of between two runs (`End_Precision` "day" or "run"). A posting the next run
+  missed while its board still listed it is "censored: still on its board (daily check)".
 - **Start.** The board's posted date when plausible (on or before the first sighting, at most 365 days earlier);
   otherwise the first sighting, which is *left-censored* when the posting was already up the first time we saw that
   board.
