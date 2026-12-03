@@ -149,7 +149,8 @@ check_drift_step <- function(app_dir = NULL, today = format(Sys.Date(), "%Y-%m-%
 #'
 #' Non-blocking and informational: a source whose postings still arrive but have lost the pay they used to carry
 #' (`flag_pay_coverage_drop()`, against its own archived weeks, one run a week) goes into the drift report; so do
-#' the posted amounts `drop_implausible_pay()` blanked in today's raw archives.
+#' the posted amounts `drop_implausible_pay()` blanked in today's raw archives, and the colleges whose postings lost
+#' the Location they usually carry (`build_location_coverage_report_markdown()`, same weekly history and thresholds).
 #' @param app_dir The app folder; defaults to the session's `state_config()`.
 #' @param today The run date: left out of the history; its archives are where the blanked amounts are read.
 #' @param out_csv,report_path Where the flagged sources and the drift-report sections go.
@@ -204,6 +205,22 @@ check_pay_coverage_step <- function(app_dir = NULL, today = format(Sys.Date(), "
   if (length(report_lines) > 0) {
     print(flagged)
     append_drift_report(report_lines, report_path)
+  }
+
+  # Posting locations, HE only: same weekly history and thresholds as pay (0.152.0).
+  he_loc_counts <- function(df) {
+    if (!"Location" %in% names(df)) return(NULL)
+    pay_coverage_counts(df$Institution, !is.na(df$Location) & nzchar(trimws(df$Location)))
+  }
+  he_loc_history <- archive_history("Archived_HE_Data", "^hedata_.*\\.xlsx$", read_xlsx, he_loc_counts, today)
+  he_loc_current <- he_loc_counts(read_xlsx(file.path(app_dir, "hedata.xlsx")))
+  loc_flagged <- flag(he_loc_current, he_loc_history, "Higher Ed")
+  n_loc <- if (is.null(loc_flagged)) 0L else nrow(loc_flagged)
+  cat(sprintf("Location coverage: %d HE archived weeks with Location, %d college(s) flagged.\n",
+              length(he_loc_history), n_loc))
+  if (n_loc > 0) {
+    print(loc_flagged)
+    append_drift_report(build_location_coverage_report_markdown(loc_flagged), report_path)
   }
 
   implausible <- function(df, source_col, title_col, label) {

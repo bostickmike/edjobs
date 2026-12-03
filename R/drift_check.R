@@ -86,6 +86,34 @@ build_pay_coverage_report_markdown <- function(flagged, date = Sys.Date()) {
   )
 }
 
+#' Build location coverage report markdown
+#'
+#' A college whose postings still arrive but no longer carry the Location they used to (the weekly check reuses
+#' `flag_pay_coverage_drop()` on `pay_coverage_counts(Institution, has Location)`). Location places a posting at
+#' its campus: on a shared board (`assign_shared_board_institutions()`) it picks the institution, elsewhere the
+#' campus town and map dot, so a lost Location usually means the board's markup changed. Colleges whose boards
+#' never show one (Utah's otech, utahtech and uvu NEOGOV cards) have no usual share and are never flagged.
+#' Replayed on the archives (2026-12-02): 2 flags in 122 WY weeks, both real (Western Wyoming Community College
+#' lost every Location on 2025-09-19 and 09-26 and had them back on 10-03); 0 in MT's 18 weeks.
+#' @param flagged `flag_pay_coverage_drop()` rows (with_pay = postings with a Location) plus `type`.
+#' @param date Date in the section heading.
+#' @return Character vector of markdown lines; empty when nothing is flagged.
+#' @export
+build_location_coverage_report_markdown <- function(flagged, date = Sys.Date()) {
+  if (nrow(flagged) == 0) return(character(0))
+  c(
+    paste0("### Posting locations went missing (", date, ")"),
+    "",
+    paste("These colleges still return postings, but far fewer of them carry a Location than usual --",
+          "the board's markup has likely changed. Their postings fall back to the main campus (and, on a",
+          "shared board, to the board's owner)."),
+    "",
+    sprintf("- **%s** (%s): usually %.0f%% of postings have a Location, now %d of %d",
+            flagged$name, flagged$type, 100 * flagged$mean_share, flagged$with_pay, flagged$n),
+    ""
+  )
+}
+
 #' Attach scrape log errors
 #'
 #' A source dropping to (near) zero is ambiguous on count alone: a genuinely

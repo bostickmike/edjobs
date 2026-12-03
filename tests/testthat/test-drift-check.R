@@ -334,6 +334,18 @@ test_that("build_pay_coverage_report_markdown names each flagged source and its 
   expect_true(any(grepl("**Paycom College** (Higher Ed): usually 51% of postings state pay, now 0 of 31", md, fixed = TRUE)))
 })
 
+test_that("build_location_coverage_report_markdown names each college that lost its Locations", {
+  expect_equal(build_location_coverage_report_markdown(data.frame()), character(0))
+  flagged <- data.frame(name = "Western Wyoming Community College", mean_share = 1, n_weeks = 58L, n = 41L,
+                        with_pay = 0L, type = "Higher Ed")
+  md <- build_location_coverage_report_markdown(flagged, date = as.Date("2025-09-19"))
+  expect_true(any(grepl("Posting locations went missing (2025-09-19)", md, fixed = TRUE)))
+  expect_true(any(grepl("**Western Wyoming Community College** (Higher Ed): usually 100% of postings have a Location, now 0 of 41",
+                        md, fixed = TRUE)))
+  items <- drift_report_items(md)
+  expect_equal(items$item, "Western Wyoming Community College (Higher Ed)")
+})
+
 # ---- Title quality (classification safeguards items 5 and 6) ----
 # Titles below are real, copied from the MT and WY raw archives.
 
