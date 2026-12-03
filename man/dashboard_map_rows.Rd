@@ -13,7 +13,8 @@ k12_map_rows(
   k12_weekly_new,
   k12_teacher_current_counts,
   columns = character(0),
-  vacancy_rate_shared = TRUE
+  vacancy_rate_shared = TRUE,
+  ratio_notes = NULL
 )
 
 he_map_rows(
@@ -41,6 +42,12 @@ he_map_rows(
 
 \item{vacancy_rate_shared}{\code{TRUE} to carry a \code{Vacancy_Rate_Shared} column (\code{FALSE} on districts); Montana's map
 has none.}
+
+\item{ratio_notes}{Districts whose students per teacher isn't comparable with the others': a named character
+vector, district name = the reason (Wyoming: Weston County SD 7, whose enrollment counts a statewide online
+program whose teachers aren't in its teacher FTE). Their \code{Students_Per_Teacher} is \code{NA} and the reason is in
+\code{Students_Per_Teacher_Note}, which the popup, the district card and the Districts footnote show. A name not on
+the map is an error, so a renamed district can't drop its note silently.}
 
 \item{data_coverage}{The colleges' \code{Data_Coverage} where the map table gives none: \code{"Full"} where every college is
 read from a job-board platform, \code{NA} where some are read by page scrapers (Montana).}

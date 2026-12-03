@@ -56,6 +56,24 @@ test_that("k12_map_rows joins the counts, computes the rates, and keeps the stat
     data.frame(District = character(0), TeacherCurrentCount = integer(0)), columns = "Not_A_Column"))
 })
 
+test_that("k12_map_rows ratio_notes blank a district's students per teacher and keep the reason", {
+  none <- list(data.frame(District = character(0), SampleTitles = character(0)),
+               data.frame(District = character(0), WeeklyNew = integer(0)),
+               data.frame(District = character(0), TeacherCurrentCount = integer(0)))
+  got <- do.call(k12_map_rows, c(list(k12_table(), counts("District", "Big SD", 7L)), none,
+                                 list(ratio_notes = c("Small SD" = "online program"))))
+  expect_equal(got$Students_Per_Teacher, c(15, NA))
+  expect_equal(got$Students_Per_Teacher_Note, c(NA, "online program"))
+  expect_equal(got$Enrollment, c(1500, 40))
+  plain <- do.call(k12_map_rows, c(list(k12_table(), counts("District", "Big SD", 7L)), none))
+  expect_true(all(is.na(plain$Students_Per_Teacher_Note)))
+  # A name not on the map (a renamed district) is an error, not a note that silently drops.
+  expect_error(do.call(k12_map_rows, c(list(k12_table(), counts("District", "Big SD", 7L)), none,
+                                       list(ratio_notes = c("Gone SD" = "x")))), "not on the map: Gone SD")
+  expect_error(do.call(k12_map_rows, c(list(k12_table(), counts("District", "Big SD", 7L)), none,
+                                       list(ratio_notes = "x"))), "named by district")
+})
+
 test_that("he_map_rows pools the vacancy rate of colleges with a Salary_Note only when asked", {
   args <- list(counts("Institution", c("State U", "North College", "South College"), c(30L, 3L, 2L)),
                data.frame(Institution = "State U", SampleTitles = "Professor"),

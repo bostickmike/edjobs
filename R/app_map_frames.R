@@ -10,7 +10,8 @@ MAP_SHARED_COLUMNS <- c(
   "Faculty_Avg_Salary", "Faculty_Avg_Salary_Professor", "Faculty_Count", "Faculty_Avg_Salary_Y1Ago",
   "Faculty_Avg_Salary_Y2Ago",
   "Vacancy_Rate", "Vacancy_Numerator", "Vacancy_Denominator", "Vacancy_Rate_Shared", "County", "Data_Coverage",
-  "Enrollment", "Students_Per_Teacher", "Enrollment_Change_Pct", "Pell_Recipient_Share", "Pell_Year",
+  "Enrollment", "Students_Per_Teacher", "Students_Per_Teacher_Note", "Enrollment_Change_Pct", "Pell_Recipient_Share",
+  "Pell_Year",
   "Median_Household_Income", "Median_Gross_Rent", "Mining_Employment_Share", "Population_Change_Pct", "ACS_Year",
   "Median_Household_Income_MOE", "Median_Gross_Rent_MOE", "Mining_Employment_Share_MOE",
   "Child_Poverty_Rate", "Child_Poverty_Low", "Child_Poverty_High", "SAIPE_Year", "Child_Poverty_Basis",
@@ -51,6 +52,11 @@ map_frame_select <- function(df, columns, vacancy_rate_shared) {
 #' @param data_coverage The colleges' `Data_Coverage` where the map table gives none: `"Full"` where every college is
 #'   read from a job-board platform, `NA` where some are read by page scrapers (Montana).
 #' @param share_rate_by_salary_note `TRUE` to pool the vacancy rate of colleges with a `Salary_Note`.
+#' @param ratio_notes Districts whose students per teacher isn't comparable with the others': a named character
+#'   vector, district name = the reason (Wyoming: Weston County SD 7, whose enrollment counts a statewide online
+#'   program whose teachers aren't in its teacher FTE). Their `Students_Per_Teacher` is `NA` and the reason is in
+#'   `Students_Per_Teacher_Note`, which the popup, the district card and the Districts footnote show. A name not on
+#'   the map is an error, so a renamed district can't drop its note silently.
 #' @return A data frame.
 #' @name dashboard_map_rows
 NULL
@@ -58,7 +64,15 @@ NULL
 #' @rdname dashboard_map_rows
 #' @export
 k12_map_rows <- function(mapdata2_k12, k12_current_counts, k12_sample_titles, k12_weekly_new,
-                         k12_teacher_current_counts, columns = character(0), vacancy_rate_shared = TRUE) {
+                         k12_teacher_current_counts, columns = character(0), vacancy_rate_shared = TRUE,
+                         ratio_notes = NULL) {
+  if (!is.null(ratio_notes)) {
+    if (!is.character(ratio_notes) || is.null(names(ratio_notes)) || any(!nzchar(names(ratio_notes)))) {
+      stop("ratio_notes must be a character vector named by district")
+    }
+    missing <- setdiff(names(ratio_notes), mapdata2_k12$Name)
+    if (length(missing) > 0) stop("ratio_notes names districts not on the map: ", paste(missing, collapse = ", "))
+  }
   out <- mapdata2_k12 %>%
     dplyr::left_join(k12_current_counts, by = c("Name" = "District")) %>%
     dplyr::left_join(k12_sample_titles, by = c("Name" = "District")) %>%
@@ -81,6 +95,8 @@ k12_map_rows <- function(mapdata2_k12, k12_current_counts, k12_sample_titles, k1
       Faculty_Avg_Salary_Y1Ago = NA_real_, Faculty_Avg_Salary_Y2Ago = NA_real_,
       Students_Per_Teacher = ifelse(!is.na(Teachers_Total_FTE) & Teachers_Total_FTE > 0,
                                     Enrollment / Teachers_Total_FTE, NA_real_),
+      Students_Per_Teacher_Note = if (is.null(ratio_notes)) NA_character_ else unname(ratio_notes[Name]),
+      Students_Per_Teacher = ifelse(is.na(Students_Per_Teacher_Note), Students_Per_Teacher, NA_real_),
       # District enrollment trend and Pell share have no K-12 source (CCD's history isn't read; Pell is a college
       # program).
       Enrollment_Change_Pct = NA_real_,
@@ -123,6 +139,7 @@ he_map_rows <- function(mapdata2_he, he_current_counts, he_sample_titles, he_wee
       Data_Coverage = dplyr::coalesce(as.character(Data_Coverage), as.character(data_coverage)),
       Students_Per_Teacher = ifelse(!is.na(Faculty_Count) & Faculty_Count > 0,
                                     Enrollment / Faculty_Count, NA_real_),
+      Students_Per_Teacher_Note = NA_character_,
       # SAIPE child poverty and free/reduced lunch are K-12 measures; Pell share is the college analogue.
       Child_Poverty_Rate = NA_real_, Child_Poverty_Low = NA_real_, Child_Poverty_High = NA_real_,
       SAIPE_Year = NA_integer_, Child_Poverty_Basis = NA_character_, Free_Reduced_Lunch_Share = NA_real_,
