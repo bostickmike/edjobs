@@ -1,3 +1,12 @@
+# edjobs 0.154.0
+
+* `parse_peopleadmin_posting_pay()`: University of Utah's "Pay Rate Range" is a pay field
+  (`PEOPLEADMIN_PAY_LABELS`), and a pay field's figure written without "$" ("241,000-259,000", "20/hr") is read.
+  Before, UU pages fell back to all their text, and 34 of 313 postings with pay showed "$25,000 a year" from the
+  benefits text's life-insurance line. Replay on the 756 live UU pages (2026-12-02): pay 313 -> 426 postings, all
+  with a unit (was 282); 54 amounts corrected to the field's; 3 lose pay (fields "Depends on Experience"/"DOQ": one
+  was the $25,000 misread, two had an "Expected Pay Range" in the description).
+
 # edjobs 0.153.0
 
 * `extract_posted_pay()`: a pay field holding only a $7.25-$60 amount or range ("$18.91-$20.51", Canyons' payrate;

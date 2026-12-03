@@ -90,3 +90,26 @@ test_that("a failed page gives one all-NA pay row", {
   expect_equal(nrow(pay), 1)
   expect_true(all(is.na(pay)))
 })
+
+test_that("Utah's Pay Rate Range field gives the posted pay, with or without a $", {
+  # Real University of Utah posting pages (utah.peopleadmin.com, captured 2026-12-02; CSRF tokens redacted).
+  utah <- function(id) paste(readLines(test_path("fixtures", paste0("peopleadmin_posting_utah_", id, "_2026-12-02.html")),
+                                       warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  p <- parse_peopleadmin_posting_pay(utah(212312))        # "Pay Rate Range: $18.63-$25.00"
+  expect_equal(c(p$Pay_Min, p$Pay_Max), c(18.63, 25)); expect_equal(p$Pay_Unit, "hour")
+  expect_equal(p$Pay_Text, "$18.63-$25.00")
+  p <- parse_peopleadmin_posting_pay(utah(209739))        # "20/hr": the field is pay, so no "$" is needed
+  expect_equal(p$Pay_Min, 20); expect_equal(p$Pay_Unit, "hour")
+  # The benefits text's "life insurance coverage equal to a salary of up to $25,000" was read as the pay
+  # before the field was known; the field's range wins.
+  p <- parse_peopleadmin_posting_pay(utah(208935))
+  expect_equal(c(p$Pay_Min, p$Pay_Max), c(73000, 113484)); expect_equal(p$Pay_Unit, "year")
+  # "Depends on Experience": a pay field with no amount gives no pay (not the benefits text's $25,000).
+  expect_true(is.na(parse_peopleadmin_posting_pay(utah(209695))$Pay_Min))
+  # Not amounts: a year or a count of time at the start of the field.
+  field_page <- function(v) paste0("<table><tr><th>Salary</th><td>", v, "</td></tr></table>")
+  for (v in c("2026-27 salary schedule", "12 month position", "40 hours per week")) {
+    expect_true(is.na(parse_peopleadmin_posting_pay(field_page(v))$Pay_Min), info = v)
+  }
+  expect_equal(parse_peopleadmin_posting_pay(field_page("70000-100000"))$Pay_Max, 100000)
+})

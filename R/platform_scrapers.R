@@ -59,7 +59,7 @@ parse_peopleadmin_posting_dates <- function(html_text) {
 #' one but states no amount ("commensurate with experience") stays NA.
 #' @keywords internal
 PEOPLEADMIN_PAY_LABELS <- c("Salary", "Estimated Salary", "Hiring Range", "Starting Salary Range",
-                            "Hourly Rate (if applicable)", "Full Salary Range")
+                            "Hourly Rate (if applicable)", "Full Salary Range", "Pay Rate Range")
 
 #' Parse peopleadmin posting pay
 #' @param html_text HTML of one PeopleAdmin posting page, or NA.
@@ -76,7 +76,12 @@ parse_peopleadmin_posting_pay <- function(html_text) {
   if (length(pay_fields) == 0) return(extract_posted_pay(paste(values, collapse = ". ")))
   for (label in pay_fields) {
     value <- values[match(label, labels)]
-    pay <- extract_posted_pay(value)
+    # The field is pay by definition, so a figure written without "$" ("241,000-259,000", "20/hr", "16.00": Utah's
+    # "Pay Rate Range") is read as one, as add_erplinq_details() does for ERPLinq's Salary field -- but not a year
+    # ("2026-27 salary schedule") or a count of time ("12 month position", "40 hours per week").
+    not_amount <- grepl("^\\s*((19|20)\\d{2}(?!\\d)|\\d+\\s*(months?|mo\\b|weeks?|days?|hours|hrs\\b|%|percent|fte))",
+                        value, ignore.case = TRUE, perl = TRUE)
+    pay <- extract_posted_pay(if (not_amount) value else sub("^\\s*\\$?\\s*([0-9][0-9,]*(\\.[0-9]+)?)", "$\\1", value))
     if (is.na(pay$Pay_Min)) next
     if (is.na(pay$Pay_Unit)) {
       basis <- tolower(values[match("Compensation", labels)])
