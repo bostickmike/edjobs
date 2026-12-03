@@ -171,3 +171,27 @@ test_that("check_data_quality checks optional duration-spell dummies and single-
   expect_equal(res$status[res$check == "newest week is not below half the prior week"], "skip")
   expect_equal(res$status[res$check == "duration-spell dummies agree with the position / job type they encode"], "fail")
 })
+
+test_that("the app-category check reads the edjobs palettes and fails on an app.R copy of a shared constant", {
+  app <- withr::local_tempdir()
+  base <- c('k12sum <- data.frame(Broad_Category = c("Math", NA))',
+            'k12sum_agg <- data.frame(Broad_Category = "Core Academic")',
+            'hesum_he <- data.frame(Category = "Science")',
+            'hesum_he_agg <- data.frame(Category = "STEM")')
+  writeLines(base, file.path(app, "app.R"))
+  spec <- data_quality_spec(bbox = c(40, 44, -112, -108))
+  res <- dplyr::bind_rows(dq_check_app_categories(app, spec))
+  expect_equal(res$status, c("pass", "pass"))
+
+  writeLines(c(base, 'BASE8 <- "red"', 'k12sum$Broad_Category[2] <- "Robotics"'), file.path(app, "app.R"))
+  res <- dplyr::bind_rows(dq_check_app_categories(app, spec))
+  expect_equal(res$status, c("fail", "fail"))
+  expect_match(res$detail[1], "K-12 detail: Robotics")
+  expect_equal(res$detail[2], "BASE8")
+
+  expect_true(all(names(k12_collapse_map) %in% names(K12_CATEGORY_COLORS_DETAIL)))
+  expect_true(all(unname(k12_collapse_map) %in% names(K12_CATEGORY_COLORS_AGG)))
+  expect_true(all(names(he_collapse_map) %in% names(HE_CATEGORY_COLORS_DETAIL)))
+  expect_true(all(unname(he_collapse_map) %in% names(HE_CATEGORY_COLORS_AGG)))
+  expect_setequal(dashboard_constant_names(), getNamespaceExports("edjobs")[getNamespaceExports("edjobs") %in% dashboard_constant_names()])
+})

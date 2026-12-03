@@ -10,7 +10,9 @@ STATE_NAME_ALLOWED <- list(
   # The method label Wyoming's Listing Duration already writes (0.115.0, k12_posting_identity()): an identifier, not Idaho.
   "posting_identity.R" = "Stable per-posting ID",
   # The canary's status words, not Oklahoma.
-  "run_checks_canary.R" = c("OK", "[OK]  ")
+  "run_checks_canary.R" = c("OK", "[OK]  "),
+  # The K-12 subject category "English Language Arts" (the classifier's label), not Louisiana.
+  "app_constants.R" = "Engl. LA"
 )
 
 package_code_strings <- function(file) {
