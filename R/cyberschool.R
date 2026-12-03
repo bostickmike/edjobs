@@ -155,6 +155,8 @@ cyberschool_text_postings <- function(doc, url, location, start, stop, skip_sect
   bodies <- rvest::html_elements(doc, ".listItem_bodyContent, .listItem_body")
   # A body nested in another body is read once, with its parent.
   bodies <- bodies[!vapply(bodies, function(b) length(xml2::xml_find_all(b, "ancestor::*[contains(@class, 'listItem_body')]")) > 0, TRUE)]
+  # Newer page builder (Lavina, 2026-12-03): the page text is in a text module, no list items.
+  if (length(bodies) == 0) bodies <- rvest::html_elements(doc, ".text-module__content")
   text <- if (length(bodies)) paste(vapply(bodies, function(b) district_page_text(as.character(b)), ""), collapse = "\n") else NA_character_
   rows <- if (is.na(text)) apptegy_title_rows(NULL) else apptegy_title_rows(text, na_rule(start), na_rule(stop), na_rule(skip_section))
   # Links come from the bodies only, not the site menu ("Special Education" is also a menu page).

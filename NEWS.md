@@ -1,3 +1,11 @@
+# edjobs 0.163.1
+
+* CyberSchool text boards: when a page has no list items, the reader reads CyberSchool's newer text module
+  (`.text-module__content`). Lavina (MT) moved to the newer page builder between the 12-01 and 12-03 updates and
+  came back empty on 12-03 (its two coaching vacancies were still posted). Same titles as before, so the postings
+  keep their IDs; the 12-03 spells were censored ("source empty"), not ended. New real fixture
+  `cyberschool_lavina_text_2026-12-03.html`.
+
 # edjobs 0.163.0
 
 * Listing Duration tabs on the posting spells, behind a switch that stays off (Mike 12-03: build now, turn on only

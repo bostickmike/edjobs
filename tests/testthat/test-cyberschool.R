@@ -94,4 +94,10 @@ test_that("mode 'text': a list written as text in the item body (Nashua, Hinsdal
                                   "Hinsdale", "text")
   expect_equal(h$Title, c("Daycare Manager", "Childcare Worker at Little Raiders Daycare", "Route Bus Drivers"))
   expect_match(h$Link[1], "^https://ucarecdn.com/")  # the posting's own document
+
+  # Newer page builder: no list items, the text sits in a text module (Lavina moved between 12-01 and 12-03)
+  lavina_url <- "https://www.lavinapublicschools.com/District/2269-Untitled.html"
+  l <- parse_cyberschool_postings(rd_fixture("cyberschool_lavina_text_2026-12-03.html"), lavina_url, "Lavina", "text")
+  expect_equal(l$Title, c("Junior High Assistant Volleyball Coach", "Junior High Assistant Football Coach"))
+  expect_true(all(l$Link == lavina_url))
 })
