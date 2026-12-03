@@ -5,10 +5,21 @@
 #' K-12 Listing Duration tab
 #'
 #' The `nav_panel()` for K-12 > Listing Duration (value `"k12_spells"`).
+#' @param durations_live TRUE shows the medians, charts and table built on the posting spells
+#'   ([listing_duration_rows()]); FALSE (the default until the agreed checks pass) keeps the table-only tab.
 #' @return A bslib `nav_panel()`.
 #' @export
-k12_spells_panel <- function() {
+k12_spells_panel <- function(durations_live = FALSE) {
   need_shiny_ui("k12_spells_panel")
+  if (isTRUE(durations_live)) {
+    return(bslib::nav_panel(
+      "Listing Duration", value = "k12_spells", icon = shiny::icon("stopwatch"),
+      htmltools::h3(class = "page-title", htmltools::tagList(shiny::icon("stopwatch"), " K-12 Listing Duration")),
+      htmltools::p(class = "text-muted small",
+        "How long each K-12 posting stayed listed on the job boards this dashboard tracks."),
+      listing_durations_body("k12", "District", "Position:", "Teaching subject:"),
+      listing_durations_footnote()))
+  }
   bslib::nav_panel(
     "Listing Duration", value = "k12_spells", icon = shiny::icon("stopwatch"),
     htmltools::h3(class = "page-title", htmltools::tagList(shiny::icon("stopwatch"), " K-12 Listing Duration")),
@@ -69,10 +80,20 @@ k12_spells_panel <- function() {
 #' Higher Ed Listing Duration tab
 #'
 #' The `nav_panel()` for Higher Ed > Listing Duration (value `"he_spells"`).
+#' @inheritParams k12_spells_panel
 #' @return A bslib `nav_panel()`.
 #' @export
-he_spells_panel <- function() {
+he_spells_panel <- function(durations_live = FALSE) {
   need_shiny_ui("he_spells_panel")
+  if (isTRUE(durations_live)) {
+    return(bslib::nav_panel(
+      "Listing Duration", value = "he_spells", icon = shiny::icon("stopwatch"),
+      htmltools::h3(class = "page-title", htmltools::tagList(shiny::icon("stopwatch"), " Higher Ed Listing Duration")),
+      htmltools::p(class = "text-muted small",
+        "How long each higher ed posting stayed listed on the job boards this dashboard tracks."),
+      listing_durations_body("he", "Institution", "Job type:", "Discipline:"),
+      listing_durations_footnote()))
+  }
   bslib::nav_panel(
     "Listing Duration", value = "he_spells", icon = shiny::icon("stopwatch"),
     htmltools::h3(class = "page-title", htmltools::tagList(shiny::icon("stopwatch"), " Higher Ed Listing Duration")),

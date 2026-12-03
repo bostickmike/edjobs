@@ -1,3 +1,17 @@
+# edjobs 0.163.0
+
+* Listing Duration tabs on the posting spells, behind a switch that stays off (Mike 12-03: build now, turn on only
+  when the agreed checks pass, ~12-15). `k12_spells_panel()` / `he_spells_panel()` take `durations_live`
+  (default FALSE: the tab is unchanged) and `dashboard_server_shared()` takes the same flag. When TRUE, the tab
+  reads `listing_durations_k12.csv` / `listing_durations_he.csv` from the app folder (`listing_duration_rows()`,
+  one row per posting from `build_posting_spells()`; loaded by `read_dashboard_tables()`, NULL when missing) and
+  `listing_durations_server()` shows the Kaplan-Meier median days listed with its 95% interval
+  (`listing_duration_medians()`, `summarize_posting_durations()` over the filtered rows: the same numbers as
+  `posting_durations_*.csv`; checked equal on both states' 12-03 data), medians by position, the share still listed
+  by days since posted (`listing_duration_curve()`), and the postings table, which hides standing ads and pools
+  unless asked (Mike 11-14). The old KPI boxes mixed still-listed postings in as if they had ended. The reusable
+  weekly workflow commits the two new app files.
+
 # edjobs 0.162.0
 
 * Posting spells read the daily presence check (phase 1 of the presence plan). `build_posting_spells()` takes

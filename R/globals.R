@@ -13,6 +13,8 @@ utils::globalVariables(c("N_Rows", ".data", "parts_sum", "total_value", "Distric
                          "Job_Type", "id", "unmarked", ".group",
                          # posting_spells.R: frozen_board_runs()
                          "Weeks",
+                         # listing_durations.R
+                         "Group", "Median_Days", "Lower_95", "Upper_Shown", "Tip", "Days", "Still_Listed",
                          # app_server_shared.R
                          ".Job_Type", ".Map_Name", ".Not_Marked", "Appointment", "Count", "County", "CurrentCount",
                          "DisplayCount", "Duration_Bin", "Enrollment", "Estimated_Days_Open", "Faculty_Avg_Salary",

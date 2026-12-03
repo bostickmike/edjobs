@@ -4,7 +4,11 @@
 \alias{he_spells_panel}
 \title{Higher Ed Listing Duration tab}
 \usage{
-he_spells_panel()
+he_spells_panel(durations_live = FALSE)
+}
+\arguments{
+\item{durations_live}{TRUE shows the medians, charts and table built on the posting spells
+(\code{\link[=listing_duration_rows]{listing_duration_rows()}}); FALSE (the default until the agreed checks pass) keeps the table-only tab.}
 }
 \value{
 A bslib \code{nav_panel()}.

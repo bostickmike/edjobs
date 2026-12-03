@@ -20,6 +20,8 @@
 #' @param he_page_length Rows per page of the Institution Summary table.
 #' @param district_spec The Districts tab's pay columns, popup pay lines, compare plot and footnote text: a
 #'   `district_spec()`.
+#' @param durations_live TRUE when the app's Listing Duration panels were built with `durations_live = TRUE`:
+#'   their outputs come from [listing_durations_server()] over `data$listing_durations_k12` / `_he`.
 #' @param he_shared_salary_note A short note for the Institution Summary's `Note` column on institutions with a
 #'   `Salary_Note` (Wyoming: salary and vacancy rate reported with another college), or NULL for no `Note` column.
 #' @return A named list of the reactives and helper functions it defines. The state's own blocks read
@@ -28,7 +30,8 @@
 #'   `shared$name`.
 #' @export
 dashboard_server_shared <- function(input, output, session, data, state_name, feedback_repo, timezone, map_view,
-                                    he_page_length, district_spec, he_shared_salary_note = NULL) {
+                                    he_page_length, district_spec, he_shared_salary_note = NULL,
+                                    durations_live = FALSE) {
   if (!requireNamespace("shiny", quietly = TRUE)) stop("dashboard_server_shared() needs the shiny package.", call. = FALSE)
   missing <- setdiff(dashboard_server_data_names(), names(data))
   if (length(missing)) stop("dashboard_server_shared(): `data` lacks ", paste(missing, collapse = ", "), call. = FALSE)
@@ -1027,6 +1030,13 @@ dashboard_server_shared <- function(input, output, session, data, state_name, fe
     result
   }, sanitize.text.function = function(x) x)
 
+  listing_durations_k12 <- data[["listing_durations_k12"]]
+  listing_durations_he <- data[["listing_durations_he"]]
+  if (isTRUE(durations_live)) {
+    listing_durations_server(input, output, session, listing_durations_k12, "k12", "District")
+    listing_durations_server(input, output, session, listing_durations_he, "he", "Institution")
+  }
+
   # ------------------ K-12 Vacancy Spells Server Logic ------------------
   shiny::observe({
     if (nrow(job_duration_spells) > 0) {
@@ -1468,7 +1478,7 @@ dashboard_server_data_names <- function() {
     "he_job_duration_spells", "he_jobtype_weekly_totals", "he_new_this_week", "k12_new_this_week", "hesum_he", "hesum_he_agg",
     "HIDDEN_COLS", "IPEDS_SALARY_SOURCE_URL", "job_duration_spells", "K12_CATEGORY_COLORS_AGG",
     "K12_CATEGORY_COLORS_DETAIL", "k12_district_weekly_totals", "k12_jobtype_weekly_totals", "k12sum",
-    "k12sum_agg", "last_refreshed_date", "NOT_MARKED_SHOWING", "NOT_MARKED_SHOWING_HE", "PAY_BANDS", "qcew_school_pay",
+    "k12sum_agg", "last_refreshed_date", "listing_durations_he", "listing_durations_k12", "NOT_MARKED_SHOWING", "NOT_MARKED_SHOWING_HE", "PAY_BANDS", "qcew_school_pay",
     "vacancy_rate_domain", "vacancy_rate_palette", "WINDOW_WEEKS")
 }
 

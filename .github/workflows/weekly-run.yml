@@ -503,7 +503,8 @@ jobs:
           for f in schoolspring_endings.csv posting_status.csv coverage_calendar.csv \
                    posting_spells_k12.csv posting_durations_k12.csv posting_spells_he.csv posting_durations_he.csv \
                    advertised_windows.csv "$APP_DIR/posting_first_seen.csv" "$APP_DIR/k12_recent_postings.csv" \
-                   "$APP_DIR/he_recent_postings.csv" $(echo "$OPTIONAL_FILES" | xargs); do
+                   "$APP_DIR/he_recent_postings.csv" "$APP_DIR/listing_durations_k12.csv" \
+                   "$APP_DIR/listing_durations_he.csv" $(echo "$OPTIONAL_FILES" | xargs); do
             [ -f "$f" ] && git add "$f" || true
           done
           if git diff --cached --quiet; then

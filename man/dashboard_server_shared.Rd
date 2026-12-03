@@ -15,7 +15,8 @@ dashboard_server_shared(
   map_view,
   he_page_length,
   district_spec,
-  he_shared_salary_note = NULL
+  he_shared_salary_note = NULL,
+  durations_live = FALSE
 )
 }
 \arguments{
@@ -39,6 +40,9 @@ form's report time.}
 
 \item{he_shared_salary_note}{A short note for the Institution Summary's \code{Note} column on institutions with a
 \code{Salary_Note} (Wyoming: salary and vacancy rate reported with another college), or NULL for no \code{Note} column.}
+
+\item{durations_live}{TRUE when the app's Listing Duration panels were built with \code{durations_live = TRUE}:
+their outputs come from \code{\link[=listing_durations_server]{listing_durations_server()}} over \code{data$listing_durations_k12} / \verb{_he}.}
 }
 \value{
 A named list of the reactives and helper functions it defines. The state's own blocks read

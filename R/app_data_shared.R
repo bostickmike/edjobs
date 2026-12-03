@@ -23,6 +23,7 @@ read_weekly_app_file <- function(path, file, required, on_missing) {
 #'   as in [validate_and_pad_schema()].
 #' @return A named list: `first_seen_table` (or `NULL`), `qcew_school_pay`, `he_institution_weekly_totals`,
 #'   `k12_jobtype_weekly_totals`, `he_jobtype_weekly_totals`, `data_dictionary`, `he_job_duration_spells`,
+#'   `listing_durations_k12` and `listing_durations_he` (`NULL` when the file isn't there),
 #'   `henowsum_he`, `he_history` (faculty postings, with `Appointment`), `k12_recent` and `he_recent` (`NULL`
 #'   unless the file holds at least two runs), `he_new_this_week`, `he_faculty_current_counts`, `source_dates`.
 #' @export
@@ -62,6 +63,18 @@ read_dashboard_tables <- function(app_dir = ".", on_missing = NULL) {
     relabel_spell_status(utils::read.csv(p("he_job_duration_spells.csv"), fileEncoding = "UTF-8", stringsAsFactors = FALSE))
   } else {
     data.frame()
+  }
+
+  # The Listing Duration tabs' posting rows (listing_duration_rows(); scripts/build_posting_spells.R writes them),
+  # NULL when the state doesn't write them yet.
+  for (seg in c("k12", "he")) {
+    f <- p(paste0("listing_durations_", seg, ".csv"))
+    out[paste0("listing_durations_", seg)] <- list(if (file.exists(f)) {
+      x <- utils::read.csv(f, fileEncoding = "UTF-8", stringsAsFactors = FALSE,
+                           colClasses = c(Start_Date = "character", End_Date = "character"))
+      x$Event <- as.logical(x$Event); x$Standing <- as.logical(x$Standing); x$In_Durations <- as.logical(x$In_Durations)
+      x
+    } else NULL)
   }
 
   out$henowsum_he <- utils::read.csv(p("allnow_he.csv")) %>%
