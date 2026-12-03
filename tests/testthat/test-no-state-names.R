@@ -18,7 +18,9 @@ STATE_NAME_ALLOWED <- list(
 
 package_code_strings <- function(file) {
   pd <- utils::getParseData(parse(file, keep.source = TRUE), includeText = TRUE)
-  s <- pd[pd$token == "STR_CONST", c("line1", "text")]
+  s <- pd[pd$token == "STR_CONST", c("id", "line1", "text")]
+  # getParseData() shortens a long literal to "[N chars quoted with ...]"; take the full text (dashboard_head()'s CSS).
+  s$text <- utils::getParseText(pd, s$id)
   s$value <- vapply(s$text, function(x) eval(parse(text = x)), character(1), USE.NAMES = FALSE)
   s
 }
