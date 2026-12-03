@@ -154,3 +154,24 @@ test_that("a not-read district keeps its badge and context but shows no posting 
   expect_identical(mask_not_read_counts(fake_map()[, setdiff(names(fake_map()), "Data_Coverage")]),
                    fake_map()[, setdiff(names(fake_map()), "Data_Coverage")])
 })
+
+test_that("a students-per-teacher note replaces the figure in the popup, the card and the footnote", {
+  m <- fake_map(); m$Campus_Of <- NA; m$Campus_Note <- NA; m$SearchActive <- FALSE; m$DisplayCount <- m$CurrentCount
+  m$SampleTitles <- ""; m$Enrollment_Change_Pct <- NA; m$Pell_Recipient_Share <- NA; m$Faculty_Avg_Salary <- NA
+  m$School_Pay_County <- NA; m$Link <- "https://x"; m$SearchKeyword <- NA; m$SearchBand <- ""; m$SearchQuery <- ""
+  m$MatchingSample <- ""
+  text <- function(x) gsub("\\s+", " ", as.character(x))
+  unpad <- function(x) gsub("\\(\\s+", "(", x)  # format() pads Enrollment to the column's width
+  # Without the column (or with no note) nothing changes.
+  expect_match(unpad(district_map_popups(m, fake_spec())[2]), "Students per teacher: 11.0 (300 students)", fixed = TRUE)
+  expect_no_match(text(district_summary_footnote(m, fake_spec())), "left out")
+  m$Students_Per_Teacher_Note <- c(NA, "online program", NA)
+  m$Students_Per_Teacher[2] <- NA
+  p <- unpad(district_map_popups(m, fake_spec()))
+  expect_match(p[2], "Students per teacher: not shown (300 students)</div><div style='font-size:0.85em;color:#666;'>online program</div>", fixed = TRUE)
+  expect_match(p[1], "Students per teacher: 14.3 (900 students)", fixed = TRUE)
+  card <- district_card_rows(m[2, ], fake_spec())
+  expect_equal(card[[which(vapply(card, `[[`, "", "label") == "Students / Teacher:")]]$value, "N/A: online program")
+  expect_match(text(district_summary_footnote(m, fake_spec())),
+               "Students per teacher is left out for South SD (online program).", fixed = TRUE)
+})

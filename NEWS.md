@@ -1,3 +1,14 @@
+# edjobs 0.161.0
+
+* A district whose students per teacher isn't comparable with the others' (Wyoming: Weston County SD 7, 859
+  students over 24 teacher FTE in CCD 2024, 35.8 against a state median of 11.5; its enrollment counts a statewide
+  online K-8 program enrolled through Upton Elementary and Upton Middle, whose teachers aren't in that FTE).
+  `k12_map_rows()` takes `ratio_notes` (district name = the reason): those districts' `Students_Per_Teacher` is `NA`
+  and the reason goes in the new shared column `Students_Per_Teacher_Note`. The map popup says the figure is not
+  shown and why (enrollment still shown), the compare card reads "N/A: <reason>", and the Districts footnote names
+  them. A name not on the map is an error. Measured in the workspace's
+  `claude-notes/2026-12-03_weston7-students-per-teacher.md`.
+
 # edjobs 0.160.0
 
 * Job boards that block an update's request (2026-12-03: Montana's twelve Finalsite district sites and Whitewater

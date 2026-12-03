@@ -187,6 +187,11 @@ mask_not_read_counts <- function(df) {
   df
 }
 
+# Each row's students-per-teacher note (k12_map_rows(ratio_notes = )); NA without the column.
+ratio_note_of <- function(df) {
+  if ("Students_Per_Teacher_Note" %in% names(df)) as.character(df$Students_Per_Teacher_Note) else rep(NA_character_, nrow(df))
+}
+
 #' The District Summary table's data
 #'
 #' @param combined_map_data The map data (K-12 rows are `Type == "K-12 District"`).
@@ -258,7 +263,13 @@ district_summary_footnote <- function(combined_map_data, spec) {
     link <- if (is.null(n$url)) NULL else list("\u2014", htmltools::tags$a(href = n$url, target = "_blank", n$url_text))
     do.call(shiny::helpText, c(list(n$lead, source), as.list(year_part), link, as.list(n$after)))
   })
+  noted <- !is.na(ratio_note_of(k12))
+  ratio_para <- if (any(noted)) {
+    shiny::helpText(paste0("Students per teacher is left out for ",
+                           paste0(k12$Name[noted], " (", ratio_note_of(k12)[noted], ")", collapse = "; "), "."))
+  }
   do.call(htmltools::tagList, c(source_notes, list(
+    ratio_para,
     if (!is.null(acs_year)) {
       shiny::helpText(
         "County context (income, rent, mining/energy employment share, population trend): US Census Bureau, American Community Survey 5-Year Estimates",
@@ -318,6 +329,8 @@ district_card_rows <- function(row, spec) {
   }
   enroll <- if (!is.na(row$Enrollment[1])) scales::comma(row$Enrollment[1]) else "N/A"
   spt <- if (!is.na(row$Students_Per_Teacher[1])) sprintf("%.1f", row$Students_Per_Teacher[1]) else "N/A"
+  spt_note <- ratio_note_of(row)[1]
+  if (is.na(row$Students_Per_Teacher[1]) && !is.na(spt_note)) spt <- paste0("N/A: ", spt_note)
   rent <- if (!is.na(row$Median_Gross_Rent[1])) paste0(scales::dollar(row$Median_Gross_Rent[1]), "/mo", format_moe_dollars(row$Median_Gross_Rent_MOE[1])) else "N/A"
   poverty <- if (!is.na(row$Child_Poverty_Rate[1])) scales::percent(row$Child_Poverty_Rate[1], accuracy = 0.1) else "N/A"
   if (!is.na(row$Child_Poverty_Rate[1]) && !is.na(row$Child_Poverty_Basis[1])) poverty <- paste(poverty, "(surrounding district)")
@@ -471,6 +484,7 @@ district_map_popups <- function(df, spec) {
   pay_lines <- district_popup_pay_html(df, spec)
   # A not-read district (NOT_READ_COVERAGE): its badge, context and careers page, but no posting figures or jobs link.
   not_read <- is_not_read(df)
+  ratio_note <- ratio_note_of(df)
   with(df, paste0(
     "<div><strong>", Name, "</strong><br/>", ifelse(!is.na(Campus_Of), "Higher Ed campus or site", Type), "</div>",
     ifelse(SearchActive,
@@ -499,7 +513,10 @@ district_map_popups <- function(df, spec) {
            paste0("<div>Students per ", ifelse(Type == "K-12 District", "teacher", "faculty member"), ": ",
                   sprintf("%.1f", Students_Per_Teacher),
                   " (", format(Enrollment, big.mark = ","), " students)</div>"),
-           ""),
+           ifelse(!is.na(ratio_note),
+                  paste0("<div>Students per teacher: not shown (", format(Enrollment, big.mark = ","),
+                         " students)</div><div style='font-size:0.85em;color:#666;'>", ratio_note, "</div>"),
+                  "")),
     ifelse(!is.na(Enrollment_Change_Pct),
            paste0("<div>Enrollment trend (5yr): ", ifelse(Enrollment_Change_Pct >= 0, "+", ""),
                   scales::percent(Enrollment_Change_Pct, accuracy = 0.1), "</div>"),
