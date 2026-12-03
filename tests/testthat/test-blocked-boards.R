@@ -62,7 +62,7 @@ test_that("blocked_boards_note names the blocked districts, or says nothing", {
                   Data_Coverage = c(BLOCKED_COVERAGE, BLOCKED_COVERAGE, "Full"))
   expect_identical(blocked_boards_note(p, counted), paste0(
     "In the latest update, the job boards of Baker Public Schools and Shepherd School District #37 blocked automated ",
-    "requests (marked “", BLOCKED_COVERAGE, "”), so only postings on OPI's statewide board are counted for ",
+    "requests (marked \u201c", BLOCKED_COVERAGE, "\u201d), so only postings on OPI's statewide board are counted for ",
     "these districts; their own pages may list more openings."))
   expect_match(blocked_boards_note(p[-2, ], counted), "the job board of Shepherd School District #37 .* for this district; its own page", perl = TRUE)
   expect_identical(blocked_boards_note(p[3, ], counted), "")
