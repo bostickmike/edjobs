@@ -514,7 +514,7 @@ classify_k12_broad_category <- function(category) {
 #'
 #' Board entries that are not job openings: account-creation templates,
 #' "future/sample position" placeholders, student-teaching notices, volunteer applications, general
-#' application forms, postings marked "[Internal]" (current employees only), and a
+#' application forms, postings marked "\[Internal\]" (current employees only), and a
 #' scraped table header ("Job Title"). Dropped before any count, in both the
 #' weekly pipeline and the rebuild-from-archive scripts. Standing applicant
 #' pools (e.g. "Applicant Pool - Substitute Teacher") are real, ongoing

@@ -612,23 +612,30 @@ dq_check_enums_and_classifiers <- function(root_dir, app_dir, spec) {
 dq_check_app_categories <- function(app_dir, spec) {
   nm <- "every Broad_Category / Category in summary data has a color and collapse-map entry in app.R"
   if (!spec$check_app || !requireNamespace("shiny", quietly = TRUE) || !file.exists(file.path(app_dir, "app.R"))) {
-    return(list(dq_row(nm, "skip", "app.R or shiny not available")))
+    return(list(dq_row(nm, "skip", "app.R or shiny not available"),
+                dq_row("app.R defines none of the edjobs dashboard constants (a copy would mask the package's)",
+                       "skip", "app.R or shiny not available")))
   }
   old <- getwd(); setwd(app_dir); on.exit(setwd(old), add = TRUE)
   env <- new.env(parent = globalenv())
   suppressMessages(suppressWarnings(sys.source("app.R", envir = env)))
+  # The palettes are edjobs exports (0.155.0): look them up as the app does, through the attached package.
+  app_get <- function(name) get0(name, envir = env, inherits = TRUE)
   probs <- character(0)
   checks <- list(
-    list(vals = unique(env$k12sum$Broad_Category), pal = names(env$K12_CATEGORY_COLORS_DETAIL), lbl = "K-12 detail"),
-    list(vals = unique(env$k12sum_agg$Broad_Category), pal = names(env$K12_CATEGORY_COLORS_AGG), lbl = "K-12 agg"),
-    list(vals = as.character(unique(env$hesum_he$Category)), pal = names(env$HE_CATEGORY_COLORS_DETAIL), lbl = "HE detail"),
-    list(vals = as.character(unique(env$hesum_he_agg$Category)), pal = names(env$HE_CATEGORY_COLORS_AGG), lbl = "HE agg")
+    list(vals = unique(env$k12sum$Broad_Category), pal = names(app_get("K12_CATEGORY_COLORS_DETAIL")), lbl = "K-12 detail"),
+    list(vals = unique(env$k12sum_agg$Broad_Category), pal = names(app_get("K12_CATEGORY_COLORS_AGG")), lbl = "K-12 agg"),
+    list(vals = as.character(unique(env$hesum_he$Category)), pal = names(app_get("HE_CATEGORY_COLORS_DETAIL")), lbl = "HE detail"),
+    list(vals = as.character(unique(env$hesum_he_agg$Category)), pal = names(app_get("HE_CATEGORY_COLORS_AGG")), lbl = "HE agg")
   )
   for (chk in checks) {
     miss <- setdiff(setdiff(chk$vals, NA), chk$pal)
     if (length(miss) > 0) probs <- c(probs, sprintf("%s: %s", chk$lbl, paste(miss, collapse = ", ")))
   }
-  list(if (length(probs) == 0) dq_row(nm, "pass") else dq_row(nm, "fail", paste(probs, collapse = "; ")))
+  nm_own <- "app.R defines none of the edjobs dashboard constants (a copy would mask the package's)"
+  own <- intersect(dashboard_constant_names(), ls(env, all.names = TRUE))
+  list(if (length(probs) == 0) dq_row(nm, "pass") else dq_row(nm, "fail", paste(probs, collapse = "; ")),
+       if (length(own) == 0) dq_row(nm_own, "pass") else dq_row(nm_own, "fail", paste(own, collapse = ", ")))
 }
 
 dq_check_temporal <- function(app_dir) {

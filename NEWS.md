@@ -1,3 +1,13 @@
+# edjobs 0.155.0
+
+* The dashboard constants every state's `app.R` had the same copy of are exported (`?dashboard_constants`): the
+  category collapse maps (`k12_collapse_map`, `he_collapse_map`), the trend palettes (`BASE8`, `EXT_HUES`,
+  `K12_/HE_CATEGORY_COLORS_AGG/DETAIL`), `HIDDEN_COLS` and `NOT_MARKED_SHOWING`/`_HE`. Each is `identical()` to the
+  copies in Montana's, Wyoming's and Utah's `app.R` (2026-12-03); delete those copies when pinning this version.
+* `check_data_quality()`: the app-category check finds the palettes through the attached package, and a new row
+  fails when `app.R` still defines one of these constants (a copy would mask the package's).
+* `is_placeholder_posting()` docs: "[Internal]" was rendered as a broken link.
+
 # edjobs 0.154.0
 
 * `parse_peopleadmin_posting_pay()`: University of Utah's "Pay Rate Range" is a pay field
