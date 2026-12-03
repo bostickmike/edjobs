@@ -61,7 +61,7 @@ test_that("blocked_boards_note names the blocked districts, or says nothing", {
   p <- data.frame(District = c("Shepherd School District #37", "Baker Public Schools", "Billings Public Schools"),
                   Data_Coverage = c(BLOCKED_COVERAGE, BLOCKED_COVERAGE, "Full"))
   expect_identical(blocked_boards_note(p, counted), paste0(
-    "In the latest update, the job boards of Baker Public Schools, Shepherd School District #37 blocked automated ",
+    "In the latest update, the job boards of Baker Public Schools and Shepherd School District #37 blocked automated ",
     "requests (marked “", BLOCKED_COVERAGE, "”), so only postings on OPI's statewide board are counted for ",
     "these districts; their own pages may list more openings."))
   expect_match(blocked_boards_note(p[-2, ], counted), "the job board of Shepherd School District #37 .* for this district; its own page", perl = TRUE)

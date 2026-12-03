@@ -49,7 +49,8 @@ blocked_boards_note <- function(profile, counted, key = "District", noun = c("di
   b <- sort(unique(as.character(profile[[key]][profile$Data_Coverage %in% BLOCKED_COVERAGE])))
   if (length(b) == 0) return("")
   one <- length(b) == 1
-  paste0("In the latest update, the job ", if (one) "board" else "boards", " of ", paste(b, collapse = ", "),
+  paste0("In the latest update, the job ", if (one) "board" else "boards", " of ",
+         if (one) b else paste(paste(b[-length(b)], collapse = ", "), "and", b[length(b)]),
          " blocked automated requests (marked “", BLOCKED_COVERAGE, "”), so ",
          sprintf(counted, if (one) paste("this", noun[1]) else paste("these", noun[2])), "; ",
          if (one) "its own page" else "their own pages", " may list more openings.")
