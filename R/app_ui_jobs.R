@@ -9,9 +9,11 @@
 #' @param level `"k12"` or `"he"`.
 #' @param pay_note The "About the pay columns" popover's text: strings or tags, pasted into one paragraph (each
 #'   state passes its `POSTED_LISTED_NOTE` first).
+#' @param last_seen TRUE when the table shows "Last seen on its board" (a state whose daily presence check runs;
+#'   `presence_repo` in [dashboard_server_shared()]): adds a line saying how fresh that date is.
 #' @return A bslib `nav_panel()`.
 #' @export
-jobs_tab_panel <- function(level = c("k12", "he"), pay_note) {
+jobs_tab_panel <- function(level = c("k12", "he"), pay_note, last_seen = FALSE) {
   need_shiny_ui("jobs_tab_panel")
   level <- match.arg(level)
   id <- function(x) paste0(level, "_", x)
@@ -51,6 +53,14 @@ jobs_tab_panel <- function(level = c("k12", "he"), pay_note) {
     htmltools::p(class = "text-muted small mb-2",
       "Posted Pay is what the posting itself states; the other pay columns are labeled estimates, not this job's offer. ",
       info_popover("About the pay columns", do.call(htmltools::p, c(list(class = "mb-0"), as.list(pay_note))))),
+    if (isTRUE(last_seen)) htmltools::p(class = "text-muted small mb-2", LAST_SEEN_NOTE),
     DT::DTOutput(id("jobs"), fill = FALSE)
   )
 }
+
+#' The Jobs tab's line about "Last seen on its board"
+#' @export
+#' @rdname jobs_tab_panel
+LAST_SEEN_NOTE <- paste(
+  "Last seen on its board is the latest day the posting was found on its job board. Many boards are checked every",
+  "day; the rest, and postings from the statewide job feed, are checked at each update (twice a week).")
