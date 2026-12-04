@@ -1,3 +1,14 @@
+# edjobs 0.165.0
+
+* `feed_same_link_pairs()`: pairs a statewide feed's row with a district posting that has the identical link when
+  posted dates are missing, for use after the exact and near matches (Mike 12-04). A pair needs the same district, a
+  link on no other board row and no other feed row in that district (a shared job-list page names no one posting),
+  and titles that pass `feed_near_duplicate_pairs()`'s word tests. Measured on the WY archives from 2026-11-13, the
+  first whose feed rows carry their own links (workspace `claude-notes/2026-12-04_weston-same-link/`): it pairs Weston
+  #1's "Head Middle School Girls Soccer Coach" (WSBA) with "MS Head Girls Soccer Coach" (district site, no date) in
+  all 5 runs and nothing else; Niobrara #1's and Uinta #4's shared pages pair nothing. The near rule's word tests are
+  now one internal helper both functions use; `feed_near_duplicate_pairs()` is unchanged.
+
 # edjobs 0.164.1
 
 * `feed_near_duplicate_pairs()` reads only ISO posted dates; any other text is NA (no pair) instead of an error. A

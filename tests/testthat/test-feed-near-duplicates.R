@@ -84,3 +84,49 @@ test_that("a date that isn't ISO never pairs and never stops the run (live WY fr
   expect_equal(nrow(near(rows("Park County School District 16", "K-12 School Guidance Counselor", as.Date("2026-05-07")),
                          rows("Park County School District 16", "School Guidance Counselor", "2026-05-07"))), 1L)
 })
+
+# feed_same_link_pairs(): rows from the WY 2026-12-02 archive (workspace claude-notes/2026-12-04_weston-same-link/).
+same <- function(feed, board, ...) {
+  feed_same_link_pairs(feed$d, feed$t, feed$u, board$d, board$t, board$u, ...)
+}
+lrows <- function(d, t, u) data.frame(d = d, t = t, u = u, stringsAsFactors = FALSE)
+weston <- "Weston County School District 1"
+soccer <- "https://4.files.edl.io/8bd6/02/23/26/173725-39dfc4e5-6158-4a74-bd68-7d45ace411bc.pdf"
+ms_key <- function(x) trimws(gsub("\\bms\\b", "middle school", gsub("[^a-z0-9]+", " ", tolower(x))))
+
+test_that("one link, one posting each side, same job: pairs with no posted date (Weston #1 soccer)", {
+  feed <- lrows(weston, "Head Middle School Girls Soccer Coach", soccer)
+  board <- lrows(rep(weston, 2), c("MS HEAD BOYS SOCCER COACH", "MS Head Girls Soccer Coach"),
+                 c("https://4.files.edl.io/347c/04/30/26/160632-7cff68fd-e07a-4705-9ea9-47fc033cb1fc.docx", soccer))
+  expect_equal(same(feed, board, title_key = ms_key), data.frame(feed = 1L, board = 2L))
+  # Without "MS" spelled out the words differ: no pair.
+  expect_equal(nrow(same(feed, board)), 0L)
+})
+
+test_that("a page several postings share pairs nothing (Niobrara #1, Uinta #4)", {
+  lusk <- "https://www.growingluskleaders.org/page/human-resources"
+  board <- lrows(rep("Niobrara County School District 1", 4),
+                 c("Music/Band Teacher", "SPED Paraprofessional", "Kitchen Support Staff Substitute Helper", "CUSTODIAL SUBSTITUTE"),
+                 lusk)
+  # "Band Teacher" pairs by words with "Music/Band Teacher" alone, but the link is on four postings.
+  expect_equal(nrow(same(lrows("Niobrara County School District 1", "Band Teacher", lusk), board)), 0L)
+  expect_equal(nrow(same(lrows("Niobrara County School District 1", "Band Teacher", lusk), board[1, ])), 1L)
+  u4 <- "https://www.uinta4.com/departments/business_office/job_opportunities/current_openings"
+  expect_equal(nrow(same(lrows("Uinta County School District 4", "K-12 Special Education Teacher", u4),
+                         lrows(rep("Uinta County School District 4", 2), c("School Bus Route Driver", "Bus Assistant"), u4))), 0L)
+})
+
+test_that("two feed rows on one link, another district, an ignored or missing link, different words: no pair", {
+  board <- lrows(weston, "MS Head Girls Soccer Coach", soccer)
+  expect_equal(nrow(same(lrows(rep(weston, 2), rep("Head Middle School Girls Soccer Coach", 2), soccer), board,
+                         title_key = ms_key)), 0L)
+  expect_equal(nrow(same(lrows("Weston County School District 7", "Head Middle School Girls Soccer Coach", soccer), board,
+                         title_key = ms_key)), 0L)
+  expect_equal(nrow(same(lrows(weston, "Head Middle School Girls Soccer Coach", soccer), board, title_key = ms_key,
+                         ignore_links = soccer)), 0L)
+  expect_equal(nrow(same(lrows(weston, "Head Middle School Girls Soccer Coach", NA), lrows(weston, "MS Head Girls Soccer Coach", NA),
+                         title_key = ms_key)), 0L)
+  expect_equal(nrow(same(lrows(weston, "Head Middle School Boys Soccer Coach", soccer), board, title_key = ms_key)), 0L)
+  expect_equal(nrow(same(lrows(weston, "Assistant Middle School Girls Soccer Coach", soccer), board, title_key = ms_key)), 0L)
+  expect_equal(nrow(same(lrows(character(0), character(0), character(0)), board)), 0L)
+})
