@@ -116,7 +116,12 @@ classify_k12_position <- function(title, role_hint = NULL) {
     # "Early Literacy Staff Assistant" (Ogden), "Child Development Assistant" (San Juan).
     # \bPara, not bare "Para" -- matched inside "Preparation"/"Comparative"
     # otherwise; and not "Paradise" (Paradise Valley Elementary, Casper).
-    grepl("\\bPara(?!dise)|Paraeducator|Teacher Assistant|Teacher'?s? Aides?\\b|Teaching Assistant|Instructional Assistant|Instructional Aide|Classroom Aide|Library Assistant|Media Assistant|Media Center Assistant|Education Assistant|Special Needs Assistant|\\bSNA\\b|\\bSPEA\\b|Testing Assistant|Personal Care Attendant|Classroom (Staff )?Assistant|Literacy Staff Assistant|\\bInst\\.? Asst\\b|Instruction Assistant|Title (One|I|1) Assistant|MTSS Assistant|Multilingual \\(ML\\) Assistant|Preschool Assistant|Child Development Assistant|Reading Assistants?\\b|Rotation Assistant", title, ignore.case = TRUE, perl = TRUE) ~ "Paraprofessional",
+    # Utah, 2026-12-04 (Other-title rules): "Special Education Educational Assistant", "Assessment Assistant I PT"
+    # and "District Tester" (test administration, like Testing Assistant), "ML Assistant (Lane 4)", "Secondary TA",
+    # "Elementary Planning/PLC Assistant" (covers classes during teacher planning), "Transition Assistant",
+    # "Intervener, USDB" (one-on-one aide for a deafblind student), "Ednet Classroom Facilitator" (supervises a
+    # distance-learning classroom).
+    grepl("\\bPara(?!dise)|Paraeducator|Teacher Assistant|Teacher'?s? Aides?\\b|Teaching Assistant|Instructional Assistant|Instructional Aide|Classroom Aide|Library Assistant|Media Assistant|Media Center Assistant|Education(al)? Assistant|Special Needs Assistant|\\bSNA\\b|\\bSPEA\\b|Testing Assistant|Assessment Assistant|District Tester|Personal Care Attendant|Classroom (Staff )?Assistant|Literacy Staff Assistant|\\bInst\\.? Asst\\b|Instruction Assistant|Title (One|I|1) Assistant|MTSS Assistant|Multilingual \\(ML\\) Assistant|\\bML Assistant|\\bTA\\b|Planning/PLC Assistant|Transition Assistant|\\bIntervener\\b|Classroom Facilitator|Preschool Assistant|Child Development Assistant|Reading Assistants?\\b|Rotation Assistant", title, ignore.case = TRUE, perl = TRUE) ~ "Paraprofessional",
 
     # Teaching roles whose titles also carry a word claimed by an earlier
     # non-teaching rule below: ensemble "Band/Choir Director" (Administration)
@@ -134,7 +139,7 @@ classify_k12_position <- function(title, role_hint = NULL) {
     # Sponsor" and "Volleyball Coach (Club)" stay in Athletics. Cheer stays in
     # Athletics; drama or robotics teachers stay teachers; academic, career
     # and wellness advisors are staff roles; after-school clubs are child care.
-    ((grepl("Student Council|Yearbook|\\bProm\\b|Color Guard|Lego League|Knowledge Bowl|Mock Trial|Science Olympiad|\\bDebate\\b|Forensics|Speech (Coach|Assistant|Sponsor)|\\bDrama\\b|\\bMusical\\b|\\bPlay\\b.*(Director|Sponsor)|Theat(er|re) Set|Robotics|\\b(FFA|FBLA|DECA|HOSA|FCCLA|BPA)\\b.*(Advis|Sponsor)|Co-Curricular Student Activities",
+    ((grepl("Student Council|Yearbook|\\bProm\\b|Color Guard|Lego League|Knowledge Bowl|Mock Trial|Science Olympiad|\\bDebate\\b|Forensics|Speech (Coach|Assistant|Sponsor)|\\bDrama\\b|\\bMusical\\b|\\bPlay\\b.*(Director|Sponsor)|Theat(er|re) Set|Stage Crew|Robotics|\\b(FFA|FBLA|DECA|HOSA|FCCLA|BPA)\\b.*(Advis|Sponsor)|Co-Curricular Student Activities",
             title, ignore.case = TRUE) |
         (grepl("Advis[eo]r|Sponsor|\\bClub\\b", title, ignore.case = TRUE) &
            !grepl("Coach", title, ignore.case = TRUE))) &
@@ -163,15 +168,15 @@ classify_k12_position <- function(title, role_hint = NULL) {
 
     # \bIntern\b, not bare "Intern" -- matched inside "Internal Applicants Only"
     # otherwise, pulling teacher and bus-driver postings into this bucket.
-    grepl("Counselor|Psychologist|Therapist|Pathologist|Occupational|Alternative Behavior Program|Audiologist|Lifeguard|Interpreter|Translator|Monitor|Safety Patrol|Social Worker|Technology Intern|Tutor|Instructional Facilitator|Resource Officer|Behavior|Occupational|\\bAides?\\b|\\bAids?\\b|Support|\\bLPN\\b|Mental Health (Specialist|Clinician|Therapist)|\\bIntern(ship)?s?\\b|Crossing Guard|Crosswalk Guard|Noon Duty|Recess|Playground (Staff )?Assistant|Lunchroom Supervis|General Duty Assistant|\\bGDA\\b|Liaison|Advocate|Ambassador|Orientation and Mobility|\\bSLP|Speech[- ]Language|Physical Therapy|Accompanist|\\bPsych\\b|Security|Assistive Technolog",
+    grepl("Counselor|Psychologist|Therapist|Pathologist|Occupational|Alternative Behavior Program|Audiologist|Lifeguard|Interpreter|Translator|Monitor|Safety Patrol|Social Worker|Technology Intern|Tutor|Instructional Facilitator|Resource Officer|Behavior|Occupational|\\bAides?\\b|\\bAids?\\b|Support|\\bLPN\\b|Mental Health (Specialist|Clinician|Therapist|School Navigator)|Campus (Safety|Supervision|Supervisor)|In[- ]School Suspension|\\bIntern(ship)?s?\\b|Crossing Guard|Crosswalk Guard|Noon Duty|Recess|Playground (Staff )?Assistant|Lunchroom Supervis|General Duty Assistant|\\bGDA\\b|Liaison|Advocate|Ambassador|Orientation and Mobility|\\bSLP|Speech[- ]Language|Physical Therapy|Accompanist|\\bPsych\\b|Security|Assistive Technolog",
           title, ignore.case = TRUE) ~ "Support Services",
 
     # Staff-related positions (checked before Teacher so clerical titles like "General Secretary - Library" land here).
     # "Administrative Assistant" is clerical, not Administration (golden set, 2026-11-07).
-    grepl("Administrative (Assistant|Secretary|Clerk)|Admin\\.? Asst|Secretary|Clerk|Office Manager|Clerical|Registrar|Payroll|Human Resources|Bookkeeper|Receptionist|Accounts (Payable|Receivable)|Purchasing|Accountant|Accounting|Benefits Specialist|Business (Services|Office) Specialist|Office Assistant|Records Assistant", title, ignore.case = TRUE) ~ "Staff",
+    grepl("Administrative (Assistant|Secretary|Clerk)|Admin\\.? Asst|Secretary|Clerk|Office Manager|Clerical|Registrar|Payroll|Human Resources|Bookkeeper|Receptionist|Accounts (Payable|Receivable)|Purchasing|Accountant|Accounting|Benefits Specialist|Business (Services|Office) Specialist|Office (Staff )?Assistant|Office Specialist|Records Assistant", title, ignore.case = TRUE) ~ "Staff",
 
     # Custodial/Maintenance-related positions
-    grepl("Custodian|Custodial|Janitor|Maintenance|Cleaner|Snow Removal|Facility|Electrician|HVAC|Grounds|Lawn|Housekeep|Carpenter|Painter|Plumber|Laborer|Sweeper|Warehouse|Field Crew|Mower|Mowing",
+    grepl("Custodian|Custodial|Janitor|Maintenance|Cleaner|Snow Removal|Facility|Facilities Manager|Building Controls|Electrician|HVAC|Grounds|Lawn|Housekeep|Carpenter|Painter|Plumber|Laborer|Sweeper|Warehouse|Field Crew|Mower|Mowing",
           title, ignore.case = TRUE) ~ "Custodial/Maintenance",
 
     # Transportation-related positions
@@ -183,7 +188,7 @@ classify_k12_position <- function(title, role_hint = NULL) {
     # assistants, student tech workers). Directors and coordinators of
     # technology stay in Administration below; technology teachers stay
     # teachers.
-    (grepl("Technology (Specialist|Assistant|Worker|Support|Summer|Job)|Information Technology|\\bIT\\b|Help ?Desk|Tech (Crew|Workers?)|Cyber Center|Information Systems Specialist|Data/Information Specialist",
+    (grepl("Technology (Specialist|Assistant|Worker|Support|Summer|Job)|Information Technology|\\bIT\\b|Help ?Desk|Tech (Crew|Workers?)|Cyber Center|Information Systems Specialist|Data/Information Specialist|Computer (Specialist|Technician)|Application Specialist \\(SIS\\)",
            title, ignore.case = TRUE) &
        !grepl("Teacher|Instructor|Director|Coordinator", title, ignore.case = TRUE)) ~ "Support Services",
 
@@ -225,7 +230,7 @@ classify_k12_position <- function(title, role_hint = NULL) {
     grepl("Food|Cook|Nutrition|Cafeteria|Dishwasher|Kitchen|Lunch|Meal|Feeding|Breakfast|\\bDish(es)?\\b|\\bCashiers?\\b", title, ignore.case = TRUE) ~ "Food Services",
 
     # Student Teaching-related positions
-    grepl("Daycare|After School|Head Start|Before School|Early Bird|Lights On|Child ?care", title, ignore.case = TRUE) ~ "Child Care",
+    grepl("Daycare|After ?School|Head Start|Before School|Early Bird|Lights On|Child ?care", title, ignore.case = TRUE) ~ "Child Care",
 
     # Titles that are only a subject or grade ("Elementary Curriculum",
     # "Physics", "Art HS 7-12", "K - 12 Librarian") -- OPI Jobs for Teachers
@@ -240,6 +245,15 @@ classify_k12_position <- function(title, role_hint = NULL) {
     # above.
     grepl("^(Junior High|Jr\\.? High|Middle School|Elementary|High School|HS)\\s+(Grades?\\s*)?(K|[0-9]{1,2})\\s*-\\s*[0-9]{1,2}$",
           trimws(title), ignore.case = TRUE) ~ "Teacher",
+
+    # A title that is only a grade ("05 Grade", "06 Grade": Alpine SD, Utah, posted under "CERTIFIED -
+    # Elementary") is a teaching job too; so is a teacher candidate pool named by level ("Secondary Candidate
+    # Pool for the 2027-28 School Year", "Dual Immersion K-12 Candidate Pool ...", Canyons) (2026-12-04),
+    # and so is a clinical faculty associate.
+    grepl("^(0?[1-9]|1[0-2])(st|nd|rd|th)?\\s+Grade$|^(Kindergarten|K)$", trimws(title), ignore.case = TRUE) |
+      grepl("^(Elementary|Secondary|Dual Immersion)\\b.*\\bCandidate Pool\\b", trimws(title), ignore.case = TRUE) |
+      # Provo's "Clinical Faculty Assoc (CFA)": a teacher who mentors university student teachers.
+      grepl("Clinical Faculty Assoc", title, ignore.case = TRUE) ~ "Teacher",
 
     # Other positions
     TRUE ~ "Other"
@@ -535,7 +549,8 @@ is_placeholder_posting <- function(title) {
            # 2026-12-01: "2026-2027 Volunteer Application - Copper Hills High"). Stipend roles stay.
            "\\bVolunteer\\s+Applications?\\b|",
            # A general application form, not an opening (Sevier, 2026-12-01; the Red Rover reader drops its own).
-           "^(Generic\\s+)?(Classified|Certified|Licensed)\\s+Application$|",
+           # "General Application" (American Preparatory Academy, Utah, 2026-12-04) is the same kind of form.
+           "^(Generic\\s+)?(Classified|Certified|Licensed)\\s+Application$|^General\\s+Application$|",
            # Marked open to current employees only: an outside candidate can't apply (Weber SD's SchoolSpring titles).
            "\\[Internal\\]|",
            "^No Jobs|H-?1 ?B Hiring Notification|",
