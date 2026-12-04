@@ -1,3 +1,17 @@
+# edjobs 0.167.0
+
+* `classify_k12_position()`: deterministic rules for Utah's Other titles (Mike 12-04: rules, no LLM second opinion).
+  New Paraprofessional words (Educational Assistant, Assessment Assistant, District Tester, ML Assistant, TA,
+  Planning/PLC Assistant, Transition Assistant, Intervener, Classroom Facilitator), Support Services (Campus
+  Safety/Supervision/Supervisor, In-School Suspension, Mental Health School Navigator, Computer Specialist,
+  Application Specialist (SIS)), Staff (Office Staff Assistant, Office Specialist), Custodial/Maintenance
+  (Facilities Manager, Building Controls), Activities (Stage Crew), Child Care ("Afterschool"), and Teacher for
+  grade-only titles ("05 Grade"), level-named candidate pools and Clinical Faculty Associates.
+  `is_placeholder_posting()` also drops a bare "General Application". Replayed over every archived MT, WY and Utah
+  title (workspace `claude-notes/2026-12-04_utah-other-titles/`): 37 K-12 titles move, all intended (2 Administration
+  -> Support Services, 33 out of Other, 2 TA titles to Paraprofessional); Utah's 12-03 archive goes from 41 Other
+  rows of 1,329 to 10 of 1,328 (MT 31 -> 30, WY 4 -> 4). The 37 titles are now golden-set rows.
+
 # edjobs 0.166.0
 
 * `feed_shared_page_pairs()`: pairs a statewide feed's row with one posting on a district page that several postings

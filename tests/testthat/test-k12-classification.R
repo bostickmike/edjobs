@@ -233,6 +233,9 @@ test_that("is_placeholder_posting drops non-jobs but keeps standing applicant po
                                             "Generic Classified Application", "Certified Application",
                                             "Weber Online - Online Stipend Teaching Positions 2026-27 [Internal]"))))
   expect_false(is_placeholder_posting("Application Specialist (SIS)"))
+  # "General Application" alone is a form (American Preparatory Academy, Utah, 2026-12-04); a named pool is not.
+  expect_true(is_placeholder_posting("General Application"))
+  expect_false(is_placeholder_posting("Assistant Coach General Application"))
   expect_false(any(is_placeholder_posting(c("Tennis, Head Coach - Boys - Volunteer with Nominal Stipend",
                                             "Volunteer Coordinator"))))
 })
