@@ -1,3 +1,16 @@
+# edjobs 0.168.0
+
+* "Last seen on its board" in the K-12 Jobs table (Mike 12-04: show the date, don't hide postings between runs).
+  `dashboard_server_shared(presence_repo = "owner/repo")` reads the state's daily presence sightings from its
+  `presence` branch when the table is drawn (`read_published_presence_sightings()`, kept 3 hours for every visitor, 5 s
+  timeout) and shows `posting_last_seen()`: the later of the run date and the daily check's last sighting. Needs
+  `.Link_Key` (`k12_link_posting_id()` of the link) and `.Run_Date` (`Archive_Date`) on the K-12 postings, both now in
+  `HIDDEN_COLS`. If GitHub can't be reached, the run date. `jobs_tab_panel(last_seen = TRUE)` adds a line on how
+  fresh the date is (`LAST_SEEN_NOTE`). First step of reading data at load instead of bundling it (Mike 12-04:
+  separate the app from the data); `read_published_csv()` is the general reader. Measured before building
+  (workspace `claude-notes/2026-12-04_presence-last-seen/`): 1.1% (MT) and 2.4% (WY) of tracked postings shown open
+  the day before a run had left their boards. Live read of WY's branch: 0.48 s, then 0.004 s from the cache.
+
 # edjobs 0.167.0
 
 * `classify_k12_position()`: deterministic rules for Utah's Other titles (Mike 12-04: rules, no LLM second opinion).

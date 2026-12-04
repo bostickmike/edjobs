@@ -22,6 +22,10 @@
 #'   `district_spec()`.
 #' @param durations_live TRUE when the app's Listing Duration panels were built with `durations_live = TRUE`:
 #'   their outputs come from [listing_durations_server()] over `data$listing_durations_k12` / `_he`.
+#' @param presence_repo The state's GitHub repository ("owner/name") whose `presence` branch holds its daily presence
+#'   check, or NULL. When given, and the K-12 postings carry `.Link_Key` ([k12_link_posting_id()] of the link) and
+#'   `.Run_Date` (`Archive_Date`), the K-12 Jobs table shows "Last seen on its board" ([posting_last_seen()]), read
+#'   from the branch when the table is drawn ([read_published_presence_sightings()]); the run date when it can't be.
 #' @param he_shared_salary_note A short note for the Institution Summary's `Note` column on institutions with a
 #'   `Salary_Note` (Wyoming: salary and vacancy rate reported with another college), or NULL for no `Note` column.
 #' @return A named list of the reactives and helper functions it defines. The state's own blocks read
@@ -31,7 +35,7 @@
 #' @export
 dashboard_server_shared <- function(input, output, session, data, state_name, feedback_repo, timezone, map_view,
                                     he_page_length, district_spec, he_shared_salary_note = NULL,
-                                    durations_live = FALSE) {
+                                    durations_live = FALSE, presence_repo = NULL) {
   if (!requireNamespace("shiny", quietly = TRUE)) stop("dashboard_server_shared() needs the shiny package.", call. = FALSE)
   missing <- setdiff(dashboard_server_data_names(), names(data))
   if (length(missing)) stop("dashboard_server_shared(): `data` lacks ", paste(missing, collapse = ", "), call. = FALSE)
@@ -702,6 +706,13 @@ dashboard_server_shared <- function(input, output, session, data, state_name, fe
       df <- df[match_job_query(paste(dplyr::coalesce(df$Title, ""), dplyr::coalesce(df$Position, "")), selected_k12_query()), , drop = FALSE]
     }
     if (!is.null(selected_pay_band())) df <- df[in_pay_band(df$.Pay_Value, df$.Pay_Unit, selected_pay_band(), PAY_BANDS), , drop = FALSE]
+    # "Last seen on its board" (Mike 2026-12-04): the daily presence check, read from the state's `presence` branch
+    # when the table is drawn (kept a few hours), else the run date. Only for a state whose daily check runs.
+    if (!is.null(presence_repo) && all(c(".Link_Key", ".Run_Date") %in% names(df))) {
+      df[["Last seen on its board"]] <- posting_last_seen(df$.Link_Key, df$.Run_Date,
+                                                          read_published_presence_sightings(presence_repo))
+      df <- df %>% dplyr::relocate(dplyr::any_of("Last seen on its board"), .after = dplyr::any_of("Posted / listed"))
+    }
     df <- df %>% dplyr::select(-dplyr::any_of(HIDDEN_COLS))
     if (isTRUE(identical(input$k12_quick_filter, "new"))) {
       df <- df %>% dplyr::filter(Posting_ID %in% k12_new_this_week$Posting_ID)

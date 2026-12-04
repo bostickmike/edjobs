@@ -16,7 +16,8 @@ dashboard_server_shared(
   he_page_length,
   district_spec,
   he_shared_salary_note = NULL,
-  durations_live = FALSE
+  durations_live = FALSE,
+  presence_repo = NULL
 )
 }
 \arguments{
@@ -43,6 +44,11 @@ form's report time.}
 
 \item{durations_live}{TRUE when the app's Listing Duration panels were built with \code{durations_live = TRUE}:
 their outputs come from \code{\link[=listing_durations_server]{listing_durations_server()}} over \code{data$listing_durations_k12} / \verb{_he}.}
+
+\item{presence_repo}{The state's GitHub repository ("owner/name") whose \code{presence} branch holds its daily presence
+check, or NULL. When given, and the K-12 postings carry \code{.Link_Key} (\code{\link[=k12_link_posting_id]{k12_link_posting_id()}} of the link) and
+\code{.Run_Date} (\code{Archive_Date}), the K-12 Jobs table shows "Last seen on its board" (\code{\link[=posting_last_seen]{posting_last_seen()}}), read
+from the branch when the table is drawn (\code{\link[=read_published_presence_sightings]{read_published_presence_sightings()}}); the run date when it can't be.}
 }
 \value{
 A named list of the reactives and helper functions it defines. The state's own blocks read

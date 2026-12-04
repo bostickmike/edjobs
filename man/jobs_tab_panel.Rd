@@ -2,15 +2,21 @@
 % Please edit documentation in R/app_ui_jobs.R
 \name{jobs_tab_panel}
 \alias{jobs_tab_panel}
+\alias{LAST_SEEN_NOTE}
 \title{Jobs tab (K-12 or Higher Ed)}
 \usage{
-jobs_tab_panel(level = c("k12", "he"), pay_note)
+jobs_tab_panel(level = c("k12", "he"), pay_note, last_seen = FALSE)
+
+LAST_SEEN_NOTE
 }
 \arguments{
 \item{level}{\code{"k12"} or \code{"he"}.}
 
 \item{pay_note}{The "About the pay columns" popover's text: strings or tags, pasted into one paragraph (each
 state passes its \code{POSTED_LISTED_NOTE} first).}
+
+\item{last_seen}{TRUE when the table shows "Last seen on its board" (a state whose daily presence check runs;
+\code{presence_repo} in \code{\link[=dashboard_server_shared]{dashboard_server_shared()}}): adds a line saying how fresh that date is.}
 }
 \value{
 A bslib \code{nav_panel()}.

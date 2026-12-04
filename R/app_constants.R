@@ -118,7 +118,7 @@ HE_CATEGORY_COLORS_DETAIL <- stats::setNames(c(BASE8, EXT_HUES), c(
 
 #' @export
 #' @rdname dashboard_constants
-HIDDEN_COLS <- c(".Pay_Value", ".Pay_Unit", ".Map_Name", ".Job_Type", ".Not_Marked")
+HIDDEN_COLS <- c(".Pay_Value", ".Pay_Unit", ".Map_Name", ".Job_Type", ".Not_Marked", ".Link_Key", ".Run_Date")
 
 #' @export
 #' @rdname dashboard_constants
