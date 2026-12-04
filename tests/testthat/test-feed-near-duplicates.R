@@ -130,3 +130,45 @@ test_that("two feed rows on one link, another district, an ignored or missing li
   expect_equal(nrow(same(lrows(weston, "Assistant Middle School Girls Soccer Coach", soccer), board, title_key = ms_key)), 0L)
   expect_equal(nrow(same(lrows(character(0), character(0), character(0)), board)), 0L)
 })
+
+# feed_shared_page_pairs(): rows from the WY 2026-12-04 archive (workspace claude-notes/2026-12-04_niobrara-shared-page/).
+page <- function(feed, board, ...) {
+  feed_shared_page_pairs(feed$d, feed$t, feed$u, board$d, board$t, board$u, ...)
+}
+lusk <- "https://www.growingluskleaders.org/page/human-resources"
+niobrara <- "Niobrara County School District 1"
+lusk_board <- lrows(rep(niobrara, 5),
+                    c("Music/Band Teacher", "SPED Paraprofessional", "Kitchen Support Staff Substitute Helper",
+                      "BUS DRIVER SUBSTITUTES", "CUSTODIAL SUBSTITUTE"), lusk)
+
+test_that("one posting on a shared page passes once grade words are set aside: pairs (Niobrara #1 band)", {
+  expect_equal(page(lrows(niobrara, "K-12 Band Teacher", lusk), lusk_board), data.frame(feed = 1L, board = 1L))
+  # The same-link rule leaves it: the page lists five postings.
+  expect_equal(nrow(same(lrows(niobrara, "K-12 Band Teacher", lusk), lusk_board)), 0L)
+})
+
+test_that("grade words are set aside only when the other title has none", {
+  b <- lusk_board; b$t[1] <- "5-12 Band Teacher"
+  expect_equal(nrow(page(lrows(niobrara, "K-12 Band Teacher", lusk), b)), 0L)
+  b$t[1] <- "K-12 Music/Band Teacher"
+  expect_equal(nrow(page(lrows(niobrara, "K-12 Band Teacher", lusk), b)), 1L)
+  b$t[1] <- "4th Grade Teacher"
+  expect_equal(nrow(page(lrows(niobrara, "Teacher", lusk), b)), 0L)   # one word left: too short
+})
+
+test_that("a page with none, or two, passing postings, a one-posting link, another district, an ignored link: no pair", {
+  u4 <- "https://www.uinta4.com/departments/business_office/job_opportunities/current_openings"
+  expect_equal(nrow(page(lrows("Uinta County School District 4", "K-12 Special Education Teacher", u4),
+                         lrows(rep("Uinta County School District 4", 2), c("School Bus Route Driver", "Bus Assistant"), u4))), 0L)
+  b <- lusk_board; b$t[2] <- "Band Teacher"
+  expect_equal(nrow(page(lrows(niobrara, "K-12 Band Teacher", lusk), b)), 0L)
+  expect_equal(nrow(page(lrows(niobrara, "K-12 Band Teacher", lusk), lusk_board[1, ])), 0L)   # same-link's case
+  expect_equal(nrow(page(lrows("Niobrara County School District 2", "K-12 Band Teacher", lusk), lusk_board)), 0L)
+  expect_equal(nrow(page(lrows(niobrara, "K-12 Band Teacher", lusk), lusk_board, ignore_links = lusk)), 0L)
+  expect_equal(nrow(page(lrows(niobrara, "K-12 Band Teacher", NA), lusk_board)), 0L)
+  expect_equal(nrow(page(lrows(character(0), character(0), character(0)), lusk_board)), 0L)
+})
+
+test_that("two feed rows picking the same posting pair neither (one-to-one)", {
+  expect_equal(nrow(page(lrows(rep(niobrara, 2), c("K-12 Band Teacher", "Band Teacher"), lusk), lusk_board)), 0L)
+})
