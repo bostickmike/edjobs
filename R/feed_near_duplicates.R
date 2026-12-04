@@ -45,7 +45,8 @@ feed_near_duplicate_pairs <- function(feed_district, feed_title, feed_posted,
   none <- data.frame(feed = integer(0), board = integer(0))
   if (!length(feed_title) || !length(board_title)) return(none)
   words <- function(x) lapply(strsplit(title_key(as.character(x)), " +"), function(w) setdiff(w[nzchar(w)], FEED_NEAR_STOP_WORDS))
-  as_day <- function(x) suppressWarnings(as.Date(substr(as.character(x), 1, 10)))
+  # ISO dates only (build_k12() standardizes them first); anything else is NA, never an error.
+  as_day <- function(x) as.Date(substr(as.character(x), 1, 10), format = "%Y-%m-%d")
   fw <- words(feed_title); bw <- words(board_title)
   fd <- as_day(feed_posted); bd <- as_day(board_posted)
   fdist <- tolower(trimws(as.character(feed_district))); bdist <- tolower(trimws(as.character(board_district)))

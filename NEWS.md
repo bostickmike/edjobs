@@ -1,3 +1,9 @@
+# edjobs 0.164.1
+
+* `feed_near_duplicate_pairs()` reads only ISO posted dates; any other text is NA (no pair) instead of an error. A
+  live WY check on 12-04, run on the scraped frames before `standardize_date()`, stopped on "05/07/2026"-style
+  dates. `build_k12()` standardizes dates before the feed step, so the weekly update would not have hit this.
+
 # edjobs 0.164.0
 
 * `feed_near_duplicate_pairs()`: pairs a statewide feed's rows with district postings that are the same job worded

@@ -74,3 +74,13 @@ test_that("word order that moves the role never pairs (the WY ledger's worry: As
             rows("Fremont County School District 2", "Teacher Assistant", "2026-08-03"))
   expect_equal(nrow(p), 0L)
 })
+
+test_that("a date that isn't ISO never pairs and never stops the run (live WY frames before standardize_date(), 12-04)", {
+  p <- near(rows(rep("Park County School District 16", 2), c("K-12 School Guidance Counselor", "Bus Driver (Part-time)"),
+                 c("05/07/2026", "Open until filled")),
+            rows(rep("Park County School District 16", 2), c("School Guidance Counselor", "Bus Driver"),
+                 c("2026-05-07", "2026-05-07")))
+  expect_equal(nrow(p), 0L)
+  expect_equal(nrow(near(rows("Park County School District 16", "K-12 School Guidance Counselor", as.Date("2026-05-07")),
+                         rows("Park County School District 16", "School Guidance Counselor", "2026-05-07"))), 1L)
+})
