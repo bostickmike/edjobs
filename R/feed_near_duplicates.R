@@ -125,3 +125,56 @@ feed_same_link_pairs <- function(feed_district, feed_title, feed_link,
   ok <- vapply(seq_along(fi), function(k) feed_near_words_match(fw[[k]], bw[[k]]), logical(1))
   data.frame(feed = as.integer(fi[ok]), board = as.integer(j[ok]))
 }
+
+# A page several postings share (2026-12-04, Mike: "build it"). WY's Niobrara #1 "K-12 Band Teacher" (WSBA) and
+# "Music/Band Teacher" (district site, no date) both link the district's human-resources page, which lists five
+# postings; the page describes "a K-12 Music Teacher with an emphasis in Band". Measured on the WY archives from
+# 2026-11-13 (workspace claude-notes/2026-12-04_niobrara-shared-page/): this pairs that pair in all 6 runs and
+# nothing else; Uinta #4's page (bus driver, bus assistant) pairs nothing with "K-12 Special Education Teacher".
+
+#' Grade words a title may carry that the other title of a pair leaves out
+#'
+#' "K-12", "PreK", "4th", "Grade": in [feed_shared_page_pairs()] these are set aside from a title only when the other
+#' title has none, so "K-12 Band Teacher" can pair with "Music/Band Teacher" but never with "5-12 Band Teacher".
+#' @export
+FEED_GRADE_WORD_PATTERN <- "^(k|pk|prek|\\d+|\\d+(st|nd|rd|th)|grade|grades)$"
+
+#' Pair feed rows with one posting on a page several district postings share
+#'
+#' For rows the exact, near and same-link matches left, when the feed row links a district page that lists several
+#' postings (a job-list page): the feed row pairs with a posting on that page when exactly one of the page's
+#' postings in the district passes the near rule's word tests (dates not used), after grade words
+#' ([FEED_GRADE_WORD_PATTERN]) are set aside from a title whose partner has none, and the pair is one-to-one (no other
+#' feed row picks the same posting). Pass every row of the run, paired or not, so each page's postings are all
+#' counted; then keep the pairs whose rows are still unpaired.
+#' @inheritParams feed_same_link_pairs
+#' @return Data frame with integer columns `feed` and `board`: row indexes of each pair (zero rows when none).
+#' @export
+feed_shared_page_pairs <- function(feed_district, feed_title, feed_link,
+                                   board_district, board_title, board_link,
+                                   title_key = function(x) trimws(gsub("[^a-z0-9]+", " ", tolower(x))),
+                                   ignore_links = character(0)) {
+  if (!length(feed_title) || !length(board_title)) return(feed_one_to_one(list()))
+  norm <- function(x) { x <- trimws(as.character(x)); x[is.na(x) | !nzchar(x) | x %in% trimws(ignore_links)] <- NA; x }
+  fl <- norm(feed_link); bl <- norm(board_link)
+  fdist <- tolower(trimws(as.character(feed_district))); bdist <- tolower(trimws(as.character(board_district)))
+  fkey <- ifelse(is.na(fl) | is.na(fdist), NA, paste(fdist, fl, sep = "\r"))
+  bkey <- ifelse(is.na(bl) | is.na(bdist), NA, paste(bdist, bl, sep = "\r"))
+  fw <- feed_near_words(feed_title, title_key); bw <- feed_near_words(board_title, title_key)
+  cand <- list()
+  for (i in which(!is.na(fkey))) {
+    on_page <- which(!is.na(bkey) & bkey == fkey[i])
+    if (length(on_page) < 2) next
+    pass <- on_page[vapply(on_page, function(j) feed_grade_words_match(fw[[i]], bw[[j]]), logical(1))]
+    if (length(pass) == 1) cand[[length(cand) + 1]] <- c(i, pass)
+  }
+  feed_one_to_one(cand)
+}
+
+# The near rule's word tests, after setting aside grade words from a title whose partner has none.
+feed_grade_words_match <- function(a, b) {
+  ga <- grepl(FEED_GRADE_WORD_PATTERN, a); gb <- grepl(FEED_GRADE_WORD_PATTERN, b)
+  if (!any(gb)) a <- a[!ga]
+  if (!any(ga)) b <- b[!gb]
+  feed_near_words_match(a, b)
+}

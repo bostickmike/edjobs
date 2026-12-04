@@ -1,3 +1,13 @@
+# edjobs 0.166.0
+
+* `feed_shared_page_pairs()`: pairs a statewide feed's row with one posting on a district page that several postings
+  share, for use after the exact, near and same-link matches (Mike 12-04). The feed row pairs when exactly one of
+  the page's postings in its district passes `feed_near_duplicate_pairs()`'s word tests (dates not used) after grade
+  words (`FEED_GRADE_WORD_PATTERN`: "K-12", "PreK", "4th", "Grade") are set aside from a title whose partner has none,
+  one-to-one. Measured on the WY archives from 2026-11-13 (workspace `claude-notes/2026-12-04_niobrara-shared-page/`):
+  it pairs Niobrara #1's "K-12 Band Teacher" (WSBA) with "Music/Band Teacher" (district site, no date) in all 6
+  runs and nothing else; Uinta #4's page pairs nothing.
+
 # edjobs 0.165.0
 
 * `feed_same_link_pairs()`: pairs a statewide feed's row with a district posting that has the identical link when
