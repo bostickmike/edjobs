@@ -34,5 +34,7 @@ Run after the exact match (district + title + posted date, or a link naming the 
 rows and board rows that match didn't pair. A feed row and a board row pair when they are in the same district,
 their posted dates are within \code{max_days}, one title's words are the other's in another order or a subset of them
 (stop words dropped; the shorter has at least two words), the extra words include no role word
-(\link{FEED_NEAR_ROLE_WORDS}), and the pair is one-to-one: neither row has another candidate.
+(\link{FEED_NEAR_ROLE_WORDS}), the last role word in each title is the same ("Teacher Assistant" vs "Assistant
+Teacher" is two jobs; "Assistant High School Football Coach" vs "High School Assistant Football Coach" is one), and
+the pair is one-to-one: neither row has another candidate.
 }

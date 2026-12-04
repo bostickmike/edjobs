@@ -67,3 +67,10 @@ test_that("a title_key spelling out abbreviations pairs HS with High School", {
   expect_equal(nrow(near(feed, board)), 0L)
   expect_equal(nrow(near(feed, board, title_key = key)), 1L)
 })
+
+test_that("word order that moves the role never pairs (the WY ledger's worry: Assistant Teacher vs Teacher Assistant)", {
+  # Constructed from the ledger's example: same district and date.
+  p <- near(rows("Fremont County School District 2", "Assistant Teacher", "2026-08-03"),
+            rows("Fremont County School District 2", "Teacher Assistant", "2026-08-03"))
+  expect_equal(nrow(p), 0L)
+})

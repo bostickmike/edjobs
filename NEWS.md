@@ -4,7 +4,8 @@
   differently, for use after the exact match (Mike 12-04). A pair needs the same district, posted dates within
   `max_days` (3), one title's words the other's in another order or a subset of them (stop words dropped; the
   shorter title has 2+ words), no role word among the extra words (`FEED_NEAR_ROLE_WORDS`: "Speech-Language
-  Pathologist" vs "...Assistant" stays two jobs), and a one-to-one pair. `title_key` takes the state's title
+  Pathologist" vs "...Assistant" stays two jobs), the same last role word in both ("Teacher Assistant" vs
+  "Assistant Teacher" stays two jobs), and a one-to-one pair. `title_key` takes the state's title
   normalizer. Replayed on all 128 WY archives (workspace `claude-notes/2026-12-04_wy-near-duplicates/`): on 12-02 it
   pairs Park #16's counselor and Big Horn #3's industrial arts teacher, each counted twice before, and nothing else;
   a subset rule without the date and one-to-one conditions paired different jobs (Laramie #1's 4th grade DLI vs 4th
