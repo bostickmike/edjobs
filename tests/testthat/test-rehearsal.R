@@ -85,3 +85,15 @@ test_that("rehearse() refuses a folder that isn't a state repo checkout", {
   dir <- withr::local_tempdir()
   expect_error(rehearse(dir), "not a state repo checkout")
 })
+
+test_that("the rehearsal copy starts without scrape_log.csv, as GitHub's checkout does", {
+  skip_if(Sys.which("rsync") == "")
+  from <- withr::local_tempdir()
+  dir.create(file.path(from, "tests", "testthat"), recursive = TRUE)
+  for (f in c("scrape_log.csv", "tests/testthat/scrape_log.csv", "keep.csv")) writeLines("x", file.path(from, f))
+  to <- file.path(withr::local_tempdir(), "copy")
+  rehearsal_copy(from, to)
+  expect_true(file.exists(file.path(to, "keep.csv")))
+  expect_false(file.exists(file.path(to, "scrape_log.csv")))
+  expect_false(file.exists(file.path(to, "tests/testthat/scrape_log.csv")))
+})

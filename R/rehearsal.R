@@ -143,6 +143,14 @@ read_weekly_inputs <- function(repo_dir) {
        state_checks = checks[nzchar(checks)], uses = job$uses)
 }
 
+# Copies a state repo for a rehearsal. scrape_log.csv is gitignored, so GitHub's checkout starts every run without
+# one; a copied working-tree log would carry earlier runs' rows into this rehearsal's log (2026-12-05).
+rehearsal_copy <- function(from, to) {
+  args <- c("-a", "--exclude=scrape_log.csv", shQuote(paste0(from, "/")), shQuote(paste0(to, "/")))
+  if (system2("rsync", args) != 0) stop("rsync to ", to, " failed")
+  invisible(to)
+}
+
 #' Rehearse a state's weekly data refresh on this computer
 #'
 #' Copies `repo_dir` (uncommitted changes and `.git` included, so the presence branch can be fetched and the salary
@@ -190,9 +198,7 @@ rehearse <- function(repo_dir, scratch_root = file.path(Sys.getenv("TMPDIR", "/t
   pre <- file.path(scratch_root, "presuite", name)  # same basename: shares the runner's timing cache
   unlink(c(work, pre), recursive = TRUE)
   dir.create(dirname(pre), showWarnings = FALSE)
-  copy <- function(to) {
-    if (system2("rsync", c("-a", shQuote(paste0(repo, "/")), shQuote(paste0(to, "/")))) != 0) stop("rsync to ", to, " failed")
-  }
+  copy <- function(to) rehearsal_copy(repo, to)
   copy(work)
   log <- file.path(scratch_root, paste0(name, "-rehearsal.log"))
   unlink(log)
