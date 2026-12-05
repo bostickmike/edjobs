@@ -16,4 +16,5 @@ subject and broad category. \code{Feed_District} and \code{Also_On_Feed} describ
 statewide feed (the district a feed posting names; whether a direct
 posting is also on the feed); \code{Role_Hint} is the role read from a feed
 posting's description. A state that does not record one of them writes NA.
+\code{Board_Unchanged_Since} is NA here; \code{\link[=run_k12]{run_k12()}} fills it (\code{\link[=add_board_unchanged_since]{add_board_unchanged_since()}}).
 }

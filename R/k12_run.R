@@ -260,6 +260,10 @@ build_k12 <- function(frames, config = current_state_config(), registry = read_k
     cc <- build_k12_combinedclean(counted, wages, registry[c("District", "County")], state = state_key)
   }
 
+  # Undated postings on a board unchanged for weeks carry the date it last changed (Mike 2026-12-05, option B).
+  cc <- tryCatch(add_board_unchanged_since(cc, k12$archive_dir),
+                 error = function(e) { message("Board unchanged since: not added: ", conditionMessage(e)); cc })
+
   dir.create(config$app_dir, showWarnings = FALSE, recursive = TRUE)
   utils::write.csv(cc, file = file.path(config$app_dir, "combinedclean.csv"), row.names = FALSE)
   write_k12_history(cc, config$app_dir, id_col = k12$history_id_col)
