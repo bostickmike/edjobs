@@ -1,3 +1,11 @@
+# edjobs 0.169.1
+
+* `corroborate_drift_step()` no longer stops when a flagged source's page has no body text. Chromote's
+  `document.body.innerText` came back undefined (NULL in R) for one page in MT's 2026-12-03 run, and
+  `score_page_text_for_job_signal()` failed on `is.na(NULL) || ...` ("missing value where TRUE/FALSE needed"), so the
+  sources after it went unchecked. The renderer now returns NA for anything but one string, and the scorer calls
+  NULL, NA, empty or multi-string input "inconclusive".
+
 # edjobs 0.169.0
 
 * `rehearse(repo_dir)`: a local rehearsal of a state's weekly data refresh, for any state (Mike 12-04: "make it

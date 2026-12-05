@@ -300,11 +300,13 @@ check_salary_yoy_plausibility <- function(current, prior, hard_ceiling = 0.25, m
 #' a page that's neither clearly job-signal-positive nor clearly says "no
 #' openings" (e.g. a fetch error, a redirect to an unrelated page) shouldn't
 #' be silently folded into either bucket.
-#' @param page_text Visible text of the live page.
+#' @param page_text Visible text of the live page (NULL, NA, empty or not one string: "inconclusive").
 #' @return "likely_broken", "looks_genuinely_empty" or "inconclusive".
 #' @export
 score_page_text_for_job_signal <- function(page_text) {
-  if (is.na(page_text) || nchar(trimws(page_text)) == 0) {
+  # NULL comes back when a page has no body text (chromote's innerText is undefined): MT's 12-03 run crashed here.
+  if (!is.character(page_text) || length(page_text) != 1 || is.na(page_text) ||
+      !nzchar(trimws(page_text))) {
     return("inconclusive")
   }
 

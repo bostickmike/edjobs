@@ -111,6 +111,28 @@ test_that("corroboration: a source judged genuinely empty is still named in the 
                         report, fixed = TRUE)))
 })
 
+test_that("corroborate_drift_step: a page with no body text (render gives NULL) is inconclusive, not a crash", {
+  # MT's 2026-12-03 run: innerText was undefined for one page, so the step stopped and the sources after it went unchecked.
+  old <- current_state_config(); withr::defer(set_state_config(old))
+  root <- withr::local_tempdir(); withr::local_dir(root); dir.create("app")
+  set_state_config(state_config("T", "00", "app",
+    feed = list(short_name = "FEED", label = "Statewide feed", url = "https://feed.example", discrepancy_file = "d.csv"),
+    scraper_sources = list(scraper_calls(list(
+      "Delta College" = list(fn = "f", args = list(), url = "https://delta.example/jobs"),
+      "Echo College" = list(fn = "f", args = list(), url = "https://echo.example/jobs")), where = "a test"))))
+  write.csv(data.frame(District = "Other", title = "Cook", Posting_Source = "board"),
+            file.path("app", "combinedclean.csv"), row.names = FALSE)
+  write.csv(data.frame(name = c("Delta College", "Echo College"), mean_count = 4, n_weeks = 4, count = 0,
+                       type = "Higher Ed", scrape_error = NA, safety_net_vacancies = 0), "flagged.csv", row.names = FALSE)
+  withr::local_envvar(GEMINI_API_KEY = "")
+  render <- function(url) if (grepl("delta", url)) NULL else "Careers. There are currently no open positions."
+  capture.output(res <- corroborate_drift_step("flagged.csv", "results.csv", "report.md", render = render,
+                                               today = as.Date("2026-12-03")))
+  expect_equal(res$name, c("Delta College", "Echo College"))
+  expect_equal(res$verdict, c("inconclusive", "looks_genuinely_empty"))
+  expect_true(is.na(res$page_text[1]))
+})
+
 test_that("drift report: judged-empty sources come after the ones needing a look; none of either gives no report", {
   row <- function(name, verdict) data.frame(name = name, type = "Higher Ed", mean_count = 3, count = 0,
                                             url = NA_character_, verdict = verdict, error_message = NA_character_,
