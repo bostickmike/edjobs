@@ -1,3 +1,15 @@
+# edjobs 0.170.0
+
+* "Board unchanged since" (Mike 2026-12-05, option B of the workspace's
+  `claude-notes/2026-12-05_stale-boards-triage.md`). The K-12 run step (`build_k12()`, every state) now sets
+  `Board_Unchanged_Since` in `combinedclean.csv` on postings that give no posted date and come from a board whose
+  whole posting set hasn't changed in `BOARD_UNCHANGED_MIN_WEEKS` (8) weeks and still hasn't
+  (`add_board_unchanged_since()`, from `board_unchanged_since()` over `frozen_board_runs()`; archives without
+  `Posting_Source` are skipped, and "at least" marks a stretch that starts at the first archive read). Nothing stops
+  counting. Apps add it after the date in "Posted / listed" with `note_board_unchanged()` and explain it with
+  `board_unchanged_note()`. On MT's 12-03 postings: 125 of 1,253 rows on 33 boards (Scobey's 13 since 08-25); WY and
+  Utah none yet (too few archives with `Posting_Source`).
+
 # edjobs 0.169.1
 
 * `corroborate_drift_step()` no longer stops when a flagged source's page has no body text. Chromote's

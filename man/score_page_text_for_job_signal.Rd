@@ -7,7 +7,7 @@
 score_page_text_for_job_signal(page_text)
 }
 \arguments{
-\item{page_text}{Visible text of the live page.}
+\item{page_text}{Visible text of the live page (NULL, NA, empty or not one string: "inconclusive").}
 }
 \value{
 "likely_broken", "looks_genuinely_empty" or "inconclusive".

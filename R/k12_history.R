@@ -19,10 +19,11 @@
 #' statewide feed (the district a feed posting names; whether a direct
 #' posting is also on the feed); `Role_Hint` is the role read from a feed
 #' posting's description. A state that does not record one of them writes NA.
+#' `Board_Unchanged_Since` is NA here; [build_k12()] fills it ([add_board_unchanged_since()]).
 #' @export
 K12_POSTING_COLUMNS <- c("title", "Archive_Date", "date_posted", "position", "location", "url", "District",
                          "Posting_Source", "Posting_Identity_Method", "Posting_ID", "Feed_District", "Also_On_Feed",
-                         "Close_Date", POSTED_PAY_COLUMNS, OEWS_ESTIMATE_COLUMNS, "Role_Hint")
+                         "Close_Date", POSTED_PAY_COLUMNS, OEWS_ESTIMATE_COLUMNS, "Role_Hint", "Board_Unchanged_Since")
 
 #' @rdname K12_POSTING_COLUMNS
 K12_TEACHER_COLUMNS <- c("title", "Archive_Date", "position", "location", "url", "District", "Posting_Source",
@@ -175,6 +176,7 @@ build_k12_combinedclean <- function(rows, oews_wages, district_county, state, co
   county <- district_county$County[match(out$District, district_county$District)]
   if (!is.null(feed_counties)) county <- dplyr::coalesce(county, unname(feed_counties[as.character(out$Feed_District)]))
   out <- attach_oews_estimates(out, oews_wages, county, state)
+  out$Board_Unchanged_Since <- rep(NA_character_, nrow(out))
   out %>% dplyr::select(dplyr::all_of(K12_POSTING_COLUMNS))
 }
 
