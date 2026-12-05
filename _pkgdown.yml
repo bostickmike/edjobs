@@ -298,6 +298,12 @@ reference:
   - measure_expectation
   - read_run_expectations
   - validate_run_expectations
+- title: "Local rehearsal of the weekly run"
+  contents:
+  - rehearse
+  - rehearsal_steps
+  - rehearsal_github_only_steps
+  - read_weekly_inputs
 - title: "Federal pay benchmarks"
   contents:
   - HOURLY_OR_STUDENT_TITLE
