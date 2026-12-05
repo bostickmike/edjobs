@@ -1,3 +1,8 @@
+# edjobs 0.170.1
+
+* `rehearse()` no longer copies a working-tree `scrape_log.csv` (gitignored, so GitHub's checkout starts every run
+  without one). The rehearsal's scrape log now holds only its own run's rows, as on GitHub.
+
 # edjobs 0.170.0
 
 * "Board unchanged since" (Mike 2026-12-05, option B of the workspace's
