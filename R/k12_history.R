@@ -19,7 +19,7 @@
 #' statewide feed (the district a feed posting names; whether a direct
 #' posting is also on the feed); `Role_Hint` is the role read from a feed
 #' posting's description. A state that does not record one of them writes NA.
-#' `Board_Unchanged_Since` is NA here; [run_k12()] fills it ([add_board_unchanged_since()]).
+#' `Board_Unchanged_Since` is NA here; [build_k12()] fills it ([add_board_unchanged_since()]).
 #' @export
 K12_POSTING_COLUMNS <- c("title", "Archive_Date", "date_posted", "position", "location", "url", "District",
                          "Posting_Source", "Posting_Identity_Method", "Posting_ID", "Feed_District", "Also_On_Feed",

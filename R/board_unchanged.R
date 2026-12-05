@@ -13,7 +13,7 @@ BOARD_UNCHANGED_MIN_WEEKS <- 8
 
 #' The note after "Posted / listed" for a posting on an unchanged board
 #' @export
-BOARD_UNCHANGED_LABEL <- " · board unchanged since "
+BOARD_UNCHANGED_LABEL <- " \u00b7 board unchanged since "
 
 #' Boards whose posting set hasn't changed in weeks, still unchanged in the latest run
 #'

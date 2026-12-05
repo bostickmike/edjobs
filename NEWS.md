@@ -1,7 +1,7 @@
 # edjobs 0.170.0
 
 * "Board unchanged since" (Mike 2026-12-05, option B of the workspace's
-  `claude-notes/2026-12-05_stale-boards-triage.md`). The K-12 run step (`run_k12()`, every state) now sets
+  `claude-notes/2026-12-05_stale-boards-triage.md`). The K-12 run step (`build_k12()`, every state) now sets
   `Board_Unchanged_Since` in `combinedclean.csv` on postings that give no posted date and come from a board whose
   whole posting set hasn't changed in `BOARD_UNCHANGED_MIN_WEEKS` (8) weeks and still hasn't
   (`add_board_unchanged_since()`, from `board_unchanged_since()` over `frozen_board_runs()`; archives without
