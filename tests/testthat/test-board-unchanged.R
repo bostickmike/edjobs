@@ -57,6 +57,11 @@ test_that("note_board_unchanged and board_unchanged_note", {
   expect_equal(note_board_unchanged(c("First seen 2026-08-25", "2026-11-01", NA), c("2026-09-01", NA, "at least 2026-08-25")),
                c("First seen 2026-08-25 · board unchanged since 2026-09-01", "2026-11-01",
                  "Board unchanged since at least 2026-08-25"))
+  # The date already shown: "since then" (Scobey's cell read "...at least 2026-08-25 · board unchanged since 2026-08-25").
+  expect_equal(note_board_unchanged(c("On the board since at least 2026-08-25", "First seen 2026-09-15"),
+                                    c("2026-08-25", "at least 2026-09-15")),
+               c("On the board since at least 2026-08-25 · board unchanged since then",
+                 "First seen 2026-09-15 · board unchanged since then"))
   expect_equal(board_unchanged_note(0), "")
   expect_match(board_unchanged_note(1), "^1 posting comes from .* lists it, so it counts")
   expect_match(board_unchanged_note(91), "^91 postings come from .* 8 weeks or more")

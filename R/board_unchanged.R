@@ -79,14 +79,18 @@ add_board_unchanged_since <- function(cc, archive_dir, min_weeks = BOARD_UNCHANG
 #' @param posted The "Posted / listed" text (after [fill_first_seen()]).
 #' @param since `Board_Unchanged_Since` ([add_board_unchanged_since()]); NA or blank leaves `posted` as it is.
 #' @return Character vector: `posted`, followed by [BOARD_UNCHANGED_LABEL] and the date where `since` is set
-#'   ("Board unchanged since <date>" where `posted` is blank).
+#'   ("Board unchanged since <date>" where `posted` is blank; "since then" where `posted` already ends with that
+#'   date, as "On the board since at least 2026-08-25" does for most boards first read the week they froze).
 #' @export
 note_board_unchanged <- function(posted, since) {
   posted <- as.character(posted)
   since <- as.character(since)
   set <- !is.na(since) & nzchar(trimws(since))
   blank <- is.na(posted) | !nzchar(trimws(posted))
-  posted[set & !blank] <- paste0(posted[set & !blank], BOARD_UNCHANGED_LABEL, since[set & !blank])
+  date <- sub("^at least ", "", since)
+  same <- set & !blank & endsWith(dplyr::coalesce(posted, ""), dplyr::coalesce(date, "\u001f"))
+  posted[same] <- paste0(posted[same], BOARD_UNCHANGED_LABEL, "then")
+  posted[set & !blank & !same] <- paste0(posted[set & !blank & !same], BOARD_UNCHANGED_LABEL, since[set & !blank & !same])
   posted[set & blank] <- paste0("Board unchanged since ", since[set & blank])
   posted
 }

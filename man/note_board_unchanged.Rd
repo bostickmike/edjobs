@@ -13,7 +13,8 @@ note_board_unchanged(posted, since)
 }
 \value{
 Character vector: \code{posted}, followed by \link{BOARD_UNCHANGED_LABEL} and the date where \code{since} is set
-("Board unchanged since \if{html}{\out{<date>}}" where \code{posted} is blank).
+("Board unchanged since \if{html}{\out{<date>}}" where \code{posted} is blank; "since then" where \code{posted} already ends with that
+date, as "On the board since at least 2026-08-25" does for most boards first read the week they froze).
 }
 \description{
 Add the "board unchanged since" note to "Posted / listed"
