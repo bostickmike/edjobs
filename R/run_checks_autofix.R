@@ -367,7 +367,9 @@ corroborate_drift_step <- function(flagged_path = "/tmp/drift_flagged.csv", resu
       b$Page$navigate(url, wait_ = TRUE)
       b$Page$loadEventFired(wait_ = TRUE)
       Sys.sleep(2.5)
-      b$Runtime$evaluate("document.body.innerText")$result$value
+      value <- b$Runtime$evaluate("document.body.innerText")$result$value
+      # No body text -> undefined -> NULL; keep `text` one string so every step below can read it.
+      if (is.character(value) && length(value) == 1) value else NA_character_
     }
   }
   results <- data.frame(name = character(0), type = character(0), mean_count = numeric(0),
@@ -407,6 +409,7 @@ corroborate_drift_step <- function(flagged_path = "/tmp/drift_flagged.csv", resu
       verdict <- "no_url_available"
     } else {
       text <- tryCatch(render(url), error = function(e) NA_character_)
+      if (!is.character(text) || length(text) != 1) text <- NA_character_
       verdict <- score_page_text_for_job_signal(text)
       # The page is already rendered: ask an LLM what postings it sees (no key -> no-op).
       llm_titles <- tryCatch(llm_titles_from_page_text(text, url = url), error = function(e) NULL)

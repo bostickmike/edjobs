@@ -202,6 +202,11 @@ test_that("score_page_text_for_job_signal returns inconclusive for NA or empty i
   expect_equal(score_page_text_for_job_signal(NA_character_), "inconclusive")
   expect_equal(score_page_text_for_job_signal(""), "inconclusive")
   expect_equal(score_page_text_for_job_signal("   "), "inconclusive")
+  # A page with no body text renders to NULL (MT run 2026-12-03 crashed on it).
+  expect_equal(score_page_text_for_job_signal(NULL), "inconclusive")
+  expect_equal(score_page_text_for_job_signal(character(0)), "inconclusive")
+  expect_equal(score_page_text_for_job_signal(list()), "inconclusive")
+  expect_equal(score_page_text_for_job_signal(c("Apply now", "JobID")), "inconclusive")
 })
 
 # --- LLM corroboration (Tier 2b) ----------------------------------------
