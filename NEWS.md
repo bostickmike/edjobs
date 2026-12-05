@@ -1,3 +1,17 @@
+# edjobs 0.169.0
+
+* `rehearse(repo_dir)`: a local rehearsal of a state's weekly data refresh, for any state (Mike 12-04: "make it
+  generic in edjobs and rehearse Utah"). It runs `rehearsal_steps()`, the data steps of `weekly-run.yml` with the
+  workflow's own skips (a state without the duration-spells scripts, as Utah, skips that step instead of failing), and
+  reads the state's `app_dir`, `rmd`, `timezone` and `state_checks` from its `weekly-scrape.yml`
+  (`read_weekly_inputs()`, needs yaml). The scratch copy keeps `.git`, so the posting-spells step fetches the presence
+  branch and the salary check compares with HEAD, as on GitHub. Checks that the installed edjobs is the repo's pin
+  installed with pak, clears last rehearsal's files in /tmp, runs the first test suite alongside the render, runs
+  every step after a failure, and writes the log, `steps.csv` and the drift report next to the scratch copy.
+  `test-rehearsal.R` fails when a named step of `weekly-run.yml` is neither rehearsed nor in
+  `rehearsal_github_only_steps()`, or when the two disagree on order or on which steps block. Replaces the workspace's
+  `claude-notes/dryrun.sh`.
+
 # edjobs 0.168.0
 
 * "Last seen on its board" in the K-12 Jobs table (Mike 12-04: show the date, don't hide postings between runs).
