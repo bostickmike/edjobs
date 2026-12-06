@@ -362,12 +362,15 @@ check_title_quality_step <- function(app_dir = NULL, today = format(Sys.Date(), 
 #' @param scrape_log_path This run's scrape log: a silent source whose latest attempt errored is listed with the
 #'   error, acknowledged or not.
 #' @param fetch Fetches a board page for the `Empty_Text` check (a function of a URL returning HTML).
+#' @param coverage_path The coverage calendar: a silent source whose own board read postings in each of the runs
+#'   (`silent_sources_read_rows()`) is listed apart, not as needing a look (2026-12-05).
 #' @return The silent sources, invisibly.
 #' @export
 check_silent_sources_step <- function(app_dir = NULL, today = format(Sys.Date(), "%Y-%m-%d"), n_runs = 4,
                                       skip_platforms = character(0), ack_file = "silent_sources_acknowledged.csv",
                                       out_csv = "/tmp/silent_sources.csv", report_path = "/tmp/drift_report.md",
-                                      scrape_log_path = "scrape_log.csv", fetch = fetch_board_html) {
+                                      scrape_log_path = "scrape_log.csv", fetch = fetch_board_html,
+                                      coverage_path = "coverage_calendar.csv") {
   config <- current_state_config()
   feed_label <- config$feed$label
   runs <- function(dir, pattern) {
@@ -399,6 +402,12 @@ check_silent_sources_step <- function(app_dir = NULL, today = format(Sys.Date(),
     transform(find_silent_sources(k12_counts, k12_sources, n_runs, ack_for("K-12")), type = rep("K-12", length(source))),
     transform(find_silent_sources(he_counts, he_sources, n_runs, ack_for("Higher Ed")), type = rep("Higher Ed", length(source)))
   )
+  # A silent source whose own board read postings in each of those runs is working (its rows were all kept as
+  # another source's, such as the statewide feed's copy): listed apart (silent_sources_read_rows()).
+  coverage <- if (file.exists(coverage_path)) utils::read.csv(coverage_path, stringsAsFactors = FALSE) else NULL
+  silent$read_rows <- silent_sources_read_rows(silent, coverage,
+                                               list(`K-12` = utils::tail(names(k12_counts), n_runs),
+                                                    `Higher Ed` = utils::tail(names(he_counts), n_runs)))
   # This run's scrape errors (a CyberSchool page with no jobs list, a dead link): an acknowledgement says a board is
   # really empty, not that it may break, so a silent source whose latest attempt errored is listed either way.
   scrape_log <- if (file.exists(scrape_log_path)) utils::read.csv(scrape_log_path, stringsAsFactors = FALSE) else data.frame()
@@ -421,6 +430,8 @@ check_silent_sources_step <- function(app_dir = NULL, today = format(Sys.Date(),
               sum(silent$acknowledged & (is.na(silent$scrape_error) | !nzchar(silent$scrape_error)) &
                     (is.na(silent$empty_check) | !nzchar(silent$empty_check))),
               length(k12_counts), length(he_counts)))
+  if (any(!is.na(silent$read_rows))) cat("Read postings each run but kept none as their own: ",
+                                          paste(silent$source[!is.na(silent$read_rows)], collapse = ", "), "\n", sep = "")
   if (length(stale_ack)) cat("Acknowledged but producing rows again (remove from ", ack_file, "): ",
                              paste(stale_ack, collapse = ", "), "\n", sep = "")
   if (nrow(silent) > 0) print(silent, row.names = FALSE)

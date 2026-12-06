@@ -13,7 +13,8 @@ build_silent_sources_report_markdown(
 }
 \arguments{
 \item{silent}{\code{find_silent_sources()}'s result with a \code{type} column ("K-12" / "Higher Ed"), and optionally
-\code{scrape_error} (this run's error for the source; an errored source is listed even when acknowledged).}
+\code{scrape_error} (this run's error for the source; an errored source is listed even when acknowledged) and
+\code{read_rows} (\code{silent_sources_read_rows()}: a source whose board read postings in every run is listed apart).}
 
 \item{n_runs}{The runs the sources were silent in.}
 
@@ -22,7 +23,7 @@ build_silent_sources_report_markdown(
 \item{ack_file}{The acknowledgement file named in the text.}
 }
 \value{
-Markdown lines; none when every silent source is acknowledged and none errored.
+Markdown lines; none when every silent source is acknowledged and none errored or read postings.
 }
 \description{
 The drift-report section for silent sources

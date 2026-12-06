@@ -63,6 +63,80 @@ test_that("check_silent_sources_step counts board rows, not the feed's, and read
   expect_false(any(grepl("Acked|NoBoard|Busy", md)))
 })
 
+test_that("silent_sources_read_rows counts a source's own board read ok with rows in every run", {
+  silent <- data.frame(source = c("Sheridan3", "Gone", "Missoula", "Gap", "Lake College"), acknowledged = FALSE,
+                       last_with_rows = NA, type = c("K-12", "K-12", "Higher Ed", "K-12", "Higher Ed"))
+  runs <- c("2026-11-20", "2026-11-27", "2026-12-04")
+  cov <- rbind(
+    data.frame(Run_Date = runs, Segment = "K-12", Entity = "Sheridan3", Source = "Sheridan3", Status = "ok", N_Rows = c(2, 3, 2)),
+    data.frame(Run_Date = runs, Segment = "K-12", Entity = "Gone", Source = "Gone", Status = c("ok", "empty", "ok"), N_Rows = c(1, 0, 1)),
+    # a shared board's rows say nothing about this source's own
+    data.frame(Run_Date = runs, Segment = "HE", Entity = "Missoula", Source = "University; Interfolio", Status = "ok", N_Rows = 56),
+    # a run with no coverage row is not a run the board read
+    data.frame(Run_Date = runs[-2], Segment = "K-12", Entity = "Gap", Source = "Gap", Status = "ok", N_Rows = 4),
+    data.frame(Run_Date = c("2026-11-21", "2026-11-28", "2026-12-05"), Segment = "HE", Entity = "Lake College",
+               Source = "Lake College", Status = "ok", N_Rows = 5))
+  r <- silent_sources_read_rows(silent, cov, list(`K-12` = runs, `Higher Ed` = c("2026-11-21", "2026-11-28", "2026-12-05")))
+  expect_identical(r, c(2L, NA, NA, NA, 5L))
+  expect_identical(silent_sources_read_rows(silent, NULL, list()), rep(NA_integer_, 5))
+  expect_identical(silent_sources_read_rows(silent[0, ], cov, list()), integer(0))
+})
+
+test_that("the report lists a source whose board read postings apart, not as needing a look", {
+  silent <- data.frame(source = c("Zurich", "Sheridan3", "Acked"), acknowledged = c(FALSE, FALSE, TRUE),
+                       last_with_rows = c(NA, "2026-11-06", NA), type = "K-12", read_rows = c(NA, 2L, 3L))
+  md <- build_silent_sources_report_markdown(silent, 4, date = "2026-12-04")
+  expect_true("- **Zurich** (K-12): no rows in any archived weekly run" %in% md)
+  expect_false(any(grepl("^- \\*\\*Sheridan3", md)))
+  expect_true(any(grepl("kept none as their own .*Sheridan3 \\(K-12, at least 2 a run\\)", md)))
+  expect_false(any(grepl("Acked \\(", md)))
+  # only read sources: a short section, no "check the page" text
+  md2 <- build_silent_sources_report_markdown(silent[2, ], 4, date = "2026-12-04")
+  expect_match(md2[1], "no rows of their own")
+  expect_false(any(grepl("Check the page", md2)))
+  expect_true(any(grepl("Sheridan3", md2)))
+  # the drift issue's at-a-glance block doesn't name it as a section to read
+  parsed <- parse_drift_report(c("---", md2))
+  expect_length(parsed$unitemized, 0)
+  expect_identical(nrow(parsed$items), 0L)
+  # an errored read source is still listed with its error
+  e <- transform(silent[2, ], scrape_error = "HTTP 500")
+  expect_true(any(grepl("^- \\*\\*Sheridan3.*HTTP 500", build_silent_sources_report_markdown(e, 4))))
+})
+
+test_that("check_silent_sources_step lists a board that read postings apart, from coverage_calendar.csv", {
+  dir <- withr::local_tempdir()
+  withr::local_dir(dir)
+  dir.create("Archivek12_Data"); dir.create("Archived_HE_Data")
+  feed <- "Statewide feed"
+  days <- c("2026-11-02", "2026-11-09", "2026-11-16")
+  for (d in days) {
+    utils::write.csv(data.frame(title = c("Teacher", "Aide", "Clerk"), District = c("Busy", "OnFeed", "Broken"),
+                                Posting_Source = c("Busy board", feed, feed)),
+                     file.path("Archivek12_Data", paste0("combined_", d, ".csv")), row.names = FALSE)
+    writexl::write_xlsx(data.frame(Title = "Dean", Institution = "College A"),
+                        file.path("Archived_HE_Data", paste0("hedata_", d, ".xlsx")))
+  }
+  utils::write.csv(data.frame(District = c("Busy", "OnFeed", "Broken"), Platform = "X"), "k12_district_registry.csv", row.names = FALSE)
+  utils::write.csv(data.frame(Institution = "College A"), "he_institution_registry.csv", row.names = FALSE)
+  utils::write.csv(rbind(
+    data.frame(Run_Date = days, Segment = "K-12", Entity = "OnFeed", Source = "OnFeed", Status = "ok", N_Rows = 1, Error = NA),
+    data.frame(Run_Date = days, Segment = "K-12", Entity = "Broken", Source = "Broken", Status = "empty", N_Rows = 0, Error = NA)),
+    "coverage_calendar.csv", row.names = FALSE)
+  old <- current_state_config(); withr::defer(set_state_config(old))
+  set_state_config(state_config("Test", "99", "app", feed = list(short_name = "F", label = feed, url = "https://example.org", discrepancy_file = "d.csv")))
+  rep <- file.path(dir, "report.md")
+  out <- utils::capture.output(res <- suppressMessages(
+    check_silent_sources_step(today = "2026-11-16", n_runs = 3, out_csv = file.path(dir, "s.csv"), report_path = rep)))
+  expect_identical(res$source, c("OnFeed", "Broken"))
+  expect_identical(res$read_rows, c(1L, NA))
+  md <- readLines(rep)
+  expect_true("- **Broken** (K-12): no rows in any archived weekly run" %in% md)
+  expect_false(any(grepl("^- \\*\\*OnFeed", md)))
+  expect_true(any(grepl("OnFeed \\(K-12, at least 1 a run\\)", md)))
+  expect_true(any(grepl("kept none as their own: OnFeed", out)))
+})
+
 test_that("a silent source whose scrape errored this run is listed, acknowledged or not", {
   # An acknowledgement says the board is really empty; an error means it may be broken (test-kit item 6).
   silent <- data.frame(source = c("Clancy", "Zurich", "Saco"), acknowledged = c(TRUE, FALSE, TRUE),

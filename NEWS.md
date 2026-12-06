@@ -1,3 +1,13 @@
+# edjobs 0.172.0
+
+* The silent-source check (`check_silent_sources_step()`) reads `coverage_calendar.csv`: a source with no rows of its
+  own in the last weekly runs whose own board read postings (`ok`, rows > 0) in each of them is listed apart, in one
+  line, not as needing a look (`silent_sources_read_rows()`; Mike chose option A, 2026-12-05). Wyoming's Sheridan
+  County SD 3 read 2 postings every run since 11-13, all also on WSBA, whose copy is kept, so it was flagged as silent
+  (drift #4). A source on a shared board (Missoula College on UM's boards) doesn't count: its board's rows say nothing
+  about its own. The section with only such sources is a summary section, left out of the drift issue's at-a-glance
+  block. Replayed on 12-05: WY lists nothing as needing a look; MT unchanged.
+
 # edjobs 0.171.0
 
 * The daily presence check keys a posting as `k12_posting_identity()` does: the link's job number, else the fetcher's
