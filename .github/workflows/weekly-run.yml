@@ -66,6 +66,10 @@ on:
         description: Install edjobs at this git ref instead of the caller's EDJOBS_VERSION (for testing a branch)
         type: string
         default: ''
+      deploy_branch:
+        description: The branch Connect Cloud deploys the app from; after the run, it is moved up to main ('' = none)
+        type: string
+        default: ''
     secrets:
       CENSUS_API_KEY:
         required: false
@@ -545,3 +549,20 @@ jobs:
           # claude-autofix.yml once (2026-11-11).
           AUTOFIX_CLAUDE_FALLBACK: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
         run: Rscript .github/scripts/file_autofix_issues.R
+
+      # Connect Cloud deploys a state's app from its deploy branch, not main (Mike, 2026-12-06): every push to the
+      # connected branch redeploys, and main took ~44 pushes a week on MT (2026-10-11 to 12-06). Once a run, this step
+      # moves deploy up to main's tip, so the app gets the run's data, and any app change merged since, in one
+      # redeploy. Fast-forward only: a deploy branch with commits main lacks (or a missing one) fails this step
+      # instead of being overwritten. Through the API, not git push: this checkout is shallow, and git refuses to push
+      # over a tip it doesn't have ("fetch first", tried 2026-12-06); GitHub checks the fast-forward itself. Last,
+      # after the data push, so a failure here loses no data. main only, like the step above.
+      - name: Move the deploy branch up to main
+        if: github.ref == 'refs/heads/main' && inputs.deploy_branch != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_BRANCH: ${{ inputs.deploy_branch }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$DEPLOY_BRANCH" -f sha="$sha" -F force=false \
+            --jq '"\(env.DEPLOY_BRANCH) is at \(.object.sha)"'

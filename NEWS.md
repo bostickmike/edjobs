@@ -1,3 +1,10 @@
+# edjobs 0.173.0
+
+* `weekly-run.yml` takes a `deploy_branch` input. When a state sets it, the run's last step moves that branch up to
+  main's tip (fast-forward only), after the data push. Connect Cloud then deploys the app from that branch instead of
+  main (Mike, 2026-12-06), so the app redeploys once a run, plus whenever main is pushed to it by hand, instead of on
+  every push to main (~44 a week on MT, 2026-10-11 to 12-06). A state without the input is unchanged.
+
 # edjobs 0.172.0
 
 * The silent-source check (`check_silent_sources_step()`) reads `coverage_calendar.csv`: a source with no rows of its

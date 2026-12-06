@@ -26,7 +26,8 @@ rehearsal_github_only_steps <- function() {
     "Verify the monitoring steps themselves didn't crash",
     "File or update a GitHub Issue if anything needs a human look",
     "Commit and push if anything changed",
-    "File per-source auto-fix issues for the auto-fix agent"
+    "File per-source auto-fix issues for the auto-fix agent",
+    "Move the deploy branch up to main"
   )
 }
 
