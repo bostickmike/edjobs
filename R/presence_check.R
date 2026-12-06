@@ -176,8 +176,11 @@ presence_today <- function(tz = state_timezone()) as.Date(format(Sys.time(), tz 
 #' Reads the columns the platform fetchers return: `title`/`Title`, and
 #' `url`/`Link`, or AppliTrack's `job_id` (made into the posting link the
 #' weekly run stores, [applitrack_posting_url()], with the tenant from the
-#' call's first argument). Rows whose link isn't a per-posting one keep an NA
-#' `Link_Key`; a key repeated on the board is kept once.
+#' call's first argument), and the fetcher's own `posting_id`/`Posting_ID`.
+#' `Link_Key` is the key [k12_posting_identity()] gives a stable posting (the
+#' link's job number, else the fetcher's ID, else the posting's own page; since
+#' 0.171.0, before which only the first); NA for a board page. A key repeated on
+#' the board is kept once.
 #' @param result A `fetch_*` result.
 #' @param call The `resolve_scraper_call()` it came from.
 #' @return data.frame(title, url, Link_Key).
@@ -189,7 +192,12 @@ presence_rows <- function(result, call) {
   title <- pick(c("title", "Title"))
   url <- if ("job_id" %in% names(result)) applitrack_posting_url(as.character(call$args[[1]]), as.character(result$job_id))
          else pick(c("url", "Link"))
-  out <- data.frame(title = title, url = url, Link_Key = k12_link_posting_id(url), stringsAsFactors = FALSE)
+  # The key k12_posting_identity() gives a stable posting: the link's job number, else the fetcher's own ID (Canyons,
+  # dsdjobs, Nimble, Teachers-Teachers ...), else the posting's own page; a key two titles share is a board page.
+  # The first is the only one the five ATS platforms give, so their keys are as before (2026-12-05).
+  source_id <- k12_source_posting_id(pick(c("posting_id", "Posting_ID")))
+  key <- dplyr::coalesce(k12_link_posting_id(url), source_id, k12_page_posting_id(url))
+  out <- data.frame(title = title, url = url, Link_Key = drop_board_page_ids(key, title), stringsAsFactors = FALSE)
   out[is.na(out$Link_Key) | !duplicated(out$Link_Key), , drop = FALSE]
 }
 

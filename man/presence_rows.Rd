@@ -18,7 +18,10 @@ data.frame(title, url, Link_Key).
 Reads the columns the platform fetchers return: \code{title}/\code{Title}, and
 \code{url}/\code{Link}, or AppliTrack's \code{job_id} (made into the posting link the
 weekly run stores, \code{\link[=applitrack_posting_url]{applitrack_posting_url()}}, with the tenant from the
-call's first argument). Rows whose link isn't a per-posting one keep an NA
-\code{Link_Key}; a key repeated on the board is kept once.
+call's first argument), and the fetcher's own \code{posting_id}/\code{Posting_ID}.
+\code{Link_Key} is the key \code{\link[=k12_posting_identity]{k12_posting_identity()}} gives a stable posting (the
+link's job number, else the fetcher's ID, else the posting's own page; since
+0.171.0, before which only the first); NA for a board page. A key repeated on
+the board is kept once.
 }
 \keyword{internal}

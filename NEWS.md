@@ -1,3 +1,13 @@
+# edjobs 0.171.0
+
+* The daily presence check keys a posting as `k12_posting_identity()` does: the link's job number, else the fetcher's
+  own `Posting_ID`, else the posting's own page, and not a key two titles share on the board (the rule is now
+  `drop_board_page_ids()`, used by both). Before, only the link's job number counted, so only AppliTrack, SchoolSpring,
+  TedK12, Tyler Portico and Red Rover boards could be tracked; their keys are unchanged. For Utah (Mike 2026-12-05,
+  option A's second step) this adds Canyons, dsdjobs, ERPLinq, Nimble, Teachers-Teachers, Paycom, BambooHR and Edlio:
+  their links held in 888 of 889 consecutive sightings over the 12-01 to 12-05 updates.
+  `posting_presence_key()` gives an app's `.Link_Key` from `Posting_ID`.
+
 # edjobs 0.170.1
 
 * `rehearse()` no longer copies a working-tree `scrape_log.csv` (gitignored, so GitHub's checkout starts every run
