@@ -64,6 +64,19 @@ k12_page_posting_id <- function(url) {
 # The link IDs k12_link_posting_id() and k12_source_posting_id() give: a platform's own job number (or GUID).
 K12_NUMBERED_LINK_ID_RX <- "^(applitrack|schoolspring|paylocity|redrover|tedk12|tylerportico|tylermunis|bamboohr):"
 
+# A link held by two titles in one run is a board page, not a posting's -- except a platform job number, which names
+# one posting however the title is worded (WY 08-01 to 11-27: 62 of 62 such cases were one posting, a WSBA copy
+# with "Closes 1/24" added, a title edited between two link forms, or one Red Rover opening listed twice). Shared by
+# k12_posting_identity() and the daily presence check (presence_rows()), so both key a posting alike.
+drop_board_page_ids <- function(link_id, title, run = rep("", length(link_id))) {
+  t <- spell_key(title)
+  numbered <- !is.na(link_id) & grepl(K12_NUMBERED_LINK_ID_RX, link_id)
+  shared <- !is.na(link_id) & !numbered &
+    stats::ave(t, run, link_id, FUN = function(x) length(unique(x)) > 1) == "TRUE"
+  link_id[shared] <- NA_character_
+  link_id
+}
+
 #' One ID per posting per run
 #'
 #' A posting's ID is its own per-posting link ([k12_link_posting_id()], else the fetcher's [k12_source_posting_id()],
@@ -112,13 +125,7 @@ k12_posting_identity <- function(rows, run = NULL, link_id = NULL, board = NULL)
   run <- as.character(run)
   stopifnot(length(link_id) == n, length(board) == n, length(run) == n)
   t <- spell_key(rows$title)
-  # A link held by two titles in one run is a board page, not a posting's -- except a platform job number, which names
-  # one posting however the title is worded (WY 08-01 to 11-27: 62 of 62 such cases were one posting, a WSBA copy
-  # with "Closes 1/24" added, a title edited between two link forms, or one Red Rover opening listed twice).
-  numbered <- !is.na(link_id) & grepl(K12_NUMBERED_LINK_ID_RX, link_id)
-  shared <- !is.na(link_id) & !numbered &
-    stats::ave(t, run, link_id, FUN = function(x) length(unique(x)) > 1) == "TRUE"
-  link_id[shared] <- NA_character_
+  link_id <- drop_board_page_ids(link_id, rows$title, run)
   stable <- !is.na(link_id)
   posted <- as.character(rows$date_posted)
   posted[is.na(posted)] <- ""
@@ -128,4 +135,16 @@ k12_posting_identity <- function(rows, run = NULL, link_id = NULL, board = NULL)
   rows$Posting_Identity_Method <- ifelse(stable, "Stable per-posting ID",
                                          "Source fallback: district + board + title + posted date")
   rows
+}
+
+#' A K-12 row's key in the daily presence check
+#'
+#' The row's `Posting_ID` when it is a stable per-posting ID (the key [presence_rows()] gives the same posting on its
+#' board), else `NA`. For an app's `.Link_Key` (`posting_last_seen()`); Utah since 0.171.0. Montana and Wyoming pass
+#' [k12_link_posting_id()] of the link, the same key on the platforms their daily check reads.
+#' @param posting_id,method `Posting_ID` and `Posting_Identity_Method` from [k12_posting_identity()].
+#' @return Character vector.
+#' @export
+posting_presence_key <- function(posting_id, method) {
+  ifelse(!is.na(method) & method == "Stable per-posting ID", as.character(posting_id), NA_character_)
 }

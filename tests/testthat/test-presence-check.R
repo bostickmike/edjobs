@@ -31,6 +31,29 @@ test_that("presence_rows reads each fetcher's columns into title, link and key",
   expect_equal(nrow(presence_rows(data.frame(), list(args = list()))), 0)
 })
 
+test_that("presence_rows keys a posting as k12_posting_identity() does: fetcher IDs and own pages too (0.171.0)", {
+  # Utah 2026-12-05: Canyons, dsdjobs, Nimble, ERPLinq, Teachers-Teachers, BambooHR give their own Posting_ID;
+  # Paycom and Edlio links are the posting's own page.
+  ut <- presence_rows(data.frame(
+    Title = c("Aide", "Cook", "Para", "Sub pool", "Sub pool 2"),
+    Posting_ID = c("canyons:licensed:25533", "dsdjobs:28712", NA, NA, NA),
+    Link = c("https://jobs.canyonsdistrict.org/hr/viewjob.cfm?jid=25533", "https://www.dsdjobs.net/announcement/28712",
+             "https://www.paycomonline.net/v4/ats/web.php/portal/AB12/jobs/267373",
+             "https://www.example-sd.org/jobs/substitutes", "https://www.example-sd.org/jobs/substitutes")),
+    list(args = list()))
+  expect_equal(ut$Link_Key, c("canyons:licensed:25533", "dsdjobs:28712",
+                              "url:https://www.paycomonline.net/v4/ats/web.php/portal/ab12/jobs/267373", NA, NA))
+  # The same rows through k12_posting_identity(): its stable IDs are the check's keys.
+  rows <- data.frame(District = "D", title = ut$title, url = ut$url, date_posted = "",
+                     posting_id = c("canyons:licensed:25533", "dsdjobs:28712", NA, NA, NA))
+  id <- k12_posting_identity(rows)
+  expect_equal(posting_presence_key(id$Posting_ID, id$Posting_Identity_Method), ut$Link_Key)
+  # The five ATS platforms' keys are unchanged: the link's job number comes first.
+  at <- presence_rows(data.frame(title = "T", url = "https://x.schoolspring.com/jobs/9", Posting_ID = "other:1"),
+                      list(args = list()))
+  expect_equal(at$Link_Key, "schoolspring:9")
+})
+
 day <- as.Date("2026-11-16")
 chk <- function(dates, status = "ok", district = "A") {
   data.frame(Date = as.Date(dates), Board = district, Platform = "P", Status = status, N_Postings = 1L,
