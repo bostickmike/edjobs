@@ -70,6 +70,10 @@ on:
         description: The branch Connect Cloud deploys the app from; after the run, it is moved up to main ('' = none)
         type: string
         default: ''
+      data_branch:
+        description: The branch the app's data files are published to for published_app_dir() ('' = none)
+        type: string
+        default: ''
     secrets:
       CENSUS_API_KEY:
         required: false
@@ -549,6 +553,40 @@ jobs:
           # claude-autofix.yml once (2026-11-11).
           AUTOFIX_CLAUDE_FALLBACK: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
         run: Rscript .github/scripts/file_autofix_issues.R
+
+      # The app's data on its own branch (Mike, 2026-12-06, decision 1: separate the app from the data): every tracked
+      # .csv and .xlsx at the top of the app folder, as just pushed to main, plus published_manifest.csv (sizes, MD5s,
+      # run date; edjobs::write_published_manifest()). The app reads this set when it starts (published_app_dir(),
+      # all or nothing) and falls back to its bundled copy. One commit a run on top of the branch's tip (created as an
+      # orphan the first time), so the branch keeps each run's set. Before the deploy move, so the redeployed app finds
+      # this run's set; main only.
+      - name: Publish the app's data to the data branch
+        if: github.ref == 'refs/heads/main' && inputs.data_branch != ''
+        env:
+          DATA_BRANCH: ${{ inputs.data_branch }}
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/published-data"; wt="$RUNNER_TEMP/data-worktree"
+          rm -rf "$stage" "$wt"; git worktree prune; mkdir -p "$stage"
+          git fetch -q origin main
+          main_sha=$(git rev-parse FETCH_HEAD)
+          git ls-tree --name-only "$main_sha" -- "$APP_DIR/" | grep -iE '\.(csv|xlsx)$' | while read -r f; do
+            git show "$main_sha:$f" > "$stage/$(basename "$f")"
+          done
+          Rscript -e 'edjobs::write_published_manifest(commandArgs(TRUE)[1])' "$stage"
+          if git fetch -q --depth=1 origin "$DATA_BRANCH"; then
+            git worktree add -q --detach "$wt" FETCH_HEAD
+          else
+            git worktree add -q --detach "$wt"
+            git -C "$wt" checkout -q --orphan "$DATA_BRANCH"
+          fi
+          git -C "$wt" rm -rfq --ignore-unmatch .
+          cp "$stage"/* "$wt"/
+          git -C "$wt" add -A
+          if git -C "$wt" diff --cached --quiet; then echo "The data branch already holds this set"; exit 0; fi
+          git -C "$wt" commit -q -m "Published data, run of $(date -u +%Y-%m-%d) (main ${main_sha:0:7})"
+          git -C "$wt" push -q origin "HEAD:refs/heads/$DATA_BRANCH"
+          echo "$DATA_BRANCH: $(ls "$stage" | wc -l) files, $(du -sh "$stage" | cut -f1)"
 
       # Connect Cloud deploys a state's app from its deploy branch, not main (Mike, 2026-12-06): every push to the
       # connected branch redeploys, and main took ~44 pushes a week on MT (2026-10-11 to 12-06). Once a run, this step
