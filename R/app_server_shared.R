@@ -48,6 +48,9 @@ dashboard_server_shared <- function(input, output, session, data, state_name, fe
   combineddata <- data[["combineddata"]]
   data_dictionary <- data[["data_dictionary"]]
   DATA_LOAD_ISSUES <- data[["DATA_LOAD_ISSUES"]]
+  # The folder the app read its data from (published_app_dir(), edjobs 0.174.0); the download buttons serve its files.
+  DATA_DIR <- if (is.null(data[["DATA_DIR"]])) "." else data[["DATA_DIR"]]
+  data_file <- function(f) file.path(DATA_DIR, f)
   HE_CATEGORY_COLORS_AGG <- data[["HE_CATEGORY_COLORS_AGG"]]
   HE_CATEGORY_COLORS_DETAIL <- data[["HE_CATEGORY_COLORS_DETAIL"]]
   he_faculty_counts <- data[["he_faculty_counts"]]
@@ -212,57 +215,57 @@ dashboard_server_shared <- function(input, output, session, data, state_name, fe
   output$download_history_k12 <- shiny::downloadHandler(
     filename = function() { paste0(file_prefix, "_k12_historical_archive_", Sys.Date(), ".csv") },
     content = function(file) {
-      file.copy("k12jobanalysis.csv", file)
+      file.copy(data_file("k12jobanalysis.csv"), file)
     }
   )
 
   output$download_district_benchmarks <- shiny::downloadHandler(
     filename = function() { paste0(file_prefix, "_district_profiles_", Sys.Date(), ".csv") },
     content = function(file) {
-      file.copy("salarymap2.csv", file)
+      file.copy(data_file("salarymap2.csv"), file)
     }
   )
 
   output$download_history_he <- shiny::downloadHandler(
     filename = function() { paste0(file_prefix, "_higher_ed_historical_archive_", Sys.Date(), ".csv") },
     content = function(file) {
-      file.copy("facultydata.csv", file)
+      file.copy(data_file("facultydata.csv"), file)
     }
   )
 
   output$download_he_benchmarks <- shiny::downloadHandler(
     filename = function() { paste0(file_prefix, "_higher_ed_profiles_", Sys.Date(), ".csv") },
     content = function(file) {
-      file.copy("salarymap.csv", file)
+      file.copy(data_file("salarymap.csv"), file)
     }
   )
 
   output$download_weekly_totals <- shiny::downloadHandler(
     filename = function() { paste0(file_prefix, "_k12_weekly_vacancy_series_", Sys.Date(), ".csv") },
     content = function(file) {
-      utils::write.csv(latest_snapshot_per_week(utils::read.csv("k12_district_weekly_totals.csv", fileEncoding = "UTF-8")), file, row.names = FALSE)
+      utils::write.csv(latest_snapshot_per_week(utils::read.csv(data_file("k12_district_weekly_totals.csv"), fileEncoding = "UTF-8")), file, row.names = FALSE)
     }
   )
 
   output$download_he_weekly_totals <- shiny::downloadHandler(
     filename = function() { paste0(file_prefix, "_he_weekly_vacancy_series_", Sys.Date(), ".csv") },
     content = function(file) {
-      utils::write.csv(latest_snapshot_per_week(utils::read.csv("he_institution_weekly_totals.csv", fileEncoding = "UTF-8")), file, row.names = FALSE)
+      utils::write.csv(latest_snapshot_per_week(utils::read.csv(data_file("he_institution_weekly_totals.csv"), fileEncoding = "UTF-8")), file, row.names = FALSE)
     }
   )
 
   output$download_spells <- shiny::downloadHandler(
     filename = function() { paste0(file_prefix, "_job_duration_spells_", Sys.Date(), ".csv") },
     content = function(file) {
-      file.copy("job_duration_spells.csv", file)
+      file.copy(data_file("job_duration_spells.csv"), file)
     }
   )
 
   output$download_he_spells <- shiny::downloadHandler(
     filename = function() { paste0(file_prefix, "_he_job_duration_spells_", Sys.Date(), ".csv") },
     content = function(file) {
-      if (file.exists("he_job_duration_spells.csv")) {
-        file.copy("he_job_duration_spells.csv", file)
+      if (file.exists(data_file("he_job_duration_spells.csv"))) {
+        file.copy(data_file("he_job_duration_spells.csv"), file)
       } else {
         utils::write.csv(data.frame(), file)
       }
@@ -272,7 +275,7 @@ dashboard_server_shared <- function(input, output, session, data, state_name, fe
   output$download_dictionary <- shiny::downloadHandler(
     filename = function() { paste0(file_prefix, "_data_dictionary_", Sys.Date(), ".csv") },
     content = function(file) {
-      file.copy("data_dictionary.csv", file)
+      file.copy(data_file("data_dictionary.csv"), file)
     }
   )
 
@@ -1484,7 +1487,7 @@ dashboard_server_shared <- function(input, output, session, data, state_name, fe
 #' @return Character vector of object names.
 #' @export
 dashboard_server_data_names <- function() {
-  c("ccdata", "combined_map_data", "combineddata", "data_dictionary", "DATA_LOAD_ISSUES",
+  c("ccdata", "combined_map_data", "combineddata", "data_dictionary", "DATA_DIR", "DATA_LOAD_ISSUES",
     "HE_CATEGORY_COLORS_AGG", "HE_CATEGORY_COLORS_DETAIL", "he_faculty_counts", "he_institution_weekly_totals",
     "he_job_duration_spells", "he_jobtype_weekly_totals", "he_new_this_week", "k12_new_this_week", "hesum_he", "hesum_he_agg",
     "HIDDEN_COLS", "IPEDS_SALARY_SOURCE_URL", "job_duration_spells", "K12_CATEGORY_COLORS_AGG",

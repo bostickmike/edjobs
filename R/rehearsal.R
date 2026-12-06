@@ -27,6 +27,7 @@ rehearsal_github_only_steps <- function() {
     "File or update a GitHub Issue if anything needs a human look",
     "Commit and push if anything changed",
     "File per-source auto-fix issues for the auto-fix agent",
+    "Publish the app's data to the data branch",
     "Move the deploy branch up to main"
   )
 }

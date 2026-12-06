@@ -1,3 +1,16 @@
+# edjobs 0.174.0
+
+* An app reads its data from the set the weekly run publishes on the state repo's `data` branch (Mike, 2026-12-06,
+  decision 1: separate the app from the data). `weekly-run.yml` takes a `data_branch` input: after the data push it
+  commits every tracked .csv and .xlsx at the top of the app folder, with `published_manifest.csv` (sizes, MD5s, run
+  date; `write_published_manifest()`), to that branch, before the deploy move. `published_app_dir()`, called once at
+  the top of `app.R`, downloads the set into a temporary folder and returns it, or returns the app's own folder when
+  the set can't be used (a failed or garbled download, a set lacking a bundled data file, or one older than the
+  bundled copy): all or nothing, never a mix of two runs. `published_data_note()` is the footer line then ("Showing
+  data from <date>; the latest update couldn't be loaded."). `dashboard_server_shared()`'s download buttons read
+  `data$DATA_DIR`. Under testthat, or with `EDJOBS_APP_DATA=bundled`, the bundled copy is read without the network,
+  so the state tests and the data-quality sweep (which sets it) check the working tree's files.
+
 # edjobs 0.173.0
 
 * `weekly-run.yml` takes a `deploy_branch` input. When a state sets it, the run's last step moves that branch up to

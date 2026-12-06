@@ -617,6 +617,10 @@ dq_check_app_categories <- function(app_dir, spec) {
                        "skip", "app.R or shiny not available")))
   }
   old <- getwd(); setwd(app_dir); on.exit(setwd(old), add = TRUE)
+  # The files this run wrote, never the set published on the data branch (published_app_dir(), 0.174.0).
+  old_data <- Sys.getenv("EDJOBS_APP_DATA", NA)
+  Sys.setenv(EDJOBS_APP_DATA = "bundled")
+  on.exit(if (is.na(old_data)) Sys.unsetenv("EDJOBS_APP_DATA") else Sys.setenv(EDJOBS_APP_DATA = old_data), add = TRUE)
   env <- new.env(parent = globalenv())
   suppressMessages(suppressWarnings(sys.source("app.R", envir = env)))
   # The palettes are edjobs exports (0.155.0): look them up as the app does, through the attached package.
