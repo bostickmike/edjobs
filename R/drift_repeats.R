@@ -10,8 +10,9 @@
 GLANCE_START <- "<!-- drift-glance-start -->"
 GLANCE_END <- "<!-- drift-glance-end -->"
 
-# Sections that repeat every run by design (feed totals, the safety-net summary), not flags.
-DRIFT_SUMMARY_SECTIONS <- "postings at districts we scrape directly|Safety Net Status Summary"
+# Sections that repeat every run by design (feed totals, the safety-net summary, boards that read postings but keep
+# none as their own: build_silent_sources_report_markdown()), not flags.
+DRIFT_SUMMARY_SECTIONS <- "postings at districts we scrape directly|Safety Net Status Summary|Sources with no rows of their own"
 
 #' Read a drift report: its flagged items, its sections, and which sections were cut short or have no items
 #'

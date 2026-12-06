@@ -13,7 +13,8 @@ check_silent_sources_step(
   out_csv = "/tmp/silent_sources.csv",
   report_path = "/tmp/drift_report.md",
   scrape_log_path = "scrape_log.csv",
-  fetch = fetch_board_html
+  fetch = fetch_board_html,
+  coverage_path = "coverage_calendar.csv"
 )
 }
 \arguments{
@@ -33,6 +34,9 @@ check_silent_sources_step(
 error, acknowledged or not.}
 
 \item{fetch}{Fetches a board page for the \code{Empty_Text} check (a function of a URL returning HTML).}
+
+\item{coverage_path}{The coverage calendar: a silent source whose own board read postings in each of the runs
+(\code{silent_sources_read_rows()}) is listed apart, not as needing a look (2026-12-05).}
 }
 \value{
 The silent sources, invisibly.

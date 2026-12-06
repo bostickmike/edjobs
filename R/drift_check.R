@@ -1455,6 +1455,36 @@ find_silent_sources <- function(counts, sources, n_runs = 4, acknowledged = char
              stringsAsFactors = FALSE)
 }
 
+#' Rows a silent source's own board read in the runs it was silent in
+#'
+#' A source can read postings every run and still keep no rows of its own: Wyoming keeps the WSBA copy of a
+#' district-page posting WSBA also lists, so a district whose postings are all on WSBA has none (Sheridan County SD 3,
+#' 2026-11-13 on; workspace `claude-notes/2026-12-05_silent-vs-coverage/`). Read from `coverage_calendar.csv`:
+#' only a row whose Entity is its own Source counts (a source on a shared board, such as Missoula College on UM's
+#' boards, logs the whole board's rows, which say nothing about its own).
+#' @param silent `find_silent_sources()`'s result with a `type` column ("K-12" / "Higher Ed").
+#' @param coverage The coverage calendar (`Run_Date`, `Segment` "K-12"/"HE", `Entity`, `Source`, `Status`, `N_Rows`).
+#' @param run_dates A list with `K-12` and `Higher Ed` elements: the weekly runs each segment was judged on.
+#' @return Per silent source, the fewest rows its board read in those runs when it read `ok` with rows in every
+#'   one of them; otherwise NA.
+#' @export
+silent_sources_read_rows <- function(silent, coverage, run_dates) {
+  out <- rep(NA_integer_, nrow(silent))
+  if (!nrow(silent) || is.null(coverage) || !nrow(coverage)) return(out)
+  seg <- c("K-12" = "K-12", "Higher Ed" = "HE")
+  own <- coverage[!is.na(coverage$Entity) & coverage$Entity == coverage$Source, , drop = FALSE]
+  for (i in seq_len(nrow(silent))) {
+    runs <- as.character(run_dates[[silent$type[i]]])
+    if (!length(runs)) next
+    c1 <- own[own$Segment == seg[[silent$type[i]]] & own$Entity == silent$source[i] &
+                as.character(own$Run_Date) %in% runs, , drop = FALSE]
+    n <- suppressWarnings(as.integer(c1$N_Rows))
+    ok <- !is.na(c1$Status) & c1$Status == "ok" & !is.na(n) & n > 0L
+    if (all(runs %in% as.character(c1$Run_Date[ok]))) out[i] <- min(n[ok])
+  }
+  out
+}
+
 #' A page's visible text, as the empty-text check reads it
 #'
 #' Scripts, styles and inline graphics removed, zero-width characters dropped, every run of spaces (thin and
@@ -1516,19 +1546,29 @@ fetch_board_html <- function(url) {
 #' The drift-report section for silent sources
 #'
 #' @param silent `find_silent_sources()`'s result with a `type` column ("K-12" / "Higher Ed"), and optionally
-#'   `scrape_error` (this run's error for the source; an errored source is listed even when acknowledged).
+#'   `scrape_error` (this run's error for the source; an errored source is listed even when acknowledged) and
+#'   `read_rows` (`silent_sources_read_rows()`: a source whose board read postings in every run is listed apart).
 #' @param n_runs The runs the sources were silent in.
 #' @param date The run date for the heading.
 #' @param ack_file The acknowledgement file named in the text.
-#' @return Markdown lines; none when every silent source is acknowledged and none errored.
+#' @return Markdown lines; none when every silent source is acknowledged and none errored or read postings.
 #' @export
 build_silent_sources_report_markdown <- function(silent, n_runs, date = Sys.Date(),
                                                  ack_file = "silent_sources_acknowledged.csv") {
   if (!"scrape_error" %in% names(silent)) silent$scrape_error <- rep(NA_character_, nrow(silent))
   if (!"empty_check" %in% names(silent)) silent$empty_check <- rep(NA_character_, nrow(silent))
+  if (!"read_rows" %in% names(silent)) silent$read_rows <- rep(NA_integer_, nrow(silent))
   errored <- (!is.na(silent$scrape_error) & nzchar(silent$scrape_error)) | (!is.na(silent$empty_check) & nzchar(silent$empty_check))
-  new <- silent[!silent$acknowledged | errored, , drop = FALSE]
-  if (nrow(new) == 0) return(character(0))
+  # Read postings every run, all kept from the feed (or as another source's rows): working, listed apart.
+  is_read <- !silent$acknowledged & !errored & !is.na(silent$read_rows)
+  read <- silent[is_read, , drop = FALSE]
+  read_lines <- if (nrow(read)) c("", paste0("Read postings in each of these runs but kept none as their own (for example, each one is ",
+    "also on the statewide feed, whose copy is kept): ",
+    paste(sprintf("%s (%s, at least %d a run)", read$source, read$type, read$read_rows), collapse = "; "), "."))
+  new <- silent[(!silent$acknowledged | errored) & !is_read, , drop = FALSE]
+  if (nrow(new) == 0 && nrow(read) == 0) return(character(0))
+  if (nrow(new) == 0) return(c(paste0("### Sources with no rows of their own in their last ", n_runs, " weekly runs (", date, ")"),
+                               read_lines[-1], ""))
   new <- new[order(new$type != "K-12", new$source), , drop = FALSE]
   since <- ifelse(is.na(new$last_with_rows), "no rows in any archived weekly run",
                   paste("last rows", new$last_with_rows))
@@ -1547,6 +1587,7 @@ build_silent_sources_report_markdown <- function(silent, n_runs, date = Sys.Date
           "if it is really empty."),
     "",
     sprintf("- **%s** (%s): %s", new$source, new$type, since),
+    read_lines,
     if (n_ack > 0) c("", sprintf("%d acknowledged silent source(s) not listed (`%s`).", n_ack, ack_file)),
     ""
   )
