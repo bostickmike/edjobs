@@ -1,3 +1,9 @@
+# edjobs 0.177.0
+
+* `is_placeholder_posting()` drops a board entry titled just "test" (any case): a draft left live on Montana's Box
+  Elder AppliTrack board (`boxelder`, 2026-12-08). Titles that only contain the word ("Test Preparation Teacher")
+  stay. No MT, WY or Utah CSV had such a title on 2026-12-08.
+
 # edjobs 0.176.0
 
 * Extra boards (Mike, 2026-12-08, option A of the workspace's `claude-notes/2026-12-08_second-boards/

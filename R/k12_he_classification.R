@@ -528,8 +528,8 @@ classify_k12_broad_category <- function(category) {
 #'
 #' Board entries that are not job openings: account-creation templates,
 #' "future/sample position" placeholders, student-teaching notices, volunteer applications, general
-#' application forms, postings marked "\[Internal\]" (current employees only), and a
-#' scraped table header ("Job Title"). Dropped before any count, in both the
+#' application forms, postings marked "\[Internal\]" (current employees only), a draft
+#' titled just "test", and a scraped table header ("Job Title"). Dropped before any count, in both the
 #' weekly pipeline and the rebuild-from-archive scripts. Standing applicant
 #' pools (e.g. "Applicant Pool - Substitute Teacher") are real, ongoing
 #' postings and are kept.
@@ -554,6 +554,9 @@ is_placeholder_posting <- function(title) {
            # Marked open to current employees only: an outside candidate can't apply (Weber SD's SchoolSpring titles).
            "\\[Internal\\]|",
            "^No Jobs|H-?1 ?B Hiring Notification|",
+           # A draft left live on the board (Box Elder, MT, AppliTrack `boxelder`, 2026-12-08: "test", posted 11/19).
+           # Whole title only: "Test Preparation Teacher" is a job. 0 such titles in MT/WY/Utah CSVs on 2026-12-08.
+           "^test$|",
            "^Job Title$"),
     t, ignore.case = TRUE
   )
