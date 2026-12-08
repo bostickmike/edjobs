@@ -10,7 +10,8 @@ scrape_k12(
   session_factory = NULL,
   envir = parent.frame(),
   log_path = "scrape_log.csv",
-  source = NULL
+  source = NULL,
+  extra_boards = read_k12_extra_boards()
 )
 }
 \arguments{
@@ -25,6 +26,10 @@ scrape_k12(
 \item{log_path}{The scrape log.}
 
 \item{source}{The registry's scraper source (\code{NULL}: the state's).}
+
+\item{extra_boards}{The state's extra boards (\code{\link[=read_k12_extra_boards]{read_k12_extra_boards()}}; none without a \code{k12_extra_boards.csv}):
+each is read like a registry row on its platform, logged under its \code{Board} name, its postings filed under its
+district with the board's name as their \code{Posting_Source}. Only boards whose district is in \code{registry} are read.}
 }
 \value{
 A named list of frames.

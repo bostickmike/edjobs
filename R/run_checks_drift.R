@@ -11,7 +11,10 @@
 #' @export
 state_k12_source_names <- function(df, config = current_state_config()) {
   f <- config$k12_source_names
-  if (is.null(f)) df$District else f(df)
+  if (!is.null(f)) return(f(df))
+  # Rows from an extra board (0.176.0) take the board's name, as the scrape log does.
+  extra <- tryCatch(read_k12_extra_boards(), error = function(e) NULL)
+  k12_source_names_with_extra_boards(df, extra)
 }
 
 archive_file_date <- function(path) sub("^[a-z]+_(\\d{4}-\\d{2}-\\d{2}).*$", "\\1", basename(path))

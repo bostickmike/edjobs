@@ -255,8 +255,10 @@ run_presence_check <- function(platforms, feeds = list(), today = presence_today
     })
     if (is.null(t)) return(NULL)
     t <- t[t[[s$platform_col]] %in% platforms, , drop = FALSE]
+    # An extra board (0.176.0) is checked under its own name; its postings belong to its district.
+    owner <- if ("District" %in% names(t)) as.character(t$District) else as.character(t[[s$name_col]])
     data.frame(District = as.character(t[[s$name_col]]), Platform = as.character(t[[s$platform_col]]),
-               stringsAsFactors = FALSE)
+               Owner = owner, stringsAsFactors = FALSE)
   }))
   if (nrow(boards)) boards <- boards[!duplicated(boards$District), , drop = FALSE]
   if (nrow(boards) == 0 && length(feeds) == 0) {
@@ -282,7 +284,7 @@ run_presence_check <- function(platforms, feeds = list(), today = presence_today
     }
     checks[[length(checks) + 1]] <- presence_check_row(today, d, boards$Platform[i], rows, secs)
     keyed <- rows[!is.na(rows$Link_Key), , drop = FALSE]
-    if (nrow(keyed)) seen[[length(seen) + 1]] <- data.frame(Board = d, Platform = boards$Platform[i], District = d,
+    if (nrow(keyed)) seen[[length(seen) + 1]] <- data.frame(Board = d, Platform = boards$Platform[i], District = boards$Owner[i],
                                                             Link_Key = keyed$Link_Key, List_Key = NA_character_,
                                                             title = keyed$title, url = keyed$url,
                                                             stringsAsFactors = FALSE)

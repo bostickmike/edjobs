@@ -84,32 +84,46 @@ k12_config <- function(platforms = NULL, expected_cols = list(), after = list(),
 #' @param envir Where the scrapers and `safe_scrape()` are looked up.
 #' @param log_path The scrape log.
 #' @param source The registry's scraper source (`NULL`: the state's).
+#' @param extra_boards The state's extra boards ([read_k12_extra_boards()]; none without a `k12_extra_boards.csv`):
+#'   each is read like a registry row on its platform, logged under its `Board` name, its postings filed under its
+#'   district with the board's name as their `Posting_Source`. Only boards whose district is in `registry` are read.
 #' @return A named list of frames.
 #' @export
 scrape_k12 <- function(config = current_state_config(), registry = read_k12_registry(), session_factory = NULL,
-                       envir = parent.frame(), log_path = "scrape_log.csv", source = NULL) {
+                       envir = parent.frame(), log_path = "scrape_log.csv", source = NULL,
+                       extra_boards = read_k12_extra_boards()) {
   if (!inherits(config, "edjobs_state_config")) stop("scrape_k12(): set_state_config(state_config(...)) first")
   k12 <- if (is.null(config$k12)) k12_config() else config$k12
   src <- registry_scraper_source(source)
   pcol <- src$platform_col; id_col <- src$name_col
   scrape <- get0("safe_scrape", envir = envir, mode = "function", ifnotfound = safe_scrape)
   empty <- function(cols) as.data.frame(stats::setNames(rep(list(character(0)), length(cols)), cols), stringsAsFactors = FALSE)
-  groups <- if (is.null(k12$platforms)) stats::setNames(lapply(seq_len(nrow(registry)), function(i) i), registry[[id_col]]) else
-    lapply(k12$platforms, function(p) which(registry[[pcol]] %in% p))
+  # Extra boards (0.176.0) after the registry's rows, each under its own source name.
+  extra <- if (is.null(extra_boards)) NULL else extra_boards[extra_boards$District %in% registry[[id_col]], , drop = FALSE]
+  extra_names <- if (is.null(extra)) character(0) else as.character(extra$Board)
+  boards <- registry
+  boards$.source <- as.character(registry[[id_col]])
+  if (!is.null(extra) && nrow(extra)) {
+    extra$.source <- as.character(extra$Board)
+    boards <- dplyr::bind_rows(boards, extra[intersect(c(names(registry), ".source"), names(extra))])
+  }
+  groups <- if (is.null(k12$platforms)) stats::setNames(lapply(seq_len(nrow(boards)), function(i) i), boards$.source) else
+    lapply(k12$platforms, function(p) which(boards[[pcol]] %in% p))
   frames <- lapply(names(groups), function(g) {
-    rows <- registry[groups[[g]], , drop = FALSE]
+    rows <- boards[groups[[g]], , drop = FALSE]
     parts <- lapply(seq_len(nrow(rows)), function(i) {
-      row <- rows[i, , drop = FALSE]
+      row <- rows[i, setdiff(names(rows), ".source"), drop = FALSE]
+      name <- rows$.source[i]
       platform <- row[[pcol]]
       call <- scraper_call_for_row(src, row)
-      if (is.null(call)) stop("scrape_k12(): no scraper spec for platform '", platform, "' (", row[[id_col]], ")")
+      if (is.null(call)) stop("scrape_k12(): no scraper spec for platform '", platform, "' (", name, ")")
       expected <- k12$expected_cols[[platform]]
       if (is.null(expected)) expected <- c("Title", "Location", "Posted_Date", "Link")
-      df <- scrape(row[[id_col]], scrape_fn = function() run_scraper_call(call, session_factory = session_factory, envir = envir),
+      df <- scrape(name, scrape_fn = function() run_scraper_call(call, session_factory = session_factory, envir = envir),
                    expected_cols = expected, log_path = log_path)
       if (!is.null(df) && nrow(df) > 0 && is.function(k12$after[[platform]])) df <- k12$after[[platform]](df, row)
       extra <- k12$extra[[platform]]; if (is.null(extra)) extra <- character(0)
-      k12_raw_rows(df, row, extra = extra)
+      if (name %in% extra_names) k12_raw_rows(df, row, source = name, extra = extra) else k12_raw_rows(df, row, extra = extra)
     })
     out <- dplyr::bind_rows(parts)
     platforms <- unique(rows[[pcol]])
