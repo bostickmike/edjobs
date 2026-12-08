@@ -236,6 +236,9 @@ test_that("is_placeholder_posting drops non-jobs but keeps standing applicant po
   # "General Application" alone is a form (American Preparatory Academy, Utah, 2026-12-04); a named pool is not.
   expect_true(is_placeholder_posting("General Application"))
   expect_false(is_placeholder_posting("Assistant Coach General Application"))
+  # A draft titled "test" (Box Elder, MT, 2026-12-08); a title that merely contains the word is a job.
+  expect_true(all(is_placeholder_posting(c("test", " Test "))))
+  expect_false(any(is_placeholder_posting(c("Test Preparation Teacher", "Testing Coordinator", "test proctor"))))
   expect_false(any(is_placeholder_posting(c("Tennis, Head Coach - Boys - Volunteer with Nominal Stipend",
                                             "Volunteer Coordinator"))))
 })
