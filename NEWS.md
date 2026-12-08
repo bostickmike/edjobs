@@ -1,3 +1,12 @@
+# edjobs 0.175.0
+
+* CSS boards read more than one page per source: the rules' new optional `More_Pages` column lists other pages
+  (`url | place` entries separated by `;`), read with the same selectors after the registry's page, each page's
+  postings given that page's place (blank: the registry's). For Utah's Freedom Preparatory Academy, which lists its
+  openings on a Provo page and a St. George page (2026-12-08). A page that fails fails the source, as a one-page board
+  does. The registry keeps one page per district; the daily presence check runs the same reader, so it reads every
+  page. States whose rules files lack the column are unchanged.
+
 # edjobs 0.174.0
 
 * An app reads its data from the set the weekly run publishes on the state repo's `data` branch (Mike, 2026-12-06,

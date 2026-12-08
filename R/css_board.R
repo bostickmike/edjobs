@@ -5,7 +5,7 @@
 
 CSS_BOARD_RULE_COLUMNS <- c("Source", "Item_CSS", "Title_CSS", "Link_CSS", "Location_CSS", "Board_CSS",
                             "Exclude_Regex", "Include_Regex", "Strip_Regex", "Max_Title_Chars", "Max_Tries",
-                            "Pay_Page_CSS")
+                            "Pay_Page_CSS", "More_Pages")
 
 #' Read and check a CSS-board rules file
 #'
@@ -27,6 +27,11 @@ CSS_BOARD_RULE_COLUMNS <- c("Source", "Item_CSS", "Title_CSS", "Link_CSS", "Loca
 #' * `Pay_Page_CSS`: when set, each posting whose link is its own web page (not the board, not a file) is fetched
 #'   and its posted pay read from the text of these elements on it ([css_board_page_pay()]): for a board whose cards
 #'   cut the pay off or leave it out. A page that can't be fetched leaves that posting without pay.
+#' * `More_Pages`: other pages of the same source, read with the same selectors after the registry's page, as
+#'   `url | place` entries separated by `;` (the place is optional: blank gives the registry's). For a source that lists
+#'   its openings on one page per town (Freedom Preparatory Academy: a Provo page and a St. George page, 2026-12-08), so
+#'   each page's postings get that page's town. Every page must answer: a failed page fails the source, the same as a
+#'   one-page board, so a run never reports half a source as all of it.
 #' @param rules A data frame, or the path of a CSV.
 #' @return The rules, every column present (missing optional ones blank), checked.
 #' @export
@@ -58,6 +63,12 @@ css_board_rules <- function(rules) {
     v <- rules[[col]]
     bad <- nzchar(v) & !grepl("^[1-9][0-9]*$", v)
     if (any(bad)) stop("css_board_rules(): ", col, " must be a whole number for ", where(bad))
+  }
+  for (i in which(nzchar(rules$More_Pages))) {
+    pages <- css_board_more_pages(rules$More_Pages[i])
+    if (!nrow(pages) || any(!grepl("^https?://[^ ]+$", pages$url))) {
+      stop("css_board_rules(): More_Pages for ", rules$Source[i], " must be `url | place` entries separated by `;`")
+    }
   }
   for (col in c("Exclude_Regex", "Include_Regex", "Strip_Regex")) {
     for (i in which(nzchar(rules[[col]]))) {
@@ -102,13 +113,43 @@ css_board_spec <- function(rules, url_col, place_col, name_col) {
 
 #' Fetch a CSS board's postings
 #'
-#' One plain request (a browser User-Agent; some college sites refuse others), then [parse_css_board()].
+#' One plain request per page (a browser User-Agent; some college sites refuse others), then [parse_css_board()]:
+#' the registry's page, then each of the rule's `More_Pages` with its own place.
 #' @param url The job page.
 #' @param location The registry's place, for postings whose page gives none.
 #' @param rule The source's rule ([css_board_rule()]).
-#' @return As [parse_css_board()].
+#' @return As [parse_css_board()], every page's rows in page order.
 #' @export
 fetch_css_board_postings <- function(url, location, rule) {
+  more <- css_board_more_pages(rule$More_Pages %||% "")
+  pages <- data.frame(url = c(url, more$url), place = c(location, ifelse(nzchar(more$place), more$place, location)),
+                      stringsAsFactors = FALSE)
+  out <- lapply(seq_len(nrow(pages)), function(k) {
+    if (k > 1) Sys.sleep(0.5)                                # one host, one page after another
+    css_board_fetch_page(pages$url[k], pages$place[k], rule)
+  })
+  if (length(out) == 1) return(out[[1]])
+  dplyr::bind_rows(out)
+}
+
+#' A rule's `More_Pages`, split
+#'
+#' @param x The `More_Pages` text: `url | place` entries separated by `;`.
+#' @return Data frame of `url` and `place` (blank when an entry gives none); zero rows for blank text.
+#' @keywords internal
+css_board_more_pages <- function(x) {
+  x <- if (is.null(x) || is.na(x[1])) "" else trimws(x[1])
+  entries <- trimws(strsplit(x, ";", fixed = TRUE)[[1]])
+  entries <- entries[nzchar(entries)]
+  parts <- strsplit(entries, "|", fixed = TRUE)
+  data.frame(url = vapply(parts, function(p) trimws(p[1]), character(1)),
+             place = vapply(parts, function(p) if (length(p) > 1) trimws(paste(p[-1], collapse = "|")) else "", character(1)),
+             stringsAsFactors = FALSE)
+}
+
+#' One page of a CSS board, with its postings' pay when the rule reads it
+#' @keywords internal
+css_board_fetch_page <- function(url, location, rule) {
   tries <- if (nzchar(rule$Max_Tries %||% "")) as.integer(rule$Max_Tries) else 3L
   resp <- request(url) %>% httr2::req_user_agent(POSTING_STATUS_UA) %>% perform_with_retry(max_tries = tries)
   out <- parse_css_board(resp_body_string(resp), url, location, rule)

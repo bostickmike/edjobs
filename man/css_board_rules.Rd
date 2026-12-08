@@ -32,5 +32,10 @@ empties is dropped. \code{Max_Title_Chars}: drop longer titles (a paragraph caug
 \item \code{Pay_Page_CSS}: when set, each posting whose link is its own web page (not the board, not a file) is fetched
 and its posted pay read from the text of these elements on it (\code{\link[=css_board_page_pay]{css_board_page_pay()}}): for a board whose cards
 cut the pay off or leave it out. A page that can't be fetched leaves that posting without pay.
+\item \code{More_Pages}: other pages of the same source, read with the same selectors after the registry's page, as
+\code{url | place} entries separated by \verb{;} (the place is optional: blank gives the registry's). For a source that lists
+its openings on one page per town (Freedom Preparatory Academy: a Provo page and a St. George page, 2026-12-08), so
+each page's postings get that page's town. Every page must answer: a failed page fails the source, the same as a
+one-page board, so a run never reports half a source as all of it.
 }
 }
