@@ -1,3 +1,19 @@
+# edjobs 0.176.0
+
+* Extra boards (Mike, 2026-12-08, option A of the workspace's `claude-notes/2026-12-08_second-boards/
+  DECISION_second-boards.md`): a district that posts on a second board, such as Utah's Wasatch School District
+  (classified jobs on ERPLinq, teaching jobs on Teachers-Teachers), gets a row in the state's optional
+  `k12_extra_boards.csv` (`Board`, `District`, `Platform`, `Platform_Key`, `Job_Link`; list rules optional).
+  `read_k12_extra_boards()` returns each as its district's registry row on that board, plus `Board`, with the board's
+  name as `Posting_Source`. `scrape_k12()` reads them (argument `extra_boards`, by default the state's file; none
+  without it) after the registry's rows, each logged under its `Board` name and its postings filed under its
+  district; `scrape_registry_platforms()` does the same when given `extra_boards`. `k12_extra_boards_source()` makes
+  them a scraper source, so the live check, the auto-fix, the daily presence check and `resolve_scraper_call()` find
+  each board by name; the presence check files a board's sightings under its district. The drift check's default
+  source names (`k12_source_names_with_extra_boards()`) give an extra board's archived rows the board's name, as the
+  scrape log does. The registry keeps one row per district. A state without the file is unchanged.
+* Tests: the toy-state helpers moved to `tests/testthat/helper-toy-state.R`.
+
 # edjobs 0.175.0
 
 * CSS boards read more than one page per source: the rules' new optional `More_Pages` column lists other pages

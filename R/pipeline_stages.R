@@ -148,6 +148,9 @@ registry_posting_source <- function(row) {
 #'   adds the name column, unless the scraper set it itself.
 #' @param after Named list by platform: a function of the scraped frame and its registry row, run on a non-empty
 #'   result (a shared board's postings assigned to their own campus).
+#' @param extra_boards K-12 extra boards ([read_k12_extra_boards()]) to read with the registry's rows: those on the
+#'   given platforms whose district is in `registry`, logged under their `Board` name, their postings filed under
+#'   their district with that name as `Posting_Source`. `NULL` (the default): none.
 #' @return A list of data frames, one per group. k12: `title`, `date_posted` (a Date), `position` (NA), `location`,
 #'   `url`, `District`, `Posting_Source`, and the four posted-pay columns when the scraper returned any. raw: the
 #'   scrapers' frames bound together, with the name column.
@@ -155,11 +158,19 @@ registry_posting_source <- function(row) {
 scrape_registry_platforms <- function(registry, platforms, source = NULL, label = registry_posting_source,
                                       expected_cols = c("Title", "Location", "Posted_Date", "Link"),
                                       session_factory = NULL, envir = parent.frame(), log_path = "scrape_log.csv",
-                                      shape = c("k12", "raw"), after = list()) {
+                                      shape = c("k12", "raw"), after = list(), extra_boards = NULL) {
   shape <- match.arg(shape)
   source <- registry_scraper_source(source)
   id_col <- source$name_col
   stopifnot(is.data.frame(registry), is.function(label), is.list(after))
+  # Extra boards (0.176.0, K-12): appended as rows of their district, each logged under its Board name (.source); the
+  # label reads their Posting_Source, which is that name.
+  registry$.source <- as.character(registry[[id_col]])
+  if (!is.null(extra_boards) && nrow(extra_boards)) {
+    eb <- extra_boards[extra_boards$District %in% registry[[id_col]], , drop = FALSE]
+    eb$.source <- as.character(eb$Board)
+    registry <- dplyr::bind_rows(registry, eb[intersect(c(names(registry), "Posting_Source"), names(eb))])
+  }
   expected_for <- function(platform) {
     if (!is.list(expected_cols)) return(expected_cols)
     if (!is.null(expected_cols[[platform]])) expected_cols[[platform]] else c("Title", "Location", "Posted_Date", "Link")
@@ -167,19 +178,20 @@ scrape_registry_platforms <- function(registry, platforms, source = NULL, label 
   pcol <- source$platform_col
   # NULL: every registry row its own group, in file order (a state's frames keep the registry's order).
   groups <- if (is.null(platforms)) as.list(seq_len(nrow(registry))) else lapply(as.list(platforms), function(g) which(registry[[pcol]] %in% g))
-  group_names <- if (is.null(platforms)) as.character(registry[[id_col]]) else names(platforms)
+  group_names <- if (is.null(platforms)) registry$.source else names(platforms)
   # safe_scrape() as the caller's environment sees it, as the per-platform blocks called it: a test that stubs
   # safe_scrape there (the state's pipeline dry run) reaches the stage too, instead of the live sites.
   run_safely <- get0("safe_scrape", envir = envir, mode = "function", ifnotfound = safe_scrape)
   out <- lapply(groups, function(idx) {
     rows <- registry[idx, , drop = FALSE]
     parts <- lapply(seq_len(nrow(rows)), function(i) {
-      row <- rows[i, , drop = FALSE]
+      row <- rows[i, setdiff(names(rows), ".source"), drop = FALSE]
       call <- scraper_call_for_row(source, row)
       platform <- row[[pcol]]
       name <- row[[id_col]]
-      if (is.null(call)) stop("scrape_registry_platforms(): no scraper spec for platform '", platform, "' (", name, ")")
-      df <- run_safely(name,
+      log_name <- rows$.source[i]
+      if (is.null(call)) stop("scrape_registry_platforms(): no scraper spec for platform '", platform, "' (", log_name, ")")
+      df <- run_safely(log_name,
                         scrape_fn = function() run_scraper_call(call, session_factory = session_factory, envir = envir),
                         expected_cols = expected_for(platform), log_path = log_path)
       if (nrow(df) > 0) {

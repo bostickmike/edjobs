@@ -14,7 +14,8 @@ scrape_registry_platforms(
   envir = parent.frame(),
   log_path = "scrape_log.csv",
   shape = c("k12", "raw"),
-  after = list()
+  after = list(),
+  extra_boards = NULL
 )
 }
 \arguments{
@@ -44,6 +45,10 @@ adds the name column, unless the scraper set it itself.}
 
 \item{after}{Named list by platform: a function of the scraped frame and its registry row, run on a non-empty
 result (a shared board's postings assigned to their own campus).}
+
+\item{extra_boards}{K-12 extra boards (\code{\link[=read_k12_extra_boards]{read_k12_extra_boards()}}) to read with the registry's rows: those on the
+given platforms whose district is in \code{registry}, logged under their \code{Board} name, their postings filed under
+their district with that name as \code{Posting_Source}. \code{NULL} (the default): none.}
 }
 \value{
 A list of data frames, one per group. k12: \code{title}, \code{date_posted} (a Date), \code{position} (NA), \code{location},
