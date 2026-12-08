@@ -14,8 +14,9 @@ fetch_css_board_postings(url, location, rule)
 \item{rule}{The source's rule (\code{\link[=css_board_rule]{css_board_rule()}}).}
 }
 \value{
-As \code{\link[=parse_css_board]{parse_css_board()}}.
+As \code{\link[=parse_css_board]{parse_css_board()}}, every page's rows in page order.
 }
 \description{
-One plain request (a browser User-Agent; some college sites refuse others), then \code{\link[=parse_css_board]{parse_css_board()}}.
+One plain request per page (a browser User-Agent; some college sites refuse others), then \code{\link[=parse_css_board]{parse_css_board()}}:
+the registry's page, then each of the rule's \code{More_Pages} with its own place.
 }

@@ -178,3 +178,41 @@ test_that("Pay_Page_CSS is a rules column, blank by default", {
   expect_true("Pay_Page_CSS" %in% names(rules))
   expect_identical(rules$Pay_Page_CSS, "")
 })
+
+test_that("More_Pages: each page is read with the same rule and its own place; a blank place is the registry's", {
+  rule <- rule_of(Title_CSS = "li.t",
+                  More_Pages = "https://example.org/stgeorge | St. George; https://example.org/other |")
+  seen <- character(0)
+  local_mocked_bindings(perform_with_retry = function(req, max_tries = 3, ...) {
+    seen <<- c(seen, req$url)
+    body <- switch(sub(".*/", "", req$url), jobs = "<li class='t'>Cook</li>",
+                   stgeorge = "<li class='t'>Aide</li><li class='t'>Teacher</li>", other = "<li class='t'>Nurse</li>")
+    httr2::response(200, headers = list("Content-Type" = "text/html"), body = charToRaw(body))
+  })
+  local_mocked_bindings(Sys.sleep = function(...) NULL, .package = "base")
+  out <- fetch_css_board_postings("https://example.org/jobs", "Provo", rule)
+  expect_equal(seen, c("https://example.org/jobs", "https://example.org/stgeorge", "https://example.org/other"))
+  expect_equal(out$Title, c("Cook", "Aide", "Teacher", "Nurse"))
+  expect_equal(out$Location, c("Provo", "St. George", "St. George", "Provo"))
+  expect_equal(out$Link, c("https://example.org/jobs", "https://example.org/stgeorge", "https://example.org/stgeorge",
+                           "https://example.org/other"))
+})
+
+test_that("More_Pages: a page that fails fails the source, never half of it", {
+  rule <- rule_of(Title_CSS = "li.t", More_Pages = "https://example.org/stgeorge | St. George")
+  local_mocked_bindings(perform_with_retry = function(req, max_tries = 3, ...) {
+    if (grepl("stgeorge", req$url)) stop("HTTP 500")
+    httr2::response(200, headers = list("Content-Type" = "text/html"), body = charToRaw("<li class='t'>Cook</li>"))
+  })
+  local_mocked_bindings(Sys.sleep = function(...) NULL, .package = "base")
+  expect_error(fetch_css_board_postings("https://example.org/jobs", "Provo", rule), "HTTP 500")
+})
+
+test_that("More_Pages is checked: url | place entries, blank by default", {
+  df <- function(...) data.frame(Source = "A", Title_CSS = "h2", ..., stringsAsFactors = FALSE)
+  expect_identical(css_board_rules(df())$More_Pages, "")
+  expect_silent(css_board_rules(df(More_Pages = "https://a.org/x | Town; https://a.org/y")))
+  expect_error(css_board_rules(df(More_Pages = "a.org/x | Town")), "More_Pages for A")
+  expect_error(css_board_rules(df(More_Pages = " ; ")), "More_Pages for A")
+  expect_error(css_board_rules(df(More_Pages = "| Town")), "More_Pages for A")
+})
