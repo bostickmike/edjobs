@@ -1,3 +1,10 @@
+# edjobs 0.182.1
+
+* `parse_ipeds_he_pell_share()` leaves a Pell recipient share over 1 blank and names the college. FSA counts a school's
+  recipients under its main campus's OPEID, so a main campus can carry its branches' recipients over its own
+  enrollment: Eagle Gate College-Murray (OPEID 021785-00, with Layton's -01) came to 1.44 in Utah's 2026-12-09
+  rehearsal, failing its data-quality sweep.
+
 # edjobs 0.182.0
 
 Readers for the private colleges (Mike, 2026-12-09: every degree-granting college with a campus in the state, nonprofit
