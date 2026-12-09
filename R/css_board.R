@@ -32,11 +32,13 @@ CSS_BOARD_RULE_COLUMNS <- c("Source", "Item_CSS", "Title_CSS", "Link_CSS", "Loca
 #'   its openings on one page per town (Freedom Preparatory Academy: a Provo page and a St. George page, 2026-12-08), so
 #'   each page's postings get that page's town. Every page must answer: a failed page fails the source, the same as a
 #'   one-page board, so a run never reports half a source as all of it.
-#' @param rules A data frame, or the path of a CSV.
+#' @param rules A data frame, or the path of a CSV. By default the state's `css_board_rules.csv`, found in the working
+#'   directory or a parent of it (the repo root, seen from `tests/testthat`), so a state's spec can be
+#'   `css_board_spec(css_board_rules, ...)`.
 #' @return The rules, every column present (missing optional ones blank), checked.
 #' @export
-css_board_rules <- function(rules) {
-  if (is.character(rules)) rules <- utils::read.csv(rules, stringsAsFactors = FALSE, colClasses = "character",
+css_board_rules <- function(rules = "css_board_rules.csv") {
+  if (is.character(rules)) rules <- utils::read.csv(find_registry_file(rules, "CSS board rules"), stringsAsFactors = FALSE, colClasses = "character",
                                                    na.strings = character(0))
   if (!is.data.frame(rules)) stop("css_board_rules(): a data frame or a CSV path")
   if (!all(c("Source", "Title_CSS") %in% names(rules))) stop("css_board_rules(): needs Source and Title_CSS columns")
