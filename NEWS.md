@@ -19,6 +19,10 @@ name that calls the function, so the commands in the docs are unchanged.
   pinned tag with an edjobs working tree to comparing the previous pin with the new one, as Utah already did.
 * `rebuild_history_main()`, `committed_history_files()`, `in_committed_order()`: the rebuild entry and writer the
   three states' scripts shared.
+* `k12_job_duration_spells()`, `he_job_duration_spells()` and `write_job_duration_spells()`: the states'
+  `scripts/generate_job_duration_spells.R` and `scripts/generate_he_job_duration_spells.R` (the Vacancy Spells files;
+  same in both states but the app folder and the file giving each district's LEAID). Byte-identical to the scripts'
+  output on MT's and WY's committed data (MT 830 + 268 spells, WY 1,917 + 742).
 * `script_arg()`, `script_args()`, `script_flag()`: `--flag value` arguments for the states' command-line scripts.
 * `css_board_rules()` and `text_board_rules()` read the state's `css_board_rules.csv` / `text_board_rules.csv` by
   default (found from the repo root or below), so a state's spec is `css_board_spec(css_board_rules, ...)` and MT's
