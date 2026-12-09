@@ -44,6 +44,10 @@ write_k12_files <- function(dir) {
                        District = c("Tribal Elem", "Tribal Elem", "Tribal HS", "Town SD"),
                        Posting_ID = c("p1", "p1", "p2", "p3")),
             file.path(dir, "k12jobanalysis.csv"), row.names = FALSE)
+  write.csv(data.frame(Broad_Category = c("Math", "Math", "Secondary Social Studies", "Other", "Math"),
+                       Archive_Date = c("2026-11-24", "2026-11-24", "2026-11-24", "2026-12-01", "2026-12-01"),
+                       District = c("Tribal Elem", "Tribal HS", "Town SD", "Town SD", "Town SD"), sum = c(1L, 2L, 3L, 4L, 5L)),
+            file.path(dir, "allsum.csv"), row.names = FALSE)
 }
 
 test_that("k12_history_tables reads the K-12 history as written, or merged under relabel", {
@@ -51,7 +55,12 @@ test_that("k12_history_tables reads the K-12 history as written, or merged under
   write_k12_files(dir)
   t <- k12_history_tables(dir)
   expect_named(t, c("k12_district_weekly_totals", "job_duration_spells", "k12nowsum", "k12_history",
-                    "k12_teacher_current_counts"))
+                    "k12_teacher_current_counts", "k12sum"))
+  # The trend lines: short labels, no "Other", every category x week x district (missing ones 0).
+  s <- t$k12sum
+  expect_setequal(s$Broad_Category, c("Math", "Soc. St."))
+  expect_equal(nrow(s), 2 * 2 * 3)
+  expect_equal(s$sum[s$Broad_Category == "Math" & s$District == "Tribal Elem" & s$Archive_Date == as.Date("2026-12-01")], 0)
   expect_equal(t$job_duration_spells, data.frame())
   expect_setequal(t$k12nowsum$Broad_Category, c("Math", "Soc. St."))
   expect_equal(nrow(t$k12_district_weekly_totals), 4)
@@ -63,6 +72,8 @@ test_that("k12_history_tables reads the K-12 history as written, or merged under
   expect_equal(w$n[w$District == "Tribal School" & w$Archive_Date == as.Date("2026-12-01")], 5L)
   expect_equal(w$n_not_marked[w$District == "Tribal School" & w$Archive_Date == as.Date("2026-12-01")], 2L)
   expect_equal(merged$k12nowsum$Sum[merged$k12nowsum$District == "Tribal School"], 3L)
+  ms <- merged$k12sum
+  expect_equal(ms$sum[ms$District == "Tribal School" & ms$Broad_Category == "Math" & ms$Archive_Date == as.Date("2026-11-24")], 3L)
   expect_equal(merged$k12_teacher_current_counts$TeacherCurrentCount[merged$k12_teacher_current_counts$District == "Tribal School"], 2L)
 })
 
