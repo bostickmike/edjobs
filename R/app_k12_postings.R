@@ -54,7 +54,7 @@ k12_postings_table <- function(combined, first_seen, on_missing = function(msg) 
   if (keep_source) {
     # A board posting the statewide feed also lists (counted once, from the board).
     x$Posting_Source <- ifelse(x$Also_On_Feed %in% c(TRUE, "TRUE"),
-                               paste0(x$Posting_Source, " · also on ", feed_name), x$Posting_Source)
+                               paste0(x$Posting_Source, " \u00b7 also on ", feed_name), x$Posting_Source)
     x <- dplyr::distinct(x, .data$Posting_ID, .keep_all = TRUE)
   }
   x$District <- stringr::str_squish(as.character(x$District))
