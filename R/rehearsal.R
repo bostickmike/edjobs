@@ -14,6 +14,7 @@
 #' @export
 rehearsal_github_only_steps <- function() {
   c(
+    "Skip a scheduled run that GitHub started on a later day than its cron was due",
     "Skip a scheduled run when today's data refresh is already on main",
     "Run in the boards' time zone (setup-r sets UTC)",
     "Install system dependencies",
