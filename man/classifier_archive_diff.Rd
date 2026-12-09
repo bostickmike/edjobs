@@ -10,7 +10,8 @@ classifier_archive_diff(
   base = NULL,
   also = NULL,
   out = NULL,
-  repo = "."
+  repo = ".",
+  new_ref = NULL
 )
 
 classifier_moves(old_env, new_env, k12_titles, he_titles)
@@ -25,6 +26,8 @@ classifier_moves(old_env, new_env, k12_titles, he_titles)
 \item{out}{A CSV path to write the moves to, or \code{NULL}.}
 
 \item{repo}{The state repo (the working directory).}
+
+\item{new_ref}{The edjobs git ref of the changed classifier. Default: the checkout's working tree.}
 
 \item{old_env, new_env}{Environments holding the two classifiers.}
 

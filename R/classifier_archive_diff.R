@@ -13,19 +13,23 @@
 #' @param also Other state repos whose archives are read too.
 #' @param out A CSV path to write the moves to, or `NULL`.
 #' @param repo The state repo (the working directory).
+#' @param new_ref The edjobs git ref of the changed classifier. Default: the checkout's working tree.
 #' @return The moves (`kind`, `title`, `old`, `new`; `NULL` when none), invisibly, after printing them.
 #' @export
-classifier_archive_diff <- function(edjobs_dir = "../edjobs", base = NULL, also = NULL, out = NULL, repo = ".") {
+classifier_archive_diff <- function(edjobs_dir = "../edjobs", base = NULL, also = NULL, out = NULL, repo = ".",
+                                    new_ref = NULL) {
   if (is.null(base)) base <- paste0("v", trimws(readLines(file.path(repo, "EDJOBS_VERSION"), warn = FALSE)[1]))
   old_env <- new.env(); sys.source(edjobs_classifier_at(edjobs_dir, base), envir = old_env)
-  new_env <- new.env(); sys.source(file.path(edjobs_dir, CLASSIFIER_PATH), envir = new_env)
+  new_env <- new.env()
+  sys.source(if (is.null(new_ref)) file.path(edjobs_dir, CLASSIFIER_PATH) else edjobs_classifier_at(edjobs_dir, new_ref),
+             envir = new_env)
   roots <- c(repo, also)
   k12 <- archive_titles(file.path(roots, "Archivek12_Data"), "\\.(csv|xlsx)$", "title")
   he <- archive_titles(file.path(roots, "Archived_HE_Data"), "\\.xlsx$", "title")
   moves <- classifier_moves(old_env, new_env, k12$titles, he$titles)
 
-  cat(sprintf("Classifier edjobs %s -> edjobs working tree, over %d K-12 titles (%d archives) and %d HE titles (%d archives)%s.\n",
-              base, length(k12$titles), k12$files, length(he$titles), he$files,
+  cat(sprintf("Classifier edjobs %s -> edjobs %s, over %d K-12 titles (%d archives) and %d HE titles (%d archives)%s.\n",
+              base, if (is.null(new_ref)) "working tree" else new_ref, length(k12$titles), k12$files, length(he$titles), he$files,
               if (is.null(also)) "" else paste0(", including ", paste(also, collapse = ", "))))
   if (is.null(moves) || nrow(moves) == 0) {
     cat("No title changes bucket.\n")
