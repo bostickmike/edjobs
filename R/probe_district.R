@@ -4,7 +4,7 @@
 #' 403, Fastly Client Challenge, Cloudflare), which job-board platforms (ATS) and site builders (CMS) the page shows,
 #' its title, job-like text lines and job-like links, and, when the state repo has them, the fixture-capture and
 #' scaffold commands. Moved from the states' identical `scripts/probe_district.R` (2026-12-09); the request uses the
-#' package's usual user agent ([POSTING_STATUS_UA]), as that script did.
+#' package's usual user agent (`POSTING_STATUS_UA`), as that script did.
 #'
 #' `probe_page()` does the reading on a page already fetched, so it can be tested on saved pages.
 #'
