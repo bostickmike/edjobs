@@ -343,7 +343,15 @@ parse_ipeds_he_pell_share <- function(grants_df, enrollment_df, year, unitid_map
     dplyr::left_join(pell, by = "unitid") %>%
     dplyr::left_join(enrollment_df[, c("Name", "Enrollment")], by = "Name")
   ok <- !is.na(out$Pell_Recipients) & !is.na(out$Enrollment) & out$Enrollment > 0
-  data.frame(Name = out$Name, Pell_Recipient_Share = ifelse(ok, out$Pell_Recipients / out$Enrollment, NA_real_),
+  share <- ifelse(ok, out$Pell_Recipients / out$Enrollment, NA_real_)
+  # FSA counts a school's recipients under its main campus's six-digit OPEID, so a main campus can carry its branches'
+  # recipients over its own enrollment (Eagle Gate College-Murray, OPEID 021785-00, with Layton's -01: 1.44 in
+  # 2026-12-09's rehearsal). A share over 1 is no share: blank, and say so (0.182.1).
+  over <- !is.na(share) & share > 1
+  if (any(over)) message("Pell recipient share left blank (FSA recipients exceed the college's own enrollment, ",
+                         "likely counted with branch campuses): ", paste(out$Name[over], collapse = ", "))
+  share[over] <- NA_real_
+  data.frame(Name = out$Name, Pell_Recipient_Share = share,
              Pell_Year = rep(as.character(year), nrow(out)), stringsAsFactors = FALSE)
 }
 

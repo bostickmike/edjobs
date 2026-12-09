@@ -260,6 +260,16 @@ test_that("parse_ipeds_he_pell_share returns real NA when enrollment for that in
   expect_true(is.na(msu$Pell_Recipient_Share))
 })
 
+test_that("parse_ipeds_he_pell_share blanks a share over 1 (recipients counted with branch campuses) and says so", {
+  # Real FSA rows; MSU's enrollment set below its recipients, as Eagle Gate College-Murray's was (2026-12-09: FSA
+  # counts Eagle Gate's Layton branch under Murray's OPEID, 1.44 of Murray's own enrollment).
+  grants <- read.csv(test_path("fixtures", "fsa_mt_grants_2021.csv"))
+  enrollment <- data.frame(Name = "Montana State University", Enrollment = 10, stringsAsFactors = FALSE)
+  expect_message(result <- parse_ipeds_he_pell_share(grants, enrollment, 2021, MT_TEST_UNITIDS),
+                 "Pell recipient share left blank.*Montana State University")
+  expect_true(is.na(result$Pell_Recipient_Share[result$Name == "Montana State University"]))
+})
+
 test_that("parse_ipeds_he_pell_share returns an empty, correctly-shaped frame when given no rows", {
   result <- parse_ipeds_he_pell_share(data.frame(), data.frame(), 2021, MT_TEST_UNITIDS)
   expect_equal(nrow(result), 0)
