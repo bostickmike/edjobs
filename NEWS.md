@@ -1,3 +1,29 @@
+# edjobs 0.182.0
+
+Readers for the private colleges (Mike, 2026-12-09: every degree-granting college with a campus in the state, nonprofit
+or for-profit, except online-only schools; measured in the workspace's
+`claude-notes/2026-12-09_private-colleges/DECISION_private-colleges.md`).
+
+* `fetch_workday_postings()`, `parse_workday_jobs()`, `parse_workday_job()`: a Workday job site's list
+  (`/wday/cxs/<tenant>/<site>/jobs`) and each job's record (posted and closing dates, posted pay from the
+  description). Several sites of one employer in one `Feed_URL`, separated by spaces (BYU's staff and faculty sites).
+  Workday refuses (HTTP 429) more than a few requests in a short time from one address, so every list is read first,
+  then the records 3 s apart, and the first refusal stops the records for the run (the list's rows stay, dated from
+  its "Posted 3 Days Ago").
+* `fetch_paylocity_postings()`, `parse_paylocity_jobs()`: a Paylocity board's `window.pageData` (WyoTech, Joyce
+  University).
+* `fetch_smartrecruiters_postings()`, `parse_smartrecruiters_groups()`: a SmartRecruiters careers page's location
+  groups and each group's remaining jobs (Unitek Learning: Eagle Gate and Provo College). The Posting API is not used:
+  its robots.txt disallows every agent but LinkedInBot.
+* `fetch_adp_workforcenow_postings()` and `fetch_jazzhr_postings()` move from Montana's `direct_api_scrapers.R`,
+  unchanged except that JazzHR's Highlands College split is now an argument (`department_institutions`), passed by
+  Montana's registry spec.
+* Default scraper specs for `Workday`, `Paylocity`, `SmartRecruiters`, `AdpWorkforceNow` and `JazzHR`.
+* A registry row's `Location_Pattern`, on a platform other than SharesBoard, keeps only the postings whose Location
+  matches (`keep_location_postings()`, applied in `run_scraper_call()`, so the weekly run, live check and repro script
+  agree): a board listing several states' jobs is read for the state's own. Montana's patterns are all on SharesBoard
+  rows and Wyoming's are blank, so neither changes.
+
 # edjobs 0.181.0
 
 The apps' remaining shared data loading (2026-12-09; step 5 of the workspace's

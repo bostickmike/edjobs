@@ -160,7 +160,19 @@ default_scraper_specs <- function() {
     ApplicantPro = scraper_spec("fetch_applicantpro_postings", "Feed_URL", parse_fn = "parse_applicantpro_jobs"),
     # Bridgerland, Southwest, Tooele, Uintah Basin technical colleges (UT): the careers page in Feed_URL.
     UKGReady     = scraper_spec("fetch_ukgready_postings", "Feed_URL", parse_fn = "parse_ukgready_requisitions"),
-    Trakstar     = scraper_spec("fetch_trakstar_postings", "Job_Link", parse_fn = "parse_trakstar_list")
+    Trakstar     = scraper_spec("fetch_trakstar_postings", "Job_Link", parse_fn = "parse_trakstar_list"),
+    # 0.182.0 (private colleges, Mike 2026-12-09). Workday: the site address(es) in Feed_URL (BYU, Ensign College).
+    Workday      = scraper_spec("fetch_workday_postings", "Feed_URL", parse_fn = "parse_workday_jobs"),
+    # "cid:ccId" in Feed_URL (University of Providence, MT; Westminster, Rocky Mountain University, UT).
+    AdpWorkforceNow = scraper_spec("fetch_adp_workforcenow_postings",
+                                   list(function(row) strsplit(row$Feed_URL, ":")[[1]][1],
+                                        function(row) strsplit(row$Feed_URL, ":")[[1]][2], "Institution")),
+    # The applytojob.com subdomain in Feed_URL (Montana Tech; Noorda, UT).
+    JazzHR       = scraper_spec("fetch_jazzhr_postings", c("Feed_URL", "Institution")),
+    # The board's address in Feed_URL (WyoTech, WY; Joyce University, UT); Location_Pattern keeps the state's jobs.
+    Paylocity    = scraper_spec("fetch_paylocity_postings", "Feed_URL", parse_fn = "parse_paylocity_jobs"),
+    # The company identifier in Feed_URL (Unitek Learning: Eagle Gate and Provo College, UT).
+    SmartRecruiters = scraper_spec("fetch_smartrecruiters_postings", "Feed_URL", parse_fn = "parse_smartrecruiters_groups")
   )
 }
 
@@ -284,9 +296,25 @@ scraper_call_for_row <- function(source, row) {
   if (is.null(spec) && !is.null(source$fallback)) spec <- source$fallback(platform, row)
   if (is.null(spec)) return(NULL)
   args <- lapply(spec$args, function(a) if (is.function(a)) a(row) else row[[a]])
+  # A row's Location_Pattern (0.182.0), on any platform but SharesBoard (whose pattern assigns a shared board's
+  # postings to its campus): keep only the postings whose Location matches. A board that lists several states'
+  # jobs (WyoTech's, Unitek Learning's) is read for this state's.
+  keep <- if (identical(platform, "SharesBoard")) NA_character_ else registry_text("Location_Pattern")(row)
   list(fn = spec$fn, args = args, session = spec$session, map = spec$map, defined_in = spec$defined_in,
        platform = platform, where = source$where, fixture_prefix = spec$fixture_prefix,
-       parse_fn = spec$parse_fn)
+       parse_fn = spec$parse_fn, keep_location = keep)
+}
+
+#' Keep the postings a registry row's location pattern names
+#'
+#' @param df A scraper's postings.
+#' @param pattern A regular expression matched against `Location` (case-insensitive), or `NA`/`NULL` to keep all.
+#' @return `df`, its rows whose Location matches; a posting with no Location is dropped when a pattern is set.
+#' @export
+keep_location_postings <- function(df, pattern) {
+  if (is.null(pattern) || is.na(pattern) || !nzchar(pattern) || !is.data.frame(df) || !nrow(df)) return(df)
+  if (!"Location" %in% names(df)) stop("Location_Pattern set, but the scraper returns no Location column")
+  df[!is.na(df$Location) & grepl(pattern, df$Location, ignore.case = TRUE, perl = TRUE), , drop = FALSE]
 }
 
 #' Describe a scraper call
@@ -324,10 +352,10 @@ run_scraper_call <- function(call, session_factory = NULL, map = NULL, envir = p
     fn <- get(call$fn, envir = envir, mode = "function")
     args <- call$args
   }
-  if (!isTRUE(call$session)) return(do.call(fn, args))
+  if (!isTRUE(call$session)) return(keep_location_postings(do.call(fn, args), call$keep_location))
   session <- session_factory()
   on.exit(tryCatch(session$close(), error = function(e) NULL), add = TRUE)
-  do.call(fn, c(list(session), args))
+  keep_location_postings(do.call(fn, c(list(session), args)), call$keep_location)
 }
 
 #' Source name -> public page, for the corroboration step
