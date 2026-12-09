@@ -216,3 +216,21 @@ test_that("More_Pages is checked: url | place entries, blank by default", {
   expect_error(css_board_rules(df(More_Pages = " ; ")), "More_Pages for A")
   expect_error(css_board_rules(df(More_Pages = "| Town")), "More_Pages for A")
 })
+
+test_that("css_board_rules() and text_board_rules() read the state's file by default, from the repo root or below", {
+  root <- withr::local_tempdir()
+  utils::write.csv(data.frame(Source = "Board A", Title_CSS = "h3"), file.path(root, "css_board_rules.csv"), row.names = FALSE)
+  utils::write.csv(data.frame(Source = "Board B", Title_Regex = "^Job: (.+)$"), file.path(root, "text_board_rules.csv"),
+                   row.names = FALSE)
+  sub <- file.path(root, "tests", "testthat"); dir.create(sub, recursive = TRUE)
+  for (wd in c(root, sub)) {
+    withr::with_dir(wd, {
+      expect_equal(css_board_rules()$Source, "Board A")
+      expect_equal(text_board_rules()$Source, "Board B")
+    })
+  }
+  withr::with_dir(withr::local_tempdir(), expect_error(css_board_rules(), "no file at css_board_rules.csv"))
+  # A spec can take the reader itself.
+  spec <- withr::with_dir(root, css_board_spec(css_board_rules, "Job_Link", "City", "District"))
+  expect_s3_class(spec, class(css_board_spec(function() NULL, "Job_Link", "City", "District")))
+})

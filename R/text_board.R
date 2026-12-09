@@ -22,11 +22,13 @@ TEXT_BOARD_REGEX_COLUMNS <- grep("_Regex$", TEXT_BOARD_RULE_COLUMNS, value = TRU
 #' * `Pay_Regex`: which of a posting's own lines (its title line up to the next title's) state its pay, read with
 #'   [extract_posted_pay()]. Blank: no pay is read, since a page's other amounts (a stipend in lieu of insurance) sit
 #'   among its postings.
-#' @param rules A data frame, or the path of a CSV.
+#' @param rules A data frame, or the path of a CSV. By default the state's `text_board_rules.csv`, found in the working
+#'   directory or a parent of it (the repo root, seen from `tests/testthat`), so a state's spec can be
+#'   `text_board_spec(text_board_rules, ...)`.
 #' @return The rules, every column present (missing optional ones blank), checked.
 #' @export
-text_board_rules <- function(rules) {
-  if (is.character(rules)) rules <- utils::read.csv(rules, stringsAsFactors = FALSE, colClasses = "character",
+text_board_rules <- function(rules = "text_board_rules.csv") {
+  if (is.character(rules)) rules <- utils::read.csv(find_registry_file(rules, "text board rules"), stringsAsFactors = FALSE, colClasses = "character",
                                                    na.strings = character(0))
   if (!is.data.frame(rules)) stop("text_board_rules(): a data frame or a CSV path")
   if (!"Source" %in% names(rules)) stop("text_board_rules(): needs a Source column")

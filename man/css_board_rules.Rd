@@ -4,10 +4,12 @@
 \alias{css_board_rules}
 \title{Read and check a CSS-board rules file}
 \usage{
-css_board_rules(rules)
+css_board_rules(rules = "css_board_rules.csv")
 }
 \arguments{
-\item{rules}{A data frame, or the path of a CSV.}
+\item{rules}{A data frame, or the path of a CSV. By default the state's \code{css_board_rules.csv}, found in the working
+directory or a parent of it (the repo root, seen from \code{tests/testthat}), so a state's spec can be
+\code{css_board_spec(css_board_rules, ...)}.}
 }
 \value{
 The rules, every column present (missing optional ones blank), checked.
