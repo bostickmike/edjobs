@@ -23,7 +23,9 @@ reclassify_committed_data(
 
 \item{app_dir}{The state's app folder.}
 
-\item{rebuild_script}{The state's rebuild script; it must take \verb{--rds <path>} (\code{\link[=rebuild_history_main]{rebuild_history_main()}}).}
+\item{rebuild_script}{The state's rebuild script; it must take \verb{--rds <path>} (\code{\link[=rebuild_history_main]{rebuild_history_main()}}). Apart from
+the rebuild entry's own functions, it may call only edjobs functions the previous pin has, since the guard runs it
+under that pin.}
 
 \item{after_apply}{Scripts run (with \code{Rscript}, from the repo root) after writing.}
 

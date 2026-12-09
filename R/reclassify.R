@@ -17,6 +17,11 @@ committed_history_files <- function(k12, he) {
        "he_jobtype_weekly_totals.csv" = he$he_jobtype_weekly_totals)
 }
 
+# What a state's rebuild script calls from edjobs's rebuild entry, defined in the guard's child process (an older pin
+# may lack them).
+REBUILD_ENTRY_FUNCTIONS <- c("committed_history_files", "rebuild_history_main", "rebuilt_as_text", "script_arg",
+                             "script_flag")
+
 # Rows that identify the same record in a committed file and its rebuild (for keeping the committed row order).
 HISTORY_ROW_IDENTITY <- list(
   "combinedclean.csv" = c("Posting_ID", "Archive_Date"), "k12jobanalysis.csv" = c("Posting_ID", "Archive_Date"),
@@ -83,7 +88,9 @@ rebuild_history_main <- function(rebuild, app_dir, args = commandArgs(trailingOn
 #' @param base The previous pin (a version, no `v`). Default: origin/main's `EDJOBS_VERSION`.
 #' @param skip_guard Skip pass 1, only when its difference is understood and wanted.
 #' @param app_dir The state's app folder.
-#' @param rebuild_script The state's rebuild script; it must take `--rds <path>` ([rebuild_history_main()]).
+#' @param rebuild_script The state's rebuild script; it must take `--rds <path>` ([rebuild_history_main()]). Apart from
+#'   the rebuild entry's own functions, it may call only edjobs functions the previous pin has, since the guard runs it
+#'   under that pin.
 #' @param after_apply Scripts run (with `Rscript`, from the repo root) after writing.
 #' @param edjobs_dir An edjobs git checkout for the archived-title review; skipped when absent.
 #' @return The parity of the rebuild against the committed files, invisibly.
@@ -105,7 +112,13 @@ reclassify_committed_data <- function(apply = FALSE, base = NULL, skip_guard = F
   rebuild_in_child <- function(lib = NULL) {
     rds <- tempfile(fileext = ".rds")
     env <- if (is.null(lib)) character(0) else paste0("R_LIBS=", shQuote(paste(c(lib, .libPaths()), collapse = ":")))
-    if (system2("Rscript", c(rebuild_script, "--rds", rds), env = env, stdout = FALSE, stderr = FALSE) != 0) {
+    # The guard's child runs an older edjobs, which may not have the rebuild entry (rebuild_history_main() and what it
+    # calls, 0.179.0): this version's copies go into the child's global environment, ahead of the attached package.
+    defs <- tempfile(fileext = ".R")
+    writeLines(unlist(lapply(REBUILD_ENTRY_FUNCTIONS, function(fn)
+      c(paste(fn, "<-"), deparse(get(fn, envir = asNamespace("edjobs")), control = "useSource")))), defs)
+    expr <- sprintf("source(%s); source(%s)", deparse(defs), deparse(rebuild_script))
+    if (system2("Rscript", c("-e", shQuote(expr), "--rds", rds), env = env, stdout = FALSE, stderr = FALSE) != 0) {
       stop(rebuild_script, " failed; run it by hand to see why.")
     }
     readRDS(rds)

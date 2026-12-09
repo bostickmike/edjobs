@@ -41,3 +41,18 @@ test_that("reclassify_committed_data() refuses to run without the pinned edjobs 
   writeLines("0.0.1", file.path(st, "EDJOBS_VERSION"))
   withr::with_dir(st, expect_error(reclassify_committed_data(app_dir = "app"), "Install the pinned edjobs first"))
 })
+
+test_that("the rebuild entry's functions work when defined outside the package (the guard's older-pin child)", {
+  e <- new.env(parent = baseenv())
+  for (fn in REBUILD_ENTRY_FUNCTIONS) {
+    eval(parse(text = c(paste(fn, "<-"), deparse(get(fn, envir = asNamespace("edjobs")), control = "useSource"))), e)
+  }
+  e$write_csv_keep_quoting <- write_csv_keep_quoting
+  app <- withr::local_tempdir(); rds <- tempfile(fileext = ".rds")
+  rebuilt <- local(committed_history_files(list(allnow = data.frame(a = 1)), list()), envir = e)
+  expect_equal(names(rebuilt)[4], "allnow.csv")
+  capture.output(local(rebuild_history_main(function() list("x.csv" = data.frame(a = 1)), app, args = c("--rds", rds, "--write")),
+                       envir = list2env(list(app = app, rds = rds), parent = e)))
+  expect_equal(readRDS(rds)[["x.csv"]]$a, 1)
+  expect_true(file.exists(file.path(app, "x.csv")))
+})

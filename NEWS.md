@@ -1,3 +1,29 @@
+# edjobs 0.179.0
+
+The states' maintenance scripts move into the package (2026-12-09; scan of the code still shared between the state
+repos: workspace `claude-notes/2026-12-09_common-code-scan/README.md`). Each state keeps a short script of the same
+name that calls the function, so the commands in the docs are unchanged.
+
+* `probe_district()` (`probe_page()` reads a fetched page): the states' identical `scripts/probe_district.R`. Same
+  report as the script on all 86 saved HTML fixtures; the scaffold commands are printed only where the state repo has
+  those scripts.
+* `classifier_archive_diff()` and `classifier_moves()`: the states' identical `scripts/classifier_archive_diff.R`.
+  Same output as the script over the MT, WY and Utah archives (v0.120.0 -> working tree). New `new_ref` compares
+  two tags.
+* `reclassify_committed_data()`: Utah's design for every state. The previous pin (temporary library) must reproduce
+  the committed history files, then the new pin rebuilds them; both run the state's own
+  `scripts/rebuild_history_from_archive.R --rds` in a child process, so a state keeps its own archive readers (MT's
+  OPI rule, WY's stale flags). The archived-title review runs when an edjobs checkout is at `../edjobs`;
+  `after_apply` runs a state's spell refreshers. The guard's child gets this version's rebuild-entry functions
+  (`REBUILD_ENTRY_FUNCTIONS`), so it runs under a pin older than 0.179.0. MT and WY change from comparing the
+  pinned tag with an edjobs working tree to comparing the previous pin with the new one, as Utah already did.
+* `rebuild_history_main()`, `committed_history_files()`, `in_committed_order()`: the rebuild entry and writer the
+  three states' scripts shared.
+* `script_arg()`, `script_args()`, `script_flag()`: `--flag value` arguments for the states' command-line scripts.
+* `css_board_rules()` and `text_board_rules()` read the state's `css_board_rules.csv` / `text_board_rules.csv` by
+  default (found from the repo root or below), so a state's spec is `css_board_spec(css_board_rules, ...)` and MT's
+  and Utah's one-line reader wrappers go.
+
 # edjobs 0.178.0
 
 * `weekly-run.yml`'s guard skips a scheduled run that GitHub started on a later day (in the state's `timezone`) than
