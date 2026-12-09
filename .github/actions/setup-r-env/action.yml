@@ -1,0 +1,70 @@
+name: Set up R + Chrome for a state dashboard
+description: >
+  R, system libraries, the state pipeline's R packages, edjobs at the state's EDJOBS_VERSION, and headless Chrome --
+  enough to run a state's full testthat suite (including the shinytest2 boot smoke) and any single scraper live. Used
+  by edjobs's pr-tests.yml and claude-autofix.yml and by the states' copilot-setup-steps.yml (2026-12-09; it was a copy
+  in each state). Those check edjobs out at the pinned tag and use this file from there, so it follows the pin. The
+  weekly run (weekly-run.yml) keeps its own package list on purpose (it also feeds rsconnect::writeManifest()): a
+  package added here goes there too (its shared list, or the caller's extra_packages). Run from the state repo root.
+inputs:
+  extra-packages:
+    description: More R packages, space-separated, for a state that needs them
+    required: false
+    default: ''
+outputs:
+  chrome-path:
+    description: Path to the installed Chrome binary (for CHROMOTE_CHROME)
+    value: ${{ steps.setup-chrome.outputs.chrome-path }}
+runs:
+  using: composite
+  steps:
+    # Before anything runs apt (2026-11-11: hosted runners could not resolve *.ubuntu.com, and apt-get update hung
+    # until the job timed out). A no-op apart from the timeouts while ubuntu.com resolves.
+    - name: apt timeouts; kernel.org mirror if ubuntu.com does not resolve
+      shell: bash
+      run: |
+        printf 'Acquire::Retries "2";\nAcquire::http::Timeout "20";\nAcquire::https::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/99-timeouts >/dev/null
+        if ! timeout 10 getent hosts azure.archive.ubuntu.com >/dev/null; then
+          echo "::warning::azure.archive.ubuntu.com does not resolve; using mirrors.edge.kernel.org for apt"
+          printf 'http://mirrors.edge.kernel.org/ubuntu/\tpriority:1\n' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          sudo sed -i -E 's#https?://(azure\.)?(archive|security)\.ubuntu\.com/ubuntu/?#http://mirrors.edge.kernel.org/ubuntu/#g' /etc/apt/sources.list.d/*.sources
+        fi
+
+    - uses: r-lib/actions/setup-pandoc@v2
+
+    - uses: r-lib/actions/setup-r@v2
+      with:
+        r-version: 'release'
+        use-public-rspm: true
+
+    - name: Install system dependencies
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libcurl4-openssl-dev libxml2-dev libssl-dev libpoppler-cpp-dev \
+          libudunits2-dev libgdal-dev libgeos-dev libproj-dev
+
+    - name: Install R packages
+      shell: bash
+      env:
+        EXTRA_PACKAGES: ${{ inputs.extra-packages }}
+      run: |
+        Rscript -e 'install.packages(c(
+          "rmarkdown", "dplyr", "purrr", "readr", "readxl", "rvest",
+          "stringr", "tidyverse", "writexl", "xml2", "jsonlite",
+          "httr2", "lubridate", "chromote", "rsconnect", "testthat",
+          "withr", "here", "pdftools", "tibble", "shinytest2",
+          "shiny", "bslib", "shinyWidgets", "DT", "data.table",
+          "leaflet", "plotly", "scales", "shinycssloaders", "sf",
+          strsplit(Sys.getenv("EXTRA_PACKAGES"), "[[:space:]]+")[[1]]
+        ))'
+
+    - name: Install edjobs at the pinned version
+      shell: bash
+      env:
+        GITHUB_PAT: ${{ github.token }}
+      run: Rscript -e 'install.packages("pak"); pak::pak(paste0("bostickmike/edjobs@v", trimws(readLines("EDJOBS_VERSION"))), ask = FALSE)'
+
+    - name: Install Chrome
+      id: setup-chrome
+      uses: browser-actions/setup-chrome@v1

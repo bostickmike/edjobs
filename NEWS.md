@@ -1,3 +1,20 @@
+# edjobs 0.180.0
+
+The states' CI setup moves into the package (2026-12-09; step 4 of the workspace's
+`claude-notes/2026-12-09_common-code-scan/README.md`).
+
+* `.github/actions/setup-r-env`: R, system libraries, the state pipeline's packages, edjobs at the state's
+  `EDJOBS_VERSION`, and Chrome; was a copy in each state (WY's and Utah's lists lacked `tibble`, MT's had it). The apt
+  mirror fallback is a step inside it. A state's `copilot-setup-steps.yml` checks edjobs out at its pin and uses it
+  from there; so do the workflows below (a reusable workflow's `./` paths are the caller's checkout).
+* `.github/workflows/pr-tests.yml` (reusable): the state's full suite on every PR, plus the live re-run of an auto-fix
+  PR's scraper when the state has `.github/scripts/live_check_autofix.R`. The states' `pr-tests.yml` become callers.
+* `.github/workflows/claude-autofix.yml` (reusable): MT's and WY's identical 172-line workflow; the state's file keeps
+  the `workflow_dispatch` trigger and passes the issue number, its `allowed_paths` and `secrets: inherit`.
+* `stale_edjobs_refs()`: every `bostickmike/edjobs/...@ref` in a state's `.github/` must be its pinned tag. MT and WY
+  had presence, live-check and upkeep at November tags (identical files to main, so nothing was lost) and Utah
+  presence at 0.172.0; the states' workflow-ref test now covers every reference.
+
 # edjobs 0.179.0
 
 The states' maintenance scripts move into the package (2026-12-09; scan of the code still shared between the state

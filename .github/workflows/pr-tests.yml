@@ -1,0 +1,72 @@
+name: State PR checks (reusable)
+
+# Called by each state's pr-tests.yml on every pull request (2026-12-09; it was a copy in each state). Runs the state's
+# full testthat suite with edjobs at the state's EDJOBS_VERSION. A PR linked to a scraper auto-fix issue also gets a
+# live re-run of just the fixed scraper (the state's .github/scripts/live_check_autofix.R, when it has one) and a
+# comment with the result, since fixture tests alone can't show the fixture matches what the site serves.
+#
+# Caller (the state's .github/workflows/pr-tests.yml):
+#   on: { pull_request: { branches: [main] } }
+#   permissions: { contents: read, issues: read, pull-requests: write }
+#   jobs:
+#     test:
+#       uses: bostickmike/edjobs/.github/workflows/pr-tests.yml@v<EDJOBS_VERSION>
+
+on:
+  workflow_call:
+    inputs:
+      extra_packages:
+        description: More R packages, space-separated
+        type: string
+        required: false
+        default: ''
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # The setup action at the state's pinned edjobs tag (a reusable workflow's ./ paths are the caller's checkout).
+      - name: Pinned edjobs version
+        id: pin
+        run: echo "version=$(head -1 EDJOBS_VERSION | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: bostickmike/edjobs
+          ref: v${{ steps.pin.outputs.version }}
+          path: .edjobs-ci
+          sparse-checkout: .github/actions
+      - id: setup
+        uses: ./.edjobs-ci/.github/actions/setup-r-env
+        with:
+          extra-packages: ${{ inputs.extra_packages }}
+      # Out of the working tree before the tests, which read the repo's files.
+      - run: rm -rf .edjobs-ci
+
+      - name: Run test suite
+        env:
+          NOT_CRAN: "true"
+          CHROMOTE_CHROME: ${{ steps.setup.outputs.chrome-path }}
+        run: Rscript -e 'here::here(); testthat::test_dir("tests/testthat", stop_on_failure = TRUE)'
+
+      - name: Live-check the scraper this PR fixes (auto-fix PRs only)
+        if: hashFiles('.github/scripts/live_check_autofix.R') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CHROMOTE_CHROME: ${{ steps.setup.outputs.chrome-path }}
+        run: Rscript .github/scripts/live_check_autofix.R
+
+      - name: Post the live-check result on the PR
+        if: always() && hashFiles('.github/scripts/live_check_autofix.R') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f /tmp/live_check.md ] || exit 0
+          gh pr comment "${{ github.event.pull_request.number }}" --repo "$GITHUB_REPOSITORY" --body-file /tmp/live_check.md
