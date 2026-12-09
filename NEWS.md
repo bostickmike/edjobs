@@ -1,3 +1,19 @@
+# edjobs 0.181.0
+
+The apps' remaining shared data loading (2026-12-09; step 5 of the workspace's
+`claude-notes/2026-12-09_common-code-scan/README.md`).
+
+* `k12_postings_table()`: the Jobs tab's K-12 rows from `combinedclean.csv`, which each app.R built the same way
+  (optional columns, schema check, Posted Pay and BLS columns, the Home tables' job-type flag, the presence check's key
+  and run date, posted / first-seen dates, link HTML, display names). Options for what differed: `link_key = "posting_id"`
+  (Utah keys "Last seen" by its stable Posting_ID), `keep_source` with `feed_name` (MT keeps each posting's board and
+  identity method, one row per posting, "also on OPI"), and `old_feed` / `old_feed_label` (MT's "may be filled" on old
+  OPI postings). Each state's apps give identical objects through the K-12 data with it (MT 47, WY 39, Utah 37
+  objects, on their committed data).
+* `k12_history_tables()` also returns `k12sum`, the K-12 trend lines from `allsum.csv` (short labels, "Other" left
+  out, the week's last run, zero-filled), merged under `relabel` as the other tables are. The short-label map is one
+  constant (`K12_SHORT_CATEGORY_LABELS`).
+
 # edjobs 0.180.0
 
 The states' CI setup moves into the package (2026-12-09; step 4 of the workspace's

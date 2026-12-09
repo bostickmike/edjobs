@@ -96,8 +96,8 @@ book") when \code{source} ends in "salary book", and otherwise the college's IPE
 row used to guess column types) as the Jobs table and the map frames read them: posted pay, the estimate,
 appointment, job type, posted / listed date with first-seen and relative dates filled in, and the link as HTML.
 \item \code{k12_history_tables(app_dir, on_missing, relabel)}: \code{k12_district_weekly_totals}, \code{job_duration_spells},
-\code{k12nowsum}, \code{k12_history} and \code{k12_teacher_current_counts} (postings with a distinct \code{Posting_ID} on the latest
-run). \code{relabel} maps district names to the employer the dashboard shows (Montana's merged tribal schools); the
+\code{k12nowsum}, \code{k12_history}, \code{k12_teacher_current_counts} (postings with a distinct \code{Posting_ID} on the latest
+run) and \code{k12sum} (the trend lines' \code{allsum.csv}, short labels, zero-filled; 0.181.0). \code{relabel} maps district names to the employer the dashboard shows (Montana's merged tribal schools); the
 rows it merges are summed. \code{NULL} leaves the names as they are.
 \item \code{he_campus_map_rows(...)}: the map rows for colleges' other campuses and sites. \code{data_coverage} is the dots'
 \code{Data_Coverage} ("Full" where every college is read from a job-board platform; Montana \code{NA}, since some of its

@@ -21,8 +21,8 @@
 #'   row used to guess column types) as the Jobs table and the map frames read them: posted pay, the estimate,
 #'   appointment, job type, posted / listed date with first-seen and relative dates filled in, and the link as HTML.
 #' - `k12_history_tables(app_dir, on_missing, relabel)`: `k12_district_weekly_totals`, `job_duration_spells`,
-#'   `k12nowsum`, `k12_history` and `k12_teacher_current_counts` (postings with a distinct `Posting_ID` on the latest
-#'   run). `relabel` maps district names to the employer the dashboard shows (Montana's merged tribal schools); the
+#'   `k12nowsum`, `k12_history`, `k12_teacher_current_counts` (postings with a distinct `Posting_ID` on the latest
+#'   run) and `k12sum` (the trend lines' `allsum.csv`, short labels, zero-filled; 0.181.0). `relabel` maps district names to the employer the dashboard shows (Montana's merged tribal schools); the
 #'   rows it merges are summed. `NULL` leaves the names as they are.
 #' - `he_campus_map_rows(...)`: the map rows for colleges' other campuses and sites. `data_coverage` is the dots'
 #'   `Data_Coverage` ("Full" where every college is read from a job-board platform; Montana `NA`, since some of its
@@ -167,13 +167,7 @@ k12_history_tables <- function(app_dir = ".", on_missing = NULL, relabel = NULL)
       dplyr::summarise(Sum = sum(Sum), .groups = "drop")
   }
   k12nowsum <- k12nowsum %>%
-    dplyr::mutate(Broad_Category = dplyr::recode(Broad_Category,
-                                                 "English Language Arts Secondary" = "Engl. LA",
-                                                 "Secondary Social Studies" = "Soc. St.",
-                                                 "Special Education - General" = "SpEd - General",
-                                                 "Special Education - Resource/Life Skills" = "SpEd - Resource/LS",
-                                                 "CTE - Trades, Ag & Technical" = "CTE - Trades/Ag",
-                                                 "CTE - Business & Family Sciences" = "CTE - Biz/Family"),
+    dplyr::mutate(Broad_Category = dplyr::recode(Broad_Category, !!!K12_SHORT_CATEGORY_LABELS),
                   District = stringr::str_squish(iconv(District, from = "", to = "UTF-8"))) %>%
     dplyr::filter(Broad_Category != "Other")
 
@@ -190,9 +184,36 @@ k12_history_tables <- function(app_dir = ".", on_missing = NULL, relabel = NULL)
     dplyr::distinct(District, Posting_ID) %>%
     dplyr::count(District, name = "TeacherCurrentCount")
 
+  # The K-12 trend lines (allsum.csv): short category labels, "Other" left out, the week's last run, and every
+  # category x week x district filled with 0 -- a week with no postings in a category has no row in the file, and
+  # geom_line() would draw straight through the gap as if the count never dropped. Was in each app.R (2026-12-09).
+  k12sum <- utils::read.csv(p("allsum.csv"), fileEncoding = "UTF-8") %>%
+    validate_and_pad_schema(c("Broad_Category", "Archive_Date", "District", "sum"), "allsum.csv", on_missing = on_missing)
+  if (!is.null(relabel)) {
+    k12sum <- k12sum %>%
+      dplyr::mutate(District = rl(stringr::str_squish(as.character(District)))) %>%
+      dplyr::group_by(Broad_Category, Archive_Date, District) %>%
+      dplyr::summarise(sum = sum(sum), .groups = "drop") %>%
+      dplyr::mutate(Broad_Category = dplyr::recode(Broad_Category, !!!K12_SHORT_CATEGORY_LABELS))
+  } else {
+    k12sum <- dplyr::mutate(k12sum, District = stringr::str_squish(as.character(District)),
+                            Broad_Category = dplyr::recode(Broad_Category, !!!K12_SHORT_CATEGORY_LABELS))
+  }
+  k12sum <- dplyr::filter(k12sum, Broad_Category != "Other")
+  k12sum$Archive_Date <- as.Date(k12sum$Archive_Date)
+  k12sum <- latest_snapshot_per_week(k12sum) %>%
+    tidyr::complete(Broad_Category, Archive_Date, District, fill = list(sum = 0))
+
   list(k12_district_weekly_totals = k12_district_weekly_totals, job_duration_spells = job_duration_spells,
-       k12nowsum = k12nowsum, k12_history = k12_history, k12_teacher_current_counts = k12_teacher_current_counts)
+       k12nowsum = k12nowsum, k12_history = k12_history, k12_teacher_current_counts = k12_teacher_current_counts,
+       k12sum = k12sum)
 }
+
+# The K-12 categories' short labels on the dashboard's charts and tables.
+K12_SHORT_CATEGORY_LABELS <- c(
+  "English Language Arts Secondary" = "Engl. LA", "Secondary Social Studies" = "Soc. St.",
+  "Special Education - General" = "SpEd - General", "Special Education - Resource/Life Skills" = "SpEd - Resource/LS",
+  "CTE - Trades, Ag & Technical" = "CTE - Trades/Ag", "CTE - Business & Family Sciences" = "CTE - Biz/Family")
 
 #' @rdname dashboard_state_frames
 #' @export
