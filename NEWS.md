@@ -1,3 +1,13 @@
+# edjobs 0.178.0
+
+* `weekly-run.yml`'s guard skips a scheduled run that GitHub started on a later day (in the state's `timezone`) than
+  its cron was due (Mike, 2026-12-09: an update belongs to its scheduled weekday). GitHub starts scheduled runs up to
+  ~26 h late: Utah's Wednesday 2026-12-02 run started Thursday 02:03 MST and wrote a Thursday update. It reads the cron
+  that fired (`github.event.schedule`), finds when that cron was last due, and compares the two days; a cron it can't
+  read lets the run go ahead. States add backup crons later on their run days, so a late first one is covered; the
+  existing guard skips those once the day's update is on main. Tested on the workflow's own code
+  (`test-weekly-run-guard.R`, cases from the 12-02..12-08 runs). New GitHub-only step in `rehearsal_github_only_steps()`.
+
 # edjobs 0.177.0
 
 * `is_placeholder_posting()` drops a board entry titled just "test" (any case): a draft left live on Montana's Box

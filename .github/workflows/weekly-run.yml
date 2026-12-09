@@ -103,6 +103,49 @@ jobs:
       skip: ${{ steps.check.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
+      # A scheduled run belongs to the Mountain-time day its cron was due (Mike 2026-12-09). GitHub starts scheduled runs
+      # up to ~26 h late (Utah's Wednesday 2026-12-02 run started Thursday 02:03 and wrote a Thursday update), so a
+      # run that starts on a later day than its cron's does nothing; the state's backup crons later the same day cover
+      # a late first one, and its guard below skips them once one has run. `github.event.schedule` is the cron that
+      # fired. The code between the PY markers is run by tests/testthat/test-weekly-run-guard.R (NOW_UTC fakes the
+      # time); a cron it can't read lets the run go ahead.
+      - name: Skip a scheduled run that GitHub started on a later day than its cron was due
+        id: day
+        if: github.event_name == 'schedule'
+        env:
+          CRON: ${{ github.event.schedule }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, os
+          from zoneinfo import ZoneInfo
+          now = dt.datetime.fromisoformat(os.environ["NOW_UTC"]) if os.environ.get("NOW_UTC") else dt.datetime.now(dt.timezone.utc)
+          cron, wrong = os.environ.get("CRON", ""), False
+          try:
+              minute, hour, _dom, _month, dow = cron.split()
+              days = set()
+              for part in ("0-6" if dow == "*" else dow).split(","):
+                  a, _, b = part.partition("-")
+                  days.update(d % 7 for d in range(int(a), int(b or a) + 1))
+              # The latest time this cron was due, at or before now (cron weekdays in UTC, 0 = Sunday).
+              due = None
+              for back in range(8):
+                  d = (now - dt.timedelta(days=back)).date()
+                  t = dt.datetime(d.year, d.month, d.day, int(hour), int(minute), tzinfo=dt.timezone.utc)
+                  if t <= now and d.isoweekday() % 7 in days:
+                      due = t
+                      break
+              tz = ZoneInfo(os.environ["TZ"])
+              due_day, today = due.astimezone(tz).date(), now.astimezone(tz).date()
+              wrong = today != due_day
+              print(f"Cron '{cron}' was due {due:%Y-%m-%d %H:%M} UTC ({due_day} here); this run started {today}.")
+              if wrong:
+                  print(f"::notice::This scheduled run was due on {due_day} but GitHub started it on {today}; "
+                        "skipping it (an update belongs to the day it was scheduled for).")
+          except Exception as e:
+              print(f"::warning::Couldn't read the cron '{cron}' ({e}); the run goes ahead.")
+          with open(os.environ.get("GITHUB_OUTPUT", os.devnull), "a") as f:
+              f.write(f"wrong_day={'true' if wrong else 'false'}\n")
+          PY
       # The checkout above is main as it was when this run was *created*; a scheduled run created before the manual
       # run pushed, then queued behind it (concurrency), would never see that push (MT 2026-11-10: created at
       # 6f52b4a, started 9 s after c2dec92 landed). So read main's tip now. grep without -q reads all of git's
@@ -111,7 +154,9 @@ jobs:
         id: check
         run: |
           today=$(date +%Y-%m-%d)
-          if [ "${{ github.event_name }}" = "schedule" ] && \
+          if [ "${{ steps.day.outputs.wrong_day }}" = "true" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "schedule" ] && \
              git fetch --depth=50 origin main && \
              git log -n 50 --format=%s FETCH_HEAD | grep -xF "Automated weekly data refresh ($today)" > /dev/null; then
             echo "::notice::Today's data refresh ($today) is already on main (a manual run); skipping this scheduled run."
