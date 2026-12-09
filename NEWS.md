@@ -23,6 +23,10 @@ name that calls the function, so the commands in the docs are unchanged.
   `scripts/generate_job_duration_spells.R` and `scripts/generate_he_job_duration_spells.R` (the Vacancy Spells files;
   same in both states but the app folder and the file giving each district's LEAID). Byte-identical to the scripts'
   output on MT's and WY's committed data (MT 830 + 268 spells, WY 1,917 + 742).
+* `repro_scraper()`: MT's and WY's `scripts/repro_scraper.R`, which had drifted apart, merged: any source the drift
+  check names (WY's), the `fetch_*` line and registry-free URL lookup, fixture tests by the scraper's function names
+  (MT's) or its stem (WY's). Same tests and live results as each state's script (MT Box Elder, WY Casper College and
+  Niobrara 1); only label lines differ.
 * `script_arg()`, `script_args()`, `script_flag()`: `--flag value` arguments for the states' command-line scripts.
 * `css_board_rules()` and `text_board_rules()` read the state's `css_board_rules.csv` / `text_board_rules.csv` by
   default (found from the repo root or below), so a state's spec is `css_board_spec(css_board_rules, ...)` and MT's
