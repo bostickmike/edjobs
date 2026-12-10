@@ -1,3 +1,11 @@
+# edjobs 0.184.1
+
+* Documentation only: the README, DESCRIPTION, package help page and `vignette("edjobs")` now name Montana, Wyoming
+  and Utah, link each live dashboard, and state the direction (more Mountain West states, then national coverage).
+  The README's file table lists every file in `R/` (51 were missing), and its workflow notes cover the `data` and
+  `deploy` branches, `live-check.yml`, `upkeep.yml` and `claude-autofix.yml`. The vignette's "Adding a state" now
+  describes how Utah was added. No code changes.
+
 # edjobs 0.184.0
 
 * CCD's district and school directories (`find_latest_ccd_directory_year()`, `fetch_ccd_school_directory()`) also give
