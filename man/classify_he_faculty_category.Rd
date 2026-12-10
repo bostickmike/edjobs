@@ -4,12 +4,14 @@
 \alias{classify_he_faculty_category}
 \title{Classify he faculty category}
 \usage{
-classify_he_faculty_category(title, department = NULL)
+classify_he_faculty_category(title, department = NULL, institution = NULL)
 }
 \arguments{
 \item{title}{Character vector of faculty posting titles.}
 
 \item{department}{Optional, the postings' \code{Location} (same length as \code{title}).}
+
+\item{institution}{Optional, the postings' \code{Institution} (same length as \code{title}).}
 }
 \value{
 Character vector of disciplines (Science, Humanities, Health, Criminal Justice, ...), "Uncategorized" where none matches.
@@ -18,5 +20,9 @@ Character vector of disciplines (Science, Humanities, Health, Criminal Justice, 
 Subject category, computed for faculty rows (full-time and adjunct). The title decides; where it names no
 discipline ("Assistant Professor") and \code{department} carries a coded department ("00196 - Health & Kinesiology",
 the University of Utah's and Weber State's PeopleAdmin boards), the department's name decides instead. Only that
-coded shape is read: a plain Location is a place ("Logan, UT", "Crow Agency"), not a department.
+coded shape is read: a plain Location is a place ("Logan, UT", "Crow Agency"), not a department. The University of
+Utah's college codes in a department ("CON - UEEPP Division") are spelled out first (\link{HE_DEPARTMENT_CODES}). Where
+neither decides and \code{institution} is a college that teaches only health fields ("Joyce University of Nursing and
+Health Sciences", "Rocky Mountain University of Health Professions"; \link{HE_HEALTH_ONLY_INSTITUTION}), the category
+is CTE - Health Sciences.
 }

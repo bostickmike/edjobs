@@ -1,3 +1,14 @@
+# edjobs 0.186.0
+
+* Utah's faculty postings: Uncategorized 4.3% -> 2.3% (14 of 598), each move checked against the posting's own page.
+  `classify_he_faculty_category()` gains `institution`: a college that teaches only health fields ("University of
+  Nursing", "University of Health Professions", "College of Osteopathic Medicine" in its name) puts its
+  discipline-less postings in CTE - Health Sciences. The University of Utah's college codes in a department are
+  spelled out (`HE_DEPARTMENT_CODES`: CON and HSSAL nursing, CSW social work, SOD dentistry). Title rules: SUU's
+  Family Life & Human Development ("FLHD") is Human Services, its aviation "FW/RW Line Instructor" Trades; a
+  "learning community" is Education. `build_he_history()` and the data-quality check pass `Institution`. Moves:
+  Montana and Wyoming none, Utah 12 postings (40 rows).
+
 # edjobs 0.185.1
 
 * Weekly run: `district_towns.csv` is committed (`refresh_district_towns()` rewrites it every run; when CCD gained

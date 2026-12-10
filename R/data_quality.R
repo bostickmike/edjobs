@@ -555,7 +555,7 @@ dq_check_enums_and_classifiers <- function(root_dir, app_dir, spec) {
   } else {
     probs <- c(
       dq_classification_mismatches(fd$Job_Type, classify_he_job_type(fd$Title), fd$Title),
-      dq_classification_mismatches(fd$Category, classify_he_faculty_category(fd$Title, fd$Location), fd$Title)
+      dq_classification_mismatches(fd$Category, classify_he_faculty_category(fd$Title, fd$Location, fd$Institution), fd$Title)
     )
     probs <- probs[nzchar(probs)]
     if (length(probs) == 0) dq_row("committed HE Job_Type / Category equal the current classifier", "pass")

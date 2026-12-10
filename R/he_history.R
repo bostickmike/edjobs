@@ -67,7 +67,7 @@ build_he_history <- function(hedata) {
   cat_rows <- hedata %>% dplyr::mutate(Job_Type = classify_he_job_type(Title))
   faculty <- cat_rows %>%
     dplyr::filter(Job_Type %in% c("Instructor/Teacher/Faculty", "Adjunct/Part-Time Faculty")) %>%
-    dplyr::mutate(Category = classify_he_faculty_category(Title, Location)) %>%
+    dplyr::mutate(Category = classify_he_faculty_category(Title, Location, Institution)) %>%
     dplyr::select(dplyr::all_of(HE_FACULTY_COLUMNS)) %>%
     as.data.frame()
   by_inst <- faculty %>%
