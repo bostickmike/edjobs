@@ -1,3 +1,16 @@
+# edjobs 0.183.0
+
+Bureau of Indian Education schools (Mike, 2026-12-10, option A of the workspace's
+`claude-notes/2026-12-10_tribal-bie-schools/DECISION_tribal-bie-schools.md`).
+
+* `fetch_bie_vacancies()`, `parse_bie_vacancies()`: BIE's national current-vacancies page (`bie.edu/current-vacancies`),
+  both its USAJOBS listings (`usajobs:<job number>`; a vacancy listed twice, once per way to apply, is kept once) and
+  the schools' own announcements (`bie:<announcement number>`), with open and closing dates and posted pay (unit read
+  from the amount: under $200 an hour, $10,000 or more a year). A school's registry row keeps its town's jobs: the
+  town, a regular expression, in `Platform_Key`.
+* Default scraper spec `BIE`; source label "Bureau of Indian Education (BIE job board)"; `bie:` and `usajobs:` IDs
+  are platform job numbers (`K12_NUMBERED_LINK_ID_RX`).
+
 # edjobs 0.182.1
 
 * `parse_ipeds_he_pell_share()` leaves a Pell recipient share over 1 blank and names the college. FSA counts a school's

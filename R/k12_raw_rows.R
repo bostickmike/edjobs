@@ -18,6 +18,7 @@ K12_PLATFORM_SOURCE_LABELS <- c(
   Paycom = "Paycom (direct board)",
   BambooHR = "BambooHR (direct board)",
   Paylocity = "Paylocity (direct board)",
+  BIE = "Bureau of Indian Education (BIE job board)",
   SmartSites = "SmartSites district site (direct board)",
   SchoolBlocks = "SchoolBlocks district site (direct board)", Edlio = "Edlio district site (direct board)",
   EdlioTabs = "Edlio district site (direct board)",
