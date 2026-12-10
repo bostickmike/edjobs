@@ -557,20 +557,25 @@ jobs:
                    posting_spells_k12.csv posting_durations_k12.csv posting_spells_he.csv posting_durations_he.csv \
                    advertised_windows.csv "$APP_DIR/posting_first_seen.csv" "$APP_DIR/k12_recent_postings.csv" \
                    "$APP_DIR/he_recent_postings.csv" "$APP_DIR/listing_durations_k12.csv" \
-                   "$APP_DIR/listing_durations_he.csv" $(echo "$OPTIONAL_FILES" | xargs); do
+                   "$APP_DIR/listing_durations_he.csv" "$APP_DIR/district_towns.csv" $(echo "$OPTIONAL_FILES" | xargs); do
             [ -f "$f" ] && git add "$f" || true
           done
           if git diff --cached --quiet; then
             echo "No data changes this run -- nothing to commit."
           else
             git commit -m "Automated weekly data refresh ($(date +%Y-%m-%d))"
+            # A tracked file the run changed but this list doesn't commit made `git pull --rebase` refuse and lost the
+            # whole run's push (MT 2026-12-10: district_towns.csv, rewritten by refresh_district_towns() since CCD
+            # gained BIE rows). Name it, and stash it for the rebase so the run's data still lands.
+            left=$(git diff --name-only | xargs)
+            if [ -n "$left" ]; then echo "::warning::Changed by this run but not in its commit list (not committed): $left"; fi
             # A code commit can land on main while the run works (2026-11-03: the finished run's push was rejected).
             # Rebase this data commit onto it; a conflict (someone else changed the same data files) still fails the
             # step, rather than merging data silently. Rebase onto the branch this run is on (main, or a test-dispatch
             # branch: rebasing a branch onto main in this shallow checkout replays its commits, 2026-11-17).
             pushed=false
             for attempt in 1 2 3; do
-              if git pull --rebase origin "$GITHUB_REF_NAME" && git push; then pushed=true; break; fi
+              if git pull --rebase --autostash origin "$GITHUB_REF_NAME" && git push; then pushed=true; break; fi
               git rebase --abort 2>/dev/null || true
               sleep 15
             done
