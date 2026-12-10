@@ -1,3 +1,13 @@
+# edjobs 0.184.0
+
+* CCD's district and school directories (`find_latest_ccd_directory_year()`, `fetch_ccd_school_directory()`) also give
+  the Bureau of Indian Education schools located in the state. CCD files them under their own code (FIPS 59), so a
+  state's request left them out; a BIE school in a registry (St. Stephens Indian School, WY, from 0.183.0) now gets
+  its CCD towns, enrollment, teacher FTE and lunch share like a district. Live 2026-12-10 (CCD 2024): WY 1 (St.
+  Stephens), UT 2 (Aneth, Naa Tsis'aan), MT 2 (Northern Cheyenne, Two Eagle River). `district_towns.csv` gains the
+  state's BIE rows; teacher FTE and lunch share are taken only for the ids a state asks for, so a BIE school not in
+  its registry changes nothing there. A failed BIE request leaves the state's rows, with a message.
+
 # edjobs 0.183.0
 
 Bureau of Indian Education schools (Mike, 2026-12-10, option A of the workspace's
