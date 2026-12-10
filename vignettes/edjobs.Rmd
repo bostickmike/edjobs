@@ -11,8 +11,10 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-edjobs holds the code that the Montana and Wyoming Education Jobs Dashboards share. This vignette explains what
-lives in the package and what stays in a state repository, how a state uses the package, and how code moves here.
+edjobs holds the code that the Montana, Wyoming and Utah Education Jobs Dashboards share. This vignette explains
+what lives in the package and what stays in a state repository, how a state uses the package, how code moves here,
+and how a new state is added. More Mountain West states are next; the long-run goal is national coverage, one state
+repository per state on this one package, with outputs that stack into one dataset.
 
 ## Two kinds of repository
 
@@ -21,7 +23,8 @@ Shiny app:
 
 - `<State>_ED_Jobs.Rmd` scrapes every source, classifies postings, and appends each update's rows (twice a week) to
   the accumulated CSVs the app reads.
-- `<app dir>/app.R` is the dashboard. It reads the committed CSVs and never scrapes. Since edjobs 0.71.0 its
+- `<app dir>/app.R` is the dashboard. It never scrapes: when it starts it reads the data files the weekly run
+  published to the state's `data` branch (`published_app_dir()`), and falls back to the copy deployed with it. Since edjobs 0.71.0 its
   tabs and its server come from the package (`home_tab_panel()`, `map_tab_panel()`, ...,
   `dashboard_server_shared()`, with the state's pay and budget columns named by a `district_spec()`); app.R keeps
   the state's data loading, its text for each tab, and any block only one state has (Wyoming's WDE staff download).
@@ -29,8 +32,9 @@ Shiny app:
   one row per district or college, with its platform and URL.
 - `.github/workflows/weekly-scrape.yml` is a short caller of the package's reusable `weekly-run.yml` at the
   pinned tag: it holds the state's cron, secrets and state check, and the package workflow runs the tests, the
-  pipeline and the monitoring steps (most now `*_step()` functions here), then commits the data, which redeploys
-  the app.
+  pipeline and the monitoring steps (most now `*_step()` functions here), then commits the data, publishes the
+  app's data files to the `data` branch, and moves the `deploy` branch (the one Posit Connect Cloud deploys from)
+  up to `main`, so the app redeploys once per update.
 
 **edjobs** holds the functions those pipelines share: platform scrapers, the classifier, posting spells, posting
 status checks, the coverage calendar, drift and data-quality checks, run expectations, federal pay benchmarks and
@@ -82,7 +86,7 @@ No state names, FIPS codes, file names or URLs inside package functions. What di
 | When a board ad is too old to count (school-year start, cutoff, ongoing roles never flagged) | `state_config(stale_rule = )`: a `stale_board_rule()`, read by `flag_stale_board_postings()`; reading archives back, `stale_flags_for_archive()` judges those written before the rule by their own run date |
 | Directories and files | arguments, never a repo-root assumption |
 
-The test for every change is: *what would a third state have to copy or edit?* Anything other than data is a gap
+The test for every change is: *what would a new state have to copy or edit?* Anything other than data is a gap
 to close. The direction is for one `state_config()` per state to carry all of this (it holds identity, reference
 tables, the statewide feed, scraper sources, the time zone and the registry today; spell rules are to join it), and state outputs that
 share one schema (same columns and categories) so they stack into a multistate dataset. `build_posting_spells()`
@@ -128,14 +132,30 @@ When a state's weekly drift check finds a likely-broken scraper whose fetch func
 a companion `scraper-autofix` issue on this repository, assigned to Copilot (this repo has its own
 `copilot-setup-steps.yml` and `copilot-instructions.md`). If the issue is still flagged at a later run, the Claude
 fallback runs from the state repository with edjobs checked out in `.edjobs/` and opens its PR here. After a fix
-merges: tag, and bump `EDJOBS_VERSION` in both states.
+merges: tag, and bump `EDJOBS_VERSION` in each state.
 
-## Adding a state (where this is heading)
+## Adding a state
 
-Today a third state would need its own repository with a pipeline Rmd, registries, an app, workflows, and the
-state-specific files (name corrections, posting identity, panels, rules). The package work aims to shrink that to
-data: registries discovered from NCES CCD/IPEDS district and college URLs plus platform fingerprinting, a
-`state_config()`, and a skeleton pipeline and app. Success is measured in days to stand up a state.
+Utah, the third state, was the first added on the package rather than ported from another state's code. Its
+repository (`bostickmike/Utah-Education-Jobs-Dashboard`) holds:
+
+- registries (`k12_district_registry.csv` with a `Sector` column for districts, charter schools and a Bureau of
+  Indian Education school; `he_institution_registry.csv`; `k12_extra_boards.csv` for a district's second board),
+  built from NCES CCD and IPEDS lists, each row checked against the board's own page;
+- rules files for the pages with no platform (`css_board_rules.csv`, `text_board_rules.csv`);
+- `state_config.R` (no statewide feed: `feed = NULL`) and `schema_check.R`, its only R files;
+- `Ut_ED_Jobs.Rmd`, which calls `scrape_k12()`, `build_k12()`, `scrape_he()`, `run_he()` and the package's context
+  and status refreshers directly;
+- `Ut_Ed_Jobs/app.R`, the package's tabs with Utah's text; and short workflow callers.
+
+Readers for platforms Montana and Wyoming didn't use (ERPLinq, Nimble, Teachers-Teachers, Tyler Munis, UKG Ready,
+Workday, ...) were added to the package, where the next state can use them. The package gaps it found ("phase 0",
+2026-11-28/29) were closed in the package too. Its first commit was 2026-11-29, its first update 2026-12-01, and its
+dashboard went public on 2026-12-10.
+
+For the next states, the aim is to shrink this further: registries drafted from NCES CCD/IPEDS district and college
+URLs plus platform fingerprinting (`probe_district()`), and a skeleton repository. Success is measured in days to
+stand up a state.
 
 The toy state in `inst/toystate/` (`system.file("toystate", package = "edjobs")`) is the worked example and the
 measure: four made-up districts on four package platforms, run end to end in the package's tests. Its README lists

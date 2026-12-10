@@ -1,7 +1,7 @@
 # Toyland: a toy state
 
 A made-up state with four K-12 districts, one on each of four package platforms, run end to end through the package
-the way a third state would run it. `tests/testthat/test-toy-state.R` runs it in package CI on every change: two
+the way a new state would run it. `tests/testthat/test-toy-state.R` runs it in package CI on every change: two
 weekly runs and a same-day re-run, with HTTP answered from real captured fixtures (the district names are made up,
 the postings are real) and the Apptegy page from a stand-in browser session. It is both the measure of "what would a
 new state have to write" (2026-11-17 package review, step 3) and the shortest worked example of adding a state.

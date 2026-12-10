@@ -4,9 +4,9 @@
 \name{edjobs-package}
 \alias{edjobs}
 \alias{edjobs-package}
-\title{edjobs: shared code for the Montana and Wyoming Education Jobs Dashboards}
+\title{edjobs: shared code for the Montana, Wyoming and Utah Education Jobs Dashboards}
 \description{
-The functions both state pipelines share: platform scrapers, the classifier,
+The functions the state pipelines share: platform scrapers, the classifier,
 posting spells, posting status checks, the coverage calendar, drift and
 data-quality checks, run expectations and federal pay benchmarks. Each state
 repository pins a tagged version in its \code{EDJOBS_VERSION} file. Nothing
