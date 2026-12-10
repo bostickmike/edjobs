@@ -124,6 +124,13 @@ Rules for package code: no state names, FIPS codes, file names or URLs inside fu
 in as data (a rules object, a registry, an argument). Functions take directories as arguments rather than assuming a
 repo root. Tests use real captured fixtures (`tests/testthat/fixtures/`), not synthetic payloads.
 
+## Credits
+
+edjobs grew out of the Wyoming Education Jobs Dashboard, first built by Mark Perkins
+([MPerk78/Wyoming-Education-Jobs-Dashboard](https://github.com/MPerk78/Wyoming-Education-Jobs-Dashboard); described in
+the 2025 *Data* paper "Tracking K-12 and Higher Education Job Postings Through Web-Scraped Longitudinal Data"). Some
+of the package's code descends from that dashboard.
+
 ## License
 
 MIT. Data published by the dashboards is under their own `DATA_LICENSE.md` (CC BY 4.0).
