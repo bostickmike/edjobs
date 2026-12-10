@@ -1277,7 +1277,7 @@ he_faculty_category_rules <- function(title) {
     grepl("history|historical|heritage|museum studies", title, ignore.case = TRUE) ~ "History",
 
     # 9. Physical Education
-    grepl("physical education|\\bpe\\b|health and human performance|yoga|outdoor program|outdoor activity|outdoor recreation|recreation|athletic train|kinesiology|strength|sports management|exercise science|fitness|wellness|activity class|coach|swim|outdoor adventure", title, ignore.case = TRUE) ~ "Physical Education",
+    grepl("physical education|\\bpe\\b|health and human performance|yoga|outdoor program|outdoor activity|outdoor recreation|recreation|athletic train|kinesiology|strength|sports management|exercise science|fitness|wellness|activity class|coach|swim|outdoor adventure|\\bski\\b", title, ignore.case = TRUE) ~ "Physical Education",
 
     # Instructional design/technology is Education, checked ahead of The
     # Arts' bare "design".

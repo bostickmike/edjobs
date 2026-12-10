@@ -1,3 +1,8 @@
+# edjobs 0.186.1
+
+* "Ski Area Operations" (Northwest College) is Physical Education: 0.186.0's department reading put it in Health from
+  its division, "Life & Health Science". Found in Wyoming's 0.186.0 reclassify (9 rows).
+
 # edjobs 0.186.0
 
 * Utah's faculty postings: Uncategorized 4.3% -> 2.3% (14 of 598), each move checked against the posting's own page.
