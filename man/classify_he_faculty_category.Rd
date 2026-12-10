@@ -4,14 +4,19 @@
 \alias{classify_he_faculty_category}
 \title{Classify he faculty category}
 \usage{
-classify_he_faculty_category(title)
+classify_he_faculty_category(title, department = NULL)
 }
 \arguments{
 \item{title}{Character vector of faculty posting titles.}
+
+\item{department}{Optional, the postings' \code{Location} (same length as \code{title}).}
 }
 \value{
 Character vector of disciplines (Science, Humanities, Health, Criminal Justice, ...), "Uncategorized" where none matches.
 }
 \description{
-Subject category, computed only for Job_Type == "Instructor/Teacher/Faculty" rows.
+Subject category, computed for faculty rows (full-time and adjunct). The title decides; where it names no
+discipline ("Assistant Professor") and \code{department} carries a coded department ("00196 - Health & Kinesiology",
+the University of Utah's and Weber State's PeopleAdmin boards), the department's name decides instead. Only that
+coded shape is read: a plain Location is a place ("Logan, UT", "Crow Agency"), not a department.
 }
