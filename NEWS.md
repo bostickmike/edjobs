@@ -1,3 +1,10 @@
+# edjobs 0.185.1
+
+* Weekly run: `district_towns.csv` is committed (`refresh_district_towns()` rewrites it every run; when CCD gained
+  BIE rows the file changed, stayed unstaged, and `git pull --rebase` refused: Montana's 2026-12-10 run pushed
+  nothing). The rebase now uses `--autostash`, and a tracked file the run changed but doesn't commit is named in a
+  warning, so one unlisted file can't cost a run's data again. Utah starts committing its `district_towns.csv`.
+
 # edjobs 0.185.0
 
 * Faculty categories for Utah's titles: 23.1% of Utah's faculty postings were Uncategorized (MT 4.2%, WY 3.7%), now
