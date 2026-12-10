@@ -1,7 +1,7 @@
 Package: edjobs
 Title: Shared Code for State Education Jobs Dashboards
-Version: 0.184.1
-Authors@R: person("Mike", "Bostick", email = "michael.bostick@montana.edu", role = c("aut", "cre"))
+Version: 0.184.2
+Authors@R: person("Mike", "Bostick", email = "bostickmike@gmail.com", role = c("aut", "cre"))
 Description: Code shared by state education jobs dashboards (today Montana,
     Wyoming and Utah; more Mountain West states next, then national
     coverage): platform and site-family scrapers, posting classification and

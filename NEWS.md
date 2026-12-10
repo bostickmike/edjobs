@@ -1,3 +1,8 @@
+# edjobs 0.184.2
+
+* Maintainer email is now the personal address (`DESCRIPTION`; also the old Connect spike's manifest). No code
+  changes.
+
 # edjobs 0.184.1
 
 * Documentation only: the README, DESCRIPTION, package help page and `vignette("edjobs")` now name Montana, Wyoming
