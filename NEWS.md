@@ -7,7 +7,15 @@
   spelled out (`HE_DEPARTMENT_CODES`: CON and HSSAL nursing, CSW social work, SOD dentistry). Title rules: SUU's
   Family Life & Human Development ("FLHD") is Human Services, its aviation "FW/RW Line Instructor" Trades; a
   "learning community" is Education. `build_he_history()` and the data-quality check pass `Institution`. Moves:
-  Montana and Wyoming none, Utah 12 postings (40 rows).
+  Utah 12 postings (40 rows).
+* Montana and Wyoming: Uncategorized 4.2% -> 2.8% (MT, 8 of 288) and 3.7% -> 2.0% (WY, 10 of 490). An uncoded
+  department in Location is read when it has no comma and names a unit (`HE_NAMED_DEPARTMENT`: "Metallurgical &
+  Materials Engineering", "Educational Theory & Practices"); a place never is ("Cheyenne, WY" would hit Language).
+  Title rules: a bare "Teacher"/"Lead Teacher"/"Substitute Teacher" (LCCC's Children's Discovery Center), "ACES"
+  (LCCC adult basic education), "HSE", "Career & Readiness" are Education; "Essential Systems" Trades; "Outdoor
+  Adventure" Physical Education. Moves: MT 4 postings (8 rows), WY 8 postings (92 rows). What stays Uncategorized
+  is general pools ("Adjunct Faculty Pool", "All Departments"), non-credit/community-interest classes and postings
+  that name no field.
 
 # edjobs 0.185.1
 

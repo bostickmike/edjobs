@@ -193,6 +193,22 @@ test_that("HE faculty category: Utah college codes, SUU departments, health-only
   expect_equal(f("Adjunct Faculty", institution = NA), "Uncategorized")
 })
 
+test_that("HE faculty category: MT/WY leftovers and uncoded departments (2026-12-10)", {
+  f <- classify_he_faculty_category
+  expect_equal(f(c("Teacher", "Lead Teacher", "Substitute Teacher", "Adjunct Instructor, ACES",
+                   "Part Time HSE/ELA Instructor", "College Career & Readiness Center (CCRC) Coordinator/Instructor")),
+               rep("Education", 6))
+  expect_equal(f("Teacher of Record, Nursing"), "CTE - Health Sciences")
+  expect_equal(f("Adjunct Instructor, Essential Systems Technology"), "CTE - Trades & Engineering")
+  expect_equal(f("Outdoor Adventure Leadership Instructor"), "Physical Education")
+  expect_equal(f(c("Assistant Professor or Associate Professor", "Assistant Professor of Foundations"),
+                 c("Metallurgical & Materials Engineering", "Educational Theory & Practices")),
+               c("CTE - Trades & Engineering", "Education"))
+  # A place is never read as a department, even one that names a rule's word.
+  expect_equal(f(c("Adjunct", "Adjunct", "Adjunct Faculty Pool"), c("Cheyenne, WY", "Crow Agency", "Office of Academics")),
+               rep("Uncategorized", 3))
+})
+
 test_that("HE job type keeps staff and child-center aides out of faculty", {
   expect_equal(classify_he_job_type("Classroom Aide/Substitute Teacher (Part-Time)"), "Support Services")
   expect_equal(classify_he_job_type("Academic Instructional Technologist"), "Professional")
