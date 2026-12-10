@@ -1165,20 +1165,63 @@ classify_he_job_type_rules <- function(title) {
 #' Subject category, computed for faculty rows (full-time and adjunct). The title decides; where it names no
 #' discipline ("Assistant Professor") and `department` carries a coded department ("00196 - Health & Kinesiology",
 #' the University of Utah's and Weber State's PeopleAdmin boards), the department's name decides instead. Only that
-#' coded shape is read: a plain Location is a place ("Logan, UT", "Crow Agency"), not a department.
+#' coded shape is read: a plain Location is a place ("Logan, UT", "Crow Agency"), not a department. The University of
+#' Utah's college codes in a department ("CON - UEEPP Division") are spelled out first ([HE_DEPARTMENT_CODES]). Where
+#' neither decides and `institution` is a college that teaches only health fields ("Joyce University of Nursing and
+#' Health Sciences", "Rocky Mountain University of Health Professions"; [HE_HEALTH_ONLY_INSTITUTION]), the category
+#' is CTE - Health Sciences.
 #' @param title Character vector of faculty posting titles.
 #' @param department Optional, the postings' `Location` (same length as `title`).
+#' @param institution Optional, the postings' `Institution` (same length as `title`).
 #' @return Character vector of disciplines (Science, Humanities, Health, Criminal Justice, ...), "Uncategorized" where none matches.
 #' @export
-classify_he_faculty_category <- function(title, department = NULL) {
+classify_he_faculty_category <- function(title, department = NULL, institution = NULL) {
   out <- he_faculty_category_rules(title)
-  if (is.null(department) || length(title) == 0) return(out)
-  department <- as.character(department)
-  coded <- !is.na(department) & grepl(HE_CODED_DEPARTMENT, department)
-  todo <- out == "Uncategorized" & coded
-  if (any(todo)) out[todo] <- he_faculty_category_rules(sub(HE_CODED_DEPARTMENT, "", department[todo]))
+  if (length(title) == 0) return(out)
+  if (!is.null(department)) {
+    department <- as.character(department)
+    coded <- !is.na(department) & grepl(HE_CODED_DEPARTMENT, department)
+    todo <- out == "Uncategorized" & coded
+    if (any(todo)) {
+      d <- sub(HE_CODED_DEPARTMENT, "", department[todo])
+      for (code in names(HE_DEPARTMENT_CODES)) d <- gsub(code, HE_DEPARTMENT_CODES[[code]], d, perl = TRUE)
+      out[todo] <- he_faculty_category_rules(d)
+    }
+    # An uncoded department ("Metallurgical & Materials Engineering", Montana Tech; "Educational Theory & Practices",
+    # MSU Billings): only a Location with no comma that names a unit. A place must never be read: "Cheyenne, WY" hits
+    # Language's "cheyenne" (measured 2026-12-10).
+    named <- !is.na(department) & !coded & !grepl(",", department) &
+      grepl(HE_NAMED_DEPARTMENT, department, ignore.case = TRUE)
+    todo <- out == "Uncategorized" & named
+    if (any(todo)) out[todo] <- he_faculty_category_rules(department[todo])
+  }
+  if (!is.null(institution)) {
+    health <- !is.na(institution) & grepl(HE_HEALTH_ONLY_INSTITUTION, institution, ignore.case = TRUE)
+    out[out == "Uncategorized" & health] <- "CTE - Health Sciences"
+  }
   out
 }
+
+#' College codes in the University of Utah's department names, spelled out for [classify_he_faculty_category()]
+#'
+#' Read from the postings (2026-12-10): "CON - UEEPP Division" and "HSSAL DIVISION" are the College of Nursing's
+#' (postings 199498, 211197), "CSW - ACADEMICS" the College of Social Work's (211771), "SOD - EDUCATION" the School of
+#' Dentistry's.
+#' @keywords internal
+HE_DEPARTMENT_CODES <- c(
+  "^CON\\b" = "College of Nursing",
+  "^CSW\\b" = "College of Social Work",
+  "^SOD\\b" = "School of Dentistry",
+  "\\bHSSAL\\b" = "Health Systems and Science Across the Lifespan"
+)
+
+#' Words that make an uncoded Location a department's name in [classify_he_faculty_category()]
+#' @keywords internal
+HE_NAMED_DEPARTMENT <- "\\b(engineering|educational|education|sciences?|studies|department|school of|college of)\\b"
+
+#' Colleges that teach only health fields, by name
+#' @keywords internal
+HE_HEALTH_ONLY_INSTITUTION <- "\\b(university|college) of (nursing|health professions|osteopathic medicine)\\b"
 
 #' A coded department in a posting's Location: "00196 - Health & Kinesiology" (University of Utah), "26011 - CSI"
 #' (Weber State)
@@ -1186,6 +1229,8 @@ classify_he_faculty_category <- function(title, department = NULL) {
 HE_CODED_DEPARTMENT <- "^\\s*\\d{4,6} - "
 
 #' The title rules of [classify_he_faculty_category()]
+#' A bare "Teacher" / "Lead Teacher" / "Substitute Teacher" at a college is its child center's (LCCC's Children's
+#' Discovery Center, 2026-12-10); "ACES" is LCCC's Adult Basic Education, "HSE" high-school equivalency.
 #' @keywords internal
 he_faculty_category_rules <- function(title) {
   dplyr::case_when(
@@ -1200,7 +1245,7 @@ he_faculty_category_rules <- function(title) {
     grepl("culinary|hospitality|tourism|baking|food service|restaurant|hotel|brewing|event planning", title, ignore.case = TRUE) ~ "Culinary/Hospitality",
 
     # 4. Human Services / Social Work / Counseling (before Education / Health)
-    grepl("human services?|social work|\\bmsw\\b|counseling|counselor|\\bmental health|substance abuse|addiction|chemical dependency|\\bhdch\\b|child development|youth|family (&|and) human|human (development|studies)", title, ignore.case = TRUE) ~ "Human Services",
+    grepl("human services?|social work|\\bmsw\\b|counseling|counselor|\\bmental health|substance abuse|addiction|chemical dependency|\\bhdch\\b|child development|youth|family (&|and) human|human (development|studies)|family life|\\bflhd\\b", title, ignore.case = TRUE) ~ "Human Services",
 
     # Plant/animal/range sciences are Science; "Plant Pathology" would
     # otherwise hit Health Sciences' "pathology".
@@ -1232,7 +1277,7 @@ he_faculty_category_rules <- function(title) {
     grepl("history|historical|heritage|museum studies", title, ignore.case = TRUE) ~ "History",
 
     # 9. Physical Education
-    grepl("physical education|\\bpe\\b|health and human performance|yoga|outdoor program|outdoor activity|outdoor recreation|recreation|athletic train|kinesiology|strength|sports management|exercise science|fitness|wellness|activity class|coach|swim", title, ignore.case = TRUE) ~ "Physical Education",
+    grepl("physical education|\\bpe\\b|health and human performance|yoga|outdoor program|outdoor activity|outdoor recreation|recreation|athletic train|kinesiology|strength|sports management|exercise science|fitness|wellness|activity class|coach|swim|outdoor adventure", title, ignore.case = TRUE) ~ "Physical Education",
 
     # Instructional design/technology is Education, checked ahead of The
     # Arts' bare "design".
@@ -1242,7 +1287,7 @@ he_faculty_category_rules <- function(title) {
     grepl("\\bart\\b|visual art|fine arts?|studio art|graphic design|design|theater|theatre|drama|\\bstage\\b|\\bacting\\b|music|musical|vocal|choir|choral|instrumental|\\bband\\b|orchestra|piano|adobe|creative cloud|ceramics|sculpture|painting|drawing|photography|photo|film|cinema|animation|media arts?|digital media|\\bdance|jewelry|metalsmithing|fashion|illustrat|percussion|performing arts|string project|\\bstrings\\b", title, ignore.case = TRUE) ~ "The Arts",
 
     # 11. Education (including instructional technology)
-    grepl("instructional technology|instructional design|early childhood|preschool|daycare|child care|asum child care|elementary education|secondary education|special education|\\bsped\\b|teacher education|teacher prep|reading specialist|stem education|learning center|college success|pedagogy|curriculum|leadership fellows|educational leadership|education|educational|\\babe\\b|\\bged\\b|hiset|adult education|\\bae instructor|\\bstem\\b|makerspace|upward bound|gear up|disabilit|career readiness|after-?school|childcare|elementary teacher|student teaching|success studies", title, ignore.case = TRUE) ~ "Education",
+    grepl("instructional technology|instructional design|early childhood|preschool|daycare|child care|asum child care|elementary education|secondary education|special education|\\bsped\\b|teacher education|teacher prep|reading specialist|stem education|learning center|college success|pedagogy|curriculum|leadership fellows|educational leadership|education|educational|\\babe\\b|\\bged\\b|hiset|adult education|\\bae instructor|\\bstem\\b|makerspace|upward bound|gear up|disabilit|career readiness|career (&|and) readiness|\\bhse\\b|\\baces\\b|^(lead |substitute |assistant )?teacher$|learning community|after-?school|childcare|elementary teacher|student teaching|success studies", title, ignore.case = TRUE) ~ "Education",
 
     # 12. Library
     grepl("library|librarian|library media|archivist|archives|information literacy", title, ignore.case = TRUE) ~ "Library",
@@ -1260,7 +1305,7 @@ he_faculty_category_rules <- function(title) {
     grepl("agricultural economics|agricultural business|computer science|computer|information technology|computing|cybersecurity|data science|software|informatics|information systems|\\bcis\\b|network|web development|artificial intelligence|\\bai\\b|machine learning|business|accounting|finance|financial planning|family financial|economics|\\becon\\b|management|marketing|commerce|entrepreneurship|\\bmba\\b|business administration|real estate|banking|\\biv&v\\b|verification & validation", title, ignore.case = TRUE) ~ "CTE - Business & Computing",
 
     # 16. CTE - Trades & Engineering
-    grepl("agricultural communications|\\bagricultural\\b|\\bag mechanics?\\b|ag instructor|college of ag|heavy equipment|\\bheo\\b|mechanic|welding|construction|hvac|electrical|powerline|lineman|substation|diesel|automotive|auto body|\\bcdl\\b|commercial driver|truck driving|transportation|drafting|architecture|architect|aviation|pilot|flight|\\buas\\b|drone|unmanned aerial|surveying|geomatics|mining|machine tool|manufacturing|industrial|printmaking|supply chain|logistics|carpentry|plumbing|engineering|engineer|energy|equine|commercial motor vehicle|\\bcmv\\b|driver training|driving|\\bmsha\\b|metallurg|gunsmith|pipe ?fitt|electronic|ag technology|\\bcad\\b|technical skills|cosmetology|\\bcnc\\b|machin|automation|robotic|mechatronic|fabricat|low voltage|composite material|nail tech|bionic|neurotechnolog", title, ignore.case = TRUE) ~ "CTE - Trades & Engineering",
+    grepl("agricultural communications|\\bagricultural\\b|\\bag mechanics?\\b|ag instructor|college of ag|heavy equipment|\\bheo\\b|mechanic|welding|construction|hvac|electrical|powerline|lineman|substation|diesel|automotive|auto body|\\bcdl\\b|commercial driver|truck driving|transportation|drafting|architecture|architect|aviation|pilot|flight|\\buas\\b|drone|unmanned aerial|surveying|geomatics|mining|machine tool|manufacturing|industrial|printmaking|supply chain|logistics|carpentry|plumbing|engineering|engineer|energy|equine|commercial motor vehicle|\\bcmv\\b|driver training|driving|\\bmsha\\b|metallurg|gunsmith|pipe ?fitt|electronic|ag technology|\\bcad\\b|technical skills|cosmetology|\\bcnc\\b|machin|automation|robotic|mechatronic|essential systems|\\b(fw|rw) line instructor|fabricat|low voltage|composite material|nail tech|bionic|neurotechnolog", title, ignore.case = TRUE) ~ "CTE - Trades & Engineering",
 
     # 17. Science (Zoology now here; Political Science & Health Sciences safely filtered above)
     grepl("chemistry|biology|physics|astronomy|\\blab\\b|laboratory|geology|geoscience|earth science|environmental science|environmental studies|ecology|ecological|agronom|agriculture|animal science|veterinary|vet tech|plant science|soils?|hydrology|water resources|forestry|wildlife|natural resources|conservation|fisheries|range(land)? management|microbiology|biochem|neuroscience|genetics|remote sensing|land cover|genomic|anatomy|physiology|botany|zoology|meteorology|atmospheric|\\bmsse\\b|science", title, ignore.case = TRUE) ~ "Science",

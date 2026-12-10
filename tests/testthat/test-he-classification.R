@@ -167,6 +167,48 @@ test_that("HE faculty category: Utah's medical, nursing and CTE titles, and code
                    f(c("Biology Instructor", "Assistant Professor"), NULL))
 })
 
+test_that("HE faculty category: Utah college codes, SUU departments, health-only colleges (2026-12-10)", {
+  f <- classify_he_faculty_category
+  h <- "CTE - Health Sciences"
+  expect_equal(f(c("Career-line Faculty Positions, Rank Dependent on Qualifications", "Research Assistant Professor",
+                   "Associate Instructor"),
+                 c("02387 - CON - UEEPP Division", "00988 - HSSAL DIVISION", "00166 - CSW - ACADEMICS")),
+               c(h, h, "Human Services"))
+  # A code is spelled out only at its place in a department, never in a title.
+  expect_equal(f("Con Artist Studies Lecturer"), "Uncategorized")
+  expect_equal(f(c("Assistant Professor - FLHD, Tenure Track", "FW Line Instructor I", "RW Line Instructor I",
+                   "Assistant Professor (Lecturer) for Quest")),
+               c("Human Services", "CTE - Trades & Engineering", "CTE - Trades & Engineering", "Uncategorized"))
+  expect_equal(f("Assistant Professor (Lecturer) for Quest", "00023 - Quest Learning Community"), "Education")
+  # A health-only college's discipline-less faculty postings are health; a title that names a field keeps it; other
+  # colleges are untouched.
+  expect_equal(f(c("Adjunct Faculty", "Faculty, SLPD", "General Application - Professor (Full Time)",
+                   "Adjunct Faculty - Statistics", "Adjunct Faculty"),
+                 institution = c("Rocky Mountain University of Health Professions",
+                                 "Rocky Mountain University of Health Professions",
+                                 "Joyce University of Nursing and Health Sciences",
+                                 "Joyce University of Nursing and Health Sciences", "Westminster University")),
+               c(h, h, h, "Math", "Uncategorized"))
+  expect_equal(f("Adjunct Faculty", institution = "Noorda College of Osteopathic Medicine"), h)
+  expect_equal(f("Adjunct Faculty", institution = NA), "Uncategorized")
+})
+
+test_that("HE faculty category: MT/WY leftovers and uncoded departments (2026-12-10)", {
+  f <- classify_he_faculty_category
+  expect_equal(f(c("Teacher", "Lead Teacher", "Substitute Teacher", "Adjunct Instructor, ACES",
+                   "Part Time HSE/ELA Instructor", "College Career & Readiness Center (CCRC) Coordinator/Instructor")),
+               rep("Education", 6))
+  expect_equal(f("Teacher of Record, Nursing"), "CTE - Health Sciences")
+  expect_equal(f("Adjunct Instructor, Essential Systems Technology"), "CTE - Trades & Engineering")
+  expect_equal(f("Outdoor Adventure Leadership Instructor"), "Physical Education")
+  expect_equal(f(c("Assistant Professor or Associate Professor", "Assistant Professor of Foundations"),
+                 c("Metallurgical & Materials Engineering", "Educational Theory & Practices")),
+               c("CTE - Trades & Engineering", "Education"))
+  # A place is never read as a department, even one that names a rule's word.
+  expect_equal(f(c("Adjunct", "Adjunct", "Adjunct Faculty Pool"), c("Cheyenne, WY", "Crow Agency", "Office of Academics")),
+               rep("Uncategorized", 3))
+})
+
 test_that("HE job type keeps staff and child-center aides out of faculty", {
   expect_equal(classify_he_job_type("Classroom Aide/Substitute Teacher (Part-Time)"), "Support Services")
   expect_equal(classify_he_job_type("Academic Instructional Technologist"), "Professional")

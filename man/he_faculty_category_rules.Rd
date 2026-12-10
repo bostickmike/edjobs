@@ -2,11 +2,15 @@
 % Please edit documentation in R/k12_he_classification.R
 \name{he_faculty_category_rules}
 \alias{he_faculty_category_rules}
-\title{The title rules of \code{\link[=classify_he_faculty_category]{classify_he_faculty_category()}}}
+\title{The title rules of \code{\link[=classify_he_faculty_category]{classify_he_faculty_category()}}
+A bare "Teacher" / "Lead Teacher" / "Substitute Teacher" at a college is its child center's (LCCC's Children's
+Discovery Center, 2026-12-10); "ACES" is LCCC's Adult Basic Education, "HSE" high-school equivalency.}
 \usage{
 he_faculty_category_rules(title)
 }
 \description{
 The title rules of \code{\link[=classify_he_faculty_category]{classify_he_faculty_category()}}
+A bare "Teacher" / "Lead Teacher" / "Substitute Teacher" at a college is its child center's (LCCC's Children's
+Discovery Center, 2026-12-10); "ACES" is LCCC's Adult Basic Education, "HSE" high-school equivalency.
 }
 \keyword{internal}
