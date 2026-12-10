@@ -1,3 +1,17 @@
+# edjobs 0.185.0
+
+* Faculty categories for Utah's titles: 23.1% of Utah's faculty postings were Uncategorized (MT 4.2%, WY 3.7%), now
+  4.3%. `classify_he_faculty_category()` gains medical specialties, nursing degrees (BSN, MSN, PN), dentistry,
+  veterinary surgery (Science), automation/mechatronics/nail technology (Trades), fashion/illustration/performing arts,
+  afterschool and student-teaching titles, Portuguese, crime scene investigation and city planning. New optional
+  `department` argument: where the title names no discipline ("Assistant Professor"), a coded department in the
+  posting's Location ("00196 - Health & Kinesiology", the University of Utah's and Weber State's boards) decides.
+  `build_he_history()` and the weekly data-quality check pass `Location`. Fixes: "environmental health" no longer
+  matches Human Services' "mental health". Listing Duration rows (`listing_duration_rows()`) still classify by title
+  only: posting spells carry no Location.
+* Moves: Montana 1 posting ("Nurse Education Instructor", Education -> CTE - Health Sciences, 13 rows); Wyoming none;
+  Utah 114 postings (482 rows), each state's reclassify step on its next pin.
+
 # edjobs 0.184.3
 
 * Credits Mark Perkins, whose Wyoming Education Jobs Dashboard the package grew out of: a README "Credits" section,

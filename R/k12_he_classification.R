@@ -1162,14 +1162,35 @@ classify_he_job_type_rules <- function(title) {
 
 #' Classify he faculty category
 #'
-#' Subject category, computed only for Job_Type == "Instructor/Teacher/Faculty" rows.
+#' Subject category, computed for faculty rows (full-time and adjunct). The title decides; where it names no
+#' discipline ("Assistant Professor") and `department` carries a coded department ("00196 - Health & Kinesiology",
+#' the University of Utah's and Weber State's PeopleAdmin boards), the department's name decides instead. Only that
+#' coded shape is read: a plain Location is a place ("Logan, UT", "Crow Agency"), not a department.
 #' @param title Character vector of faculty posting titles.
+#' @param department Optional, the postings' `Location` (same length as `title`).
 #' @return Character vector of disciplines (Science, Humanities, Health, Criminal Justice, ...), "Uncategorized" where none matches.
 #' @export
-classify_he_faculty_category <- function(title) {
+classify_he_faculty_category <- function(title, department = NULL) {
+  out <- he_faculty_category_rules(title)
+  if (is.null(department) || length(title) == 0) return(out)
+  department <- as.character(department)
+  coded <- !is.na(department) & grepl(HE_CODED_DEPARTMENT, department)
+  todo <- out == "Uncategorized" & coded
+  if (any(todo)) out[todo] <- he_faculty_category_rules(sub(HE_CODED_DEPARTMENT, "", department[todo]))
+  out
+}
+
+#' A coded department in a posting's Location: "00196 - Health & Kinesiology" (University of Utah), "26011 - CSI"
+#' (Weber State)
+#' @keywords internal
+HE_CODED_DEPARTMENT <- "^\\s*\\d{4,6} - "
+
+#' The title rules of [classify_he_faculty_category()]
+#' @keywords internal
+he_faculty_category_rules <- function(title) {
   dplyr::case_when(
     # 1. Legal & Criminal Justice
-    grepl("criminal justice|criminology|corrections|law enforcement|police|police science|forensic|homeland security|justice studies", title, ignore.case = TRUE) ~ "Criminal Justice",
+    grepl("criminal justice|criminology|corrections|law enforcement|police|police science|forensic|homeland security|justice studies|crime scene", title, ignore.case = TRUE) ~ "Criminal Justice",
     grepl("\\blaw\\b|legal|college of law|attorney|paralegal|juris doctor|\\bjd\\b|crimin(al)? law", title, ignore.case = TRUE) ~ "Legal",
 
     # 2. Extension / Outreach
@@ -1179,11 +1200,11 @@ classify_he_faculty_category <- function(title) {
     grepl("culinary|hospitality|tourism|baking|food service|restaurant|hotel|brewing|event planning", title, ignore.case = TRUE) ~ "Culinary/Hospitality",
 
     # 4. Human Services / Social Work / Counseling (before Education / Health)
-    grepl("human services?|social work|\\bmsw\\b|counseling|counselor|mental health|substance abuse|addiction|chemical dependency|\\bhdch\\b|child development|youth", title, ignore.case = TRUE) ~ "Human Services",
+    grepl("human services?|social work|\\bmsw\\b|counseling|counselor|\\bmental health|substance abuse|addiction|chemical dependency|\\bhdch\\b|child development|youth|family (&|and) human|human (development|studies)", title, ignore.case = TRUE) ~ "Human Services",
 
     # Plant/animal/range sciences are Science; "Plant Pathology" would
     # otherwise hit Health Sciences' "pathology".
-    grepl("plant scien|plant patholog|animal (and range )?scien|range scien", title, ignore.case = TRUE) ~ "Science",
+    grepl("plant scien|plant patholog|animal (and range )?scien|range scien|animal surgery", title, ignore.case = TRUE) ~ "Science",
     # Forestry before Business's "management" ("Assistant Professor of Silviculture, Department of Forest
     # Management"), and the biological sciences before Health's "biomed" ("Division of Biological and Biomedical
     # Sciences"; "Flathead Lake Biological Station"). UM's Interfolio titles, 2026-11-21.
@@ -1195,45 +1216,54 @@ classify_he_faculty_category <- function(title) {
     # College of Health Sciences, uwyo.edu/wind) are health. 2026-11-21.
     grepl("health technology|nursing|\\brn\\b|\\blpn\\b|dental|\\bems\\b|paramedic|emergency medical|emergency care|\\becp\\b|medical|medicine|nutritional|nutrition|dietetics|pharmacy|pharmacist|global health|public health|allied health|health sciences?|physician assistant|physical therapy|occupational therapy|speech[-, ]+language|hearing scien|institute for disabilit|pathology|audiol|respiratory therapy|surgical tech|phlebotom|radiolog|radiograph|x-ray|sonograph|ultrasound|biomed|clinical(?! (assistant |associate |teaching )*(professor|faculty))|medical assistant|massage|respiratory|cardiovascular|\\bdms\\b|\\bcna\\b|nurs(e|ing) assistant|physical therapist|\\bemt\\b|\\bcpr\\b|first aid|\\bfwwson\\b", title, ignore.case = TRUE, perl = TRUE) ~ "CTE - Health Sciences",
 
+    # Medical specialties, nursing degrees and health departments, and the University of Utah's department names
+    # (Utah faculty titles, 2026-12-10: 23% were Uncategorized against 4% in MT/WY). Biology research
+    # ("Cancer Biology, Department of Oncological Sciences") stays Science.
+    grepl("\\b(bsn|msn|pn)\\b|practical nurs|\\bnurse\\b|occupational therapist|recreational therap|pediatric|neurolog|neurosurg|neuropsycholog|dermatolog|oncolog|ophthalm|otolaryng|hematolog|orthopa?edic|surgeon|surgery|physician|epidemiolog|infectious disease|dentist|pharmaceut|critical care|practice residency|communication sci\\w*\\.? ?(&|and) disorders|(population|digital|environmental) health|health system|health admin", title, ignore.case = TRUE) &
+      !grepl("biolog|basic science", title, ignore.case = TRUE) ~ "CTE - Health Sciences",
+
     # 6. Social Science (before general Science so "Political Science", "Social Sciences", "Native American Studies" land here)
-    grepl("social sciences?|political science|politics|government|public policy|public administration|tribal governance|native american studies|indigenous studies|ethnic studies|african american studies|chicano|latinx|gender|sexuality|women|international relations|global studies|sociology|sociological|anthropology|psychology|psychological|behavior|geography|urban planning", title, ignore.case = TRUE) ~ "Social Science",
+    grepl("social sciences?|political science|politics|government|public policy|public administration|tribal governance|native american studies|indigenous studies|ethnic studies|african american studies|chicano|latinx|gender|sexuality|women|international relations|global studies|sociology|sociological|anthropology|psychology|psychological|behavior|geography|urban planning|(metropolitan|city|regional) planning", title, ignore.case = TRUE) ~ "Social Science",
 
     # 7. Languages (including Indigenous and non-European)
-    grepl("spanish|foreign language|world language|french|german|japanese|arabic|chinese|russian|italian|\\blatin\\b|greek|salish|kootenai|cree|crow|blackfeet|cheyenne|assiniboine|lakota|dakota|shoshone|arapaho|linguistics|\\basl\\b|sign language|\\besl\\b|\\bell\\b|tesol|language instructor", title, ignore.case = TRUE) ~ "Language",
+    grepl("spanish|foreign language|world language|french|german|japanese|arabic|chinese|russian|italian|\\blatin\\b|greek|salish|kootenai|cree|crow|blackfeet|cheyenne|assiniboine|lakota|dakota|shoshone|arapaho|linguistics|\\basl\\b|sign language|\\besl\\b|\\bell\\b|tesol|language instructor|portuguese", title, ignore.case = TRUE) ~ "Language",
 
     # 8. History
     grepl("history|historical|heritage|museum studies", title, ignore.case = TRUE) ~ "History",
 
     # 9. Physical Education
-    grepl("physical education|\\bpe\\b|health and human performance|yoga|outdoor program|outdoor activity|outdoor recreation|recreation|athletic train|kinesiology|strength|sports management|exercise science|fitness|wellness|activity class|coach", title, ignore.case = TRUE) ~ "Physical Education",
+    grepl("physical education|\\bpe\\b|health and human performance|yoga|outdoor program|outdoor activity|outdoor recreation|recreation|athletic train|kinesiology|strength|sports management|exercise science|fitness|wellness|activity class|coach|swim", title, ignore.case = TRUE) ~ "Physical Education",
 
     # Instructional design/technology is Education, checked ahead of The
     # Arts' bare "design".
     grepl("instructional design|instructional technolog", title, ignore.case = TRUE) ~ "Education",
 
     # 10. The Arts
-    grepl("\\bart\\b|visual art|fine arts?|studio art|graphic design|design|theater|theatre|drama|\\bstage\\b|\\bacting\\b|music|musical|vocal|choir|choral|instrumental|\\bband\\b|orchestra|piano|adobe|creative cloud|ceramics|sculpture|painting|drawing|photography|photo|film|cinema|animation|media arts?|digital media|\\bdance|jewelry|metalsmithing", title, ignore.case = TRUE) ~ "The Arts",
+    grepl("\\bart\\b|visual art|fine arts?|studio art|graphic design|design|theater|theatre|drama|\\bstage\\b|\\bacting\\b|music|musical|vocal|choir|choral|instrumental|\\bband\\b|orchestra|piano|adobe|creative cloud|ceramics|sculpture|painting|drawing|photography|photo|film|cinema|animation|media arts?|digital media|\\bdance|jewelry|metalsmithing|fashion|illustrat|percussion|performing arts|string project|\\bstrings\\b", title, ignore.case = TRUE) ~ "The Arts",
 
     # 11. Education (including instructional technology)
-    grepl("instructional technology|instructional design|early childhood|preschool|daycare|child care|asum child care|elementary education|secondary education|special education|\\bsped\\b|teacher education|teacher prep|reading specialist|stem education|learning center|college success|pedagogy|curriculum|leadership fellows|educational leadership|education|educational|\\babe\\b|\\bged\\b|hiset|adult education|\\bae instructor|\\bstem\\b|makerspace|upward bound|gear up|disabilit|career readiness", title, ignore.case = TRUE) ~ "Education",
+    grepl("instructional technology|instructional design|early childhood|preschool|daycare|child care|asum child care|elementary education|secondary education|special education|\\bsped\\b|teacher education|teacher prep|reading specialist|stem education|learning center|college success|pedagogy|curriculum|leadership fellows|educational leadership|education|educational|\\babe\\b|\\bged\\b|hiset|adult education|\\bae instructor|\\bstem\\b|makerspace|upward bound|gear up|disabilit|career readiness|after-?school|childcare|elementary teacher|student teaching|success studies", title, ignore.case = TRUE) ~ "Education",
 
     # 12. Library
     grepl("library|librarian|library media|archivist|archives|information literacy", title, ignore.case = TRUE) ~ "Library",
+
+    # Quantitative Analysis of Markets and Organizations, a business-school department (before Math's "quantitative").
+    grepl("\\bqamo\\b", title, ignore.case = TRUE) ~ "CTE - Business & Computing",
 
     # 13. Math
     grepl("math|mathematics|calculus|algebra|geometry|quantitative|statistics|biostatistics|actuarial|data analytics", title, ignore.case = TRUE) ~ "Math",
 
     # 14. Humanities
-    grepl("philosophy|english|communication|literature|mass communication|humanities|liberal studies|liberal arts|texts and critics|public speaking|rhetoric|writing|creative writing|journalism|religious studies|religion|ethics|folklore|classics|american studies|cultural studies|cls seminar|theology|broadcasting|media studies|speech|comp\\.?\\s*/\\s*lit|composition", title, ignore.case = TRUE) ~ "Humanities",
+    grepl("philosophy|english|communication|literature|mass communication|humanities|liberal studies|liberal arts|texts and critics|public speaking|rhetoric|writing|creative writing|journalism|religious studies|religion|ethics|folklore|classics|american studies|cultural studies|cls seminar|theology|broadcasting|media studies|speech|comp\\.?\\s*/\\s*lit|composition|\\bcomm\\b", title, ignore.case = TRUE) ~ "Humanities",
 
     # 15. CTE - Business & Computing (includes Agricultural Economics BEFORE general Agricultural!)
     grepl("agricultural economics|agricultural business|computer science|computer|information technology|computing|cybersecurity|data science|software|informatics|information systems|\\bcis\\b|network|web development|artificial intelligence|\\bai\\b|machine learning|business|accounting|finance|financial planning|family financial|economics|\\becon\\b|management|marketing|commerce|entrepreneurship|\\bmba\\b|business administration|real estate|banking|\\biv&v\\b|verification & validation", title, ignore.case = TRUE) ~ "CTE - Business & Computing",
 
     # 16. CTE - Trades & Engineering
-    grepl("agricultural communications|\\bagricultural\\b|\\bag mechanics?\\b|ag instructor|college of ag|heavy equipment|\\bheo\\b|mechanic|welding|construction|hvac|electrical|powerline|lineman|substation|diesel|automotive|auto body|\\bcdl\\b|commercial driver|truck driving|transportation|drafting|architecture|architect|aviation|pilot|flight|\\buas\\b|drone|unmanned aerial|surveying|geomatics|mining|machine tool|manufacturing|industrial|printmaking|supply chain|logistics|carpentry|plumbing|engineering|engineer|energy|equine|commercial motor vehicle|\\bcmv\\b|driver training|driving|\\bmsha\\b|metallurg|gunsmith|pipe ?fitt|electronic|ag technology|\\bcad\\b|technical skills|cosmetology|\\bcnc\\b|machin", title, ignore.case = TRUE) ~ "CTE - Trades & Engineering",
+    grepl("agricultural communications|\\bagricultural\\b|\\bag mechanics?\\b|ag instructor|college of ag|heavy equipment|\\bheo\\b|mechanic|welding|construction|hvac|electrical|powerline|lineman|substation|diesel|automotive|auto body|\\bcdl\\b|commercial driver|truck driving|transportation|drafting|architecture|architect|aviation|pilot|flight|\\buas\\b|drone|unmanned aerial|surveying|geomatics|mining|machine tool|manufacturing|industrial|printmaking|supply chain|logistics|carpentry|plumbing|engineering|engineer|energy|equine|commercial motor vehicle|\\bcmv\\b|driver training|driving|\\bmsha\\b|metallurg|gunsmith|pipe ?fitt|electronic|ag technology|\\bcad\\b|technical skills|cosmetology|\\bcnc\\b|machin|automation|robotic|mechatronic|fabricat|low voltage|composite material|nail tech|bionic|neurotechnolog", title, ignore.case = TRUE) ~ "CTE - Trades & Engineering",
 
     # 17. Science (Zoology now here; Political Science & Health Sciences safely filtered above)
-    grepl("chemistry|biology|physics|astronomy|\\blab\\b|laboratory|geology|geoscience|earth science|environmental science|environmental studies|ecology|ecological|agronom|agriculture|animal science|veterinary|vet tech|plant science|soils?|hydrology|water resources|forestry|wildlife|natural resources|conservation|fisheries|range(land)? management|microbiology|biochem|neuroscience|genetics|genomic|anatomy|physiology|botany|zoology|meteorology|atmospheric|\\bmsse\\b|science", title, ignore.case = TRUE) ~ "Science",
+    grepl("chemistry|biology|physics|astronomy|\\blab\\b|laboratory|geology|geoscience|earth science|environmental science|environmental studies|ecology|ecological|agronom|agriculture|animal science|veterinary|vet tech|plant science|soils?|hydrology|water resources|forestry|wildlife|natural resources|conservation|fisheries|range(land)? management|microbiology|biochem|neuroscience|genetics|remote sensing|land cover|genomic|anatomy|physiology|botany|zoology|meteorology|atmospheric|\\bmsse\\b|science", title, ignore.case = TRUE) ~ "Science",
 
     TRUE ~ "Uncategorized"
   )

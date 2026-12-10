@@ -30,11 +30,16 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Mike Bostick \email{michael.bostick@montana.edu}
+\strong{Maintainer}: Mike Bostick \email{bostickmike@gmail.com}
 
 Authors:
 \itemize{
-  \item Mike Bostick \email{michael.bostick@montana.edu}
+  \item Mike Bostick \email{bostickmike@gmail.com}
+}
+
+Other contributors:
+\itemize{
+  \item Mark Perkins (original Wyoming Education Jobs Dashboard, which this package grew out of) [contributor, copyright holder]
 }
 
 }

@@ -124,6 +124,49 @@ test_that("HE faculty category: clinical ranks, speech-language, forestry and bi
   expect_equal(f("Assistant Professor of Management Information Systems, College of Business"), "CTE - Business & Computing")
 })
 
+test_that("HE faculty category: Utah's medical, nursing and CTE titles, and coded departments (2026-12-10)", {
+  f <- classify_he_faculty_category
+  h <- "CTE - Health Sciences"
+  expect_equal(f(c("BSN Instructor- Per Diem", "PN Instructor - Full Time", "Adjunct Professor - MSN",
+                   "Adjunct, SLTech Practical Nurse Program", "Adjunct, Occupational Therapist Assistant",
+                   "Pediatric Surgeon - Assistant Professor", "Radiation Oncologist, Assistant or Associate Professor",
+                   "School of Dentistry-Community Dentistry Faculty", "Epidemiology Faculty in Infectious Disease Dynamics",
+                   "Department of Neurology, Division of Vascular Neurology seeking Neurologist, Assistant Professor to Professor",
+                   "General Practice Residency Clinical Faculty", "Nurse Education Instructor")), rep(h, 12))
+  # Veterinary surgery and biology research stay Science.
+  expect_equal(f(c("Assistant, Associate, or Full Professor of Large Animal Surgery",
+                   "Faculty Position in Cancer Biology, Department of Oncological Sciences",
+                   "Assistant or Associate Professor in Remote Sensing & Land Cover Analysis")), rep("Science", 3))
+  expect_equal(f(c("Nail Technician Instructor", "Lecturer – Automation and Controls", "Adjunct Instructor - Mechatronics",
+                   "Substitute Fabrication and Fitting Instructor")), rep("CTE - Trades & Engineering", 4))
+  expect_equal(f(c("Adjunct, Fashion", "Assistant Professor of Percussion", "String Project Teacher")), rep("The Arts", 3))
+  expect_equal(f(c("Afterschool Educator", "Student Teaching Supervisor-Adjunct")), rep("Education", 2))
+  expect_equal(f("Adjunct, Family & Human Studies"), "Human Services")
+  expect_equal(f("Adjunct Instructor - Portuguese"), "Language")
+  expect_equal(f("Aquatics/Safety-Swim Instructor"), "Physical Education")
+  expect_equal(f("Assistant/Associate/Professor (Lecturer) for the QAMO Division"), "CTE - Business & Computing")
+  expect_equal(f("University Faculty Crime Scene Investigation"), "Criminal Justice")
+  expect_equal(f("Assistant Professor in the Department of City & Metropolitan Planning"), "Social Science")
+  # "environMENTAL HEALTH" is not mental health; "aquatic" ecology is not swimming; an artist residency is not medical.
+  expect_equal(f("Assistant Professor, Occupational and Environmental Health"), h)
+  expect_equal(f("Assistant Professor - Zoology & Physiology (Aquatic Ecosystem Ecology)"), "Science")
+  expect_equal(f("Mental Health Counseling Instructor"), "Human Services")
+  expect_equal(f("Manager, Jentel Artist Residency"), "Uncategorized")
+
+  # A title naming no discipline takes its coded department's; a title that names one keeps it; a plain place
+  # Location is never read.
+  expect_equal(f(rep("Assistant Professor", 6),
+                 c("00196 - Health & Kinesiology", "00228 - Dermatology", "01502 - Department of Biochemistry",
+                   "00246 - Human Genetics", "01721 - PHS - BIOSTATISTICS", "00965 - Occ. Environmental Health")),
+               c("Physical Education", h, "Science", "Science", "Math", h))
+  expect_equal(f("Assistant Professor of Mathematics", "00196 - Health & Kinesiology"), "Math")
+  expect_equal(f(c("Assistant Professor", "Assistant Professor", "Assistant Professor"),
+                 c("Logan, UT", NA, "Crow Agency, MT")), rep("Uncategorized", 3))
+  expect_equal(f(character(0), character(0)), character(0))
+  expect_identical(f(c("Biology Instructor", "Assistant Professor")),
+                   f(c("Biology Instructor", "Assistant Professor"), NULL))
+})
+
 test_that("HE job type keeps staff and child-center aides out of faculty", {
   expect_equal(classify_he_job_type("Classroom Aide/Substitute Teacher (Part-Time)"), "Support Services")
   expect_equal(classify_he_job_type("Academic Instructional Technologist"), "Professional")
