@@ -1,3 +1,9 @@
+# edjobs 0.184.3
+
+* Credits Mark Perkins, whose Wyoming Education Jobs Dashboard the package grew out of: a README "Credits" section,
+  `DESCRIPTION` (contributor and copyright holder) and his copyright line in `LICENSE`, as the Wyoming repository
+  already has. No code changes.
+
 # edjobs 0.184.2
 
 * Maintainer email is now the personal address (`DESCRIPTION`; also the old Connect spike's manifest). No code
