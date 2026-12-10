@@ -49,7 +49,7 @@ find_latest_ccd_directory_year <- function(fips = state_fips(), start_year = as.
                                            years_back = 5) {
   for (year in seq(start_year, start_year - years_back)) {
     df <- fetch_json_paginated(paste0(CCD_DISTRICT_DIRECTORY_ENDPOINT, "/", year, "/?fips=", fips))
-    if (nrow(df) > 0) return(list(year = year, data = df))
+    if (nrow(df) > 0) return(list(year = year, data = with_ccd_bie_rows(df, CCD_DISTRICT_DIRECTORY_ENDPOINT, year, fips)))
   }
   list(year = NA_integer_, data = data.frame())
 }
@@ -120,7 +120,37 @@ fetch_ccd_teacher_fte <- function(district_ids, fips = state_fips()) {
 #' @return Data frame of the CCD school directory records for that state and year.
 #' @export
 fetch_ccd_school_directory <- function(fips, year) {
-  fetch_json_paginated(paste0(CCD_SCHOOL_DIRECTORY_ENDPOINT, "/", year, "/?fips=", fips))
+  df <- fetch_json_paginated(paste0(CCD_SCHOOL_DIRECTORY_ENDPOINT, "/", year, "/?fips=", fips))
+  with_ccd_bie_rows(df, CCD_SCHOOL_DIRECTORY_ENDPOINT, year, fips)
+}
+
+# CCD files the Bureau of Indian Education's schools under their own code, FIPS 59, not under the state they are in
+# (St. Stephens Indian School, WY: LEAID 5900141). A state's directory request therefore leaves them out; this adds,
+# from the same endpoint and year, the FIPS-59 rows whose state_location is the state's (0.184.0, 2026-12-10), so a
+# BIE school in a state's registry gets its towns, enrollment, teacher FTE and lunch share like any district. Only
+# LEAIDs starting 59 are added, so a test double that answers every request with the state's rows adds nothing. If
+# the BIE request fails, the state's rows come back alone, with a message.
+with_ccd_bie_rows <- function(df, endpoint, year, fips) {
+  if (!is.data.frame(df) || !nrow(df) || identical(as.character(fips), "59") || !"state_location" %in% names(df))
+    return(df)
+  st <- names(sort(table(df$state_location), decreasing = TRUE))[1]
+  bie <- tryCatch(fetch_json_paginated(paste0(endpoint, "/", year, "/?fips=59")), error = function(e) {
+    message("CCD: the Bureau of Indian Education rows (FIPS 59) weren't read: ", conditionMessage(e))
+    data.frame()
+  })
+  if (!is.data.frame(bie) || !nrow(bie) || !all(c("state_location", "leaid") %in% names(bie))) return(df)
+  bie <- bie[bie$state_location %in% st & startsWith(pad_nces_id(bie$leaid), "59"), , drop = FALSE]
+  if (!nrow(bie)) return(df)
+  # The two requests can type a column differently (all NA in one: logical); match the state's where they differ.
+  to <- function(x, cls) switch(cls, character = as.character(x), numeric = suppressWarnings(as.numeric(x)),
+                                 integer = suppressWarnings(as.integer(x)), logical = as.logical(x), x)
+  for (col in intersect(names(df), names(bie))) {
+    a <- df[[col]]; b <- bie[[col]]
+    if (identical(class(a), class(b))) next
+    if (all(is.na(a))) df[[col]] <- to(a, class(b)[1]) else
+      bie[[col]] <- if (is.numeric(a) && is.numeric(b)) as.numeric(b) else to(b, class(a)[1])
+  }
+  dplyr::bind_rows(df, bie)
 }
 
 #' Parse the free/reduced-price lunch share

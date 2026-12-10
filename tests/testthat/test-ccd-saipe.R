@@ -169,3 +169,31 @@ test_that("surrounding_district_poverty also returns the population behind its r
   none <- surrounding_district_poverty(1, 1, mt_saipe(), geocode = function(lat, lon) "3099999")
   expect_true(is.na(none$population))
 })
+
+test_that("CCD directory lookups add the BIE schools located in the state (FIPS 59), and only those", {
+  state <- data.frame(leaid = c("5602870", "5601420"), state_location = "WY", city_location = c("Lander", "Basin"),
+                      enrollment = c(1566L, 300L), teachers_total_fte = c(131, NA), stringsAsFactors = FALSE)
+  bie <- data.frame(leaid = c("5900141", "5900041", "5900094"), state_location = c("WY", "MT", "UT"),
+                    city_location = c("St. Stephens", "Busby", "Montezuma Creek"), enrollment = c(193, 169, 91),
+                    teachers_total_fte = c(13L, 18L, 7L), stringsAsFactors = FALSE)
+  urls <- character(0)
+  local_mocked_bindings(fetch_json_paginated = function(url) {
+    urls <<- c(urls, url)
+    if (grepl("fips=59", url)) bie else state
+  })
+  l <- find_latest_ccd_directory_year("56", start_year = 2024, years_back = 0)
+  expect_equal(l$data$leaid, c("5602870", "5601420", "5900141"))
+  expect_equal(l$data$teachers_total_fte, c(131, NA, 13))
+  expect_true(any(grepl("/2024/\\?fips=59$", urls)))
+  s <- fetch_ccd_school_directory("56", 2024)
+  expect_equal(s$leaid, c("5602870", "5601420", "5900141"))
+})
+
+test_that("a double that answers every request with the state's rows adds nothing, and a failed BIE request keeps the state's", {
+  state <- data.frame(leaid = "5602870", state_location = "WY", stringsAsFactors = FALSE)
+  local_mocked_bindings(fetch_json_paginated = function(url) state)
+  expect_equal(nrow(fetch_ccd_school_directory("56", 2024)), 1)
+  local_mocked_bindings(fetch_json_paginated = function(url) if (grepl("fips=59", url)) stop("HTTP 503") else state)
+  expect_message(out <- fetch_ccd_school_directory("56", 2024), "Bureau of Indian Education")
+  expect_equal(out$leaid, "5602870")
+})
