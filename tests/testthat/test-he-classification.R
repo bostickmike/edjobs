@@ -201,6 +201,8 @@ test_that("HE faculty category: MT/WY leftovers and uncoded departments (2026-12
   expect_equal(f("Teacher of Record, Nursing"), "CTE - Health Sciences")
   expect_equal(f("Adjunct Instructor, Essential Systems Technology"), "CTE - Trades & Engineering")
   expect_equal(f("Outdoor Adventure Leadership Instructor"), "Physical Education")
+  # The title decides before a department: Northwest College's ski courses sit in "Life & Health Science".
+  expect_equal(f("Adjunct - Instructor of Ski Area Operations Courses", "Life & Health Science"), "Physical Education")
   expect_equal(f(c("Assistant Professor or Associate Professor", "Assistant Professor of Foundations"),
                  c("Metallurgical & Materials Engineering", "Educational Theory & Practices")),
                c("CTE - Trades & Engineering", "Education"))
