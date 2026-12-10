@@ -172,7 +172,10 @@ default_scraper_specs <- function() {
     # The board's address in Feed_URL (WyoTech, WY; Joyce University, UT); Location_Pattern keeps the state's jobs.
     Paylocity    = scraper_spec("fetch_paylocity_postings", "Feed_URL", parse_fn = "parse_paylocity_jobs"),
     # The company identifier in Feed_URL (Unitek Learning: Eagle Gate and Provo College, UT).
-    SmartRecruiters = scraper_spec("fetch_smartrecruiters_postings", "Feed_URL", parse_fn = "parse_smartrecruiters_groups")
+    SmartRecruiters = scraper_spec("fetch_smartrecruiters_postings", "Feed_URL", parse_fn = "parse_smartrecruiters_groups"),
+    # 0.183.0 (Mike, 2026-12-10: BIE-run schools). The school's town, a regular expression, in Platform_Key; one
+    # national page (St. Stephens Indian School, WY; Aneth Community School, UT).
+    BIE          = scraper_spec("fetch_bie_vacancies", "Platform_Key", parse_fn = "parse_bie_vacancies")
   )
 }
 

@@ -62,7 +62,7 @@ k12_page_posting_id <- function(url) {
 }
 
 # The link IDs k12_link_posting_id() and k12_source_posting_id() give: a platform's own job number (or GUID).
-K12_NUMBERED_LINK_ID_RX <- "^(applitrack|schoolspring|paylocity|redrover|tedk12|tylerportico|tylermunis|bamboohr):"
+K12_NUMBERED_LINK_ID_RX <- "^(applitrack|schoolspring|paylocity|redrover|tedk12|tylerportico|tylermunis|bamboohr|bie|usajobs):"
 
 # A link held by two titles in one run is a board page, not a posting's -- except a platform job number, which names
 # one posting however the title is worded (WY 08-01 to 11-27: 62 of 62 such cases were one posting, a WSBA copy
