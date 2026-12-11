@@ -35,7 +35,7 @@ extract_paycom_jwt <- function(html_text) {
 #' @export
 fetch_paycom_postings <- function(portal_key, institution_name = NULL, page_size = 100, detail_delay = 0.3) {
   career_page_url <- paste0("https://www.paycomonline.net/v4/ats/web.php/portal/", portal_key, "/career-page")
-  career_resp <- httr2::request(career_page_url) %>% perform_with_retry()
+  career_resp <- edjobs_request(career_page_url) %>% perform_with_retry()
   token <- extract_paycom_jwt(httr2::resp_body_string(career_resp))
 
   filters <- list(
@@ -48,7 +48,7 @@ fetch_paycom_postings <- function(portal_key, institution_name = NULL, page_size
   all_pages <- list()
   skip <- 0
   repeat {
-    resp <- httr2::request(PAYCOM_SEARCH_URL) %>%
+    resp <- edjobs_request(PAYCOM_SEARCH_URL) %>%
       httr2::req_headers(Authorization = paste("Bearer", token), Locale = "en-US", `Translation-Highlights` = "false") %>%
       httr2::req_body_json(list(skip = skip, take = page_size, filtersForQuery = filters)) %>%
       perform_with_retry()
@@ -67,7 +67,7 @@ fetch_paycom_postings <- function(portal_key, institution_name = NULL, page_size
   pay <- dplyr::bind_rows(lapply(job_ids, function(id) {
     if (detail_delay > 0) Sys.sleep(detail_delay)
     tryCatch({
-      resp <- httr2::request(paste0(PAYCOM_DETAIL_URL, id)) %>%
+      resp <- edjobs_request(paste0(PAYCOM_DETAIL_URL, id)) %>%
         httr2::req_headers(Authorization = paste("Bearer", token), Locale = "en-US", `Translation-Highlights` = "false") %>%
         perform_with_retry()
       parse_paycom_posting_pay(httr2::resp_body_string(resp))

@@ -14,7 +14,7 @@
 #'   ([parse_canyons_classified()]).
 #' @export
 fetch_canyons_postings <- function(base_url = "https://jobs.canyonsdistrict.org", per_page = 100, max_pages = 20) {
-  licensed <- httr2::request(paste0(base_url, "/hr/server_home.cfm")) |>
+  licensed <- edjobs_request(paste0(base_url, "/hr/server_home.cfm")) |>
     httr2::req_url_query(jf = 0, cat = 0, loc = 0, jt = 0, sEcho = 1, iColumns = 7, iDisplayStart = 0,
                          iDisplayLength = 1000, iSortCol_0 = 4, sSortDir_0 = "asc", iSortingCols = 1, category = 0) |>
     perform_with_retry()
@@ -22,7 +22,7 @@ fetch_canyons_postings <- function(base_url = "https://jobs.canyonsdistrict.org"
   pages <- list()
   for (page in seq_len(max_pages)) {
     filter <- jsonlite::toJSON(list(perPage = per_page, page = page, statusCode = "O"), auto_unbox = TRUE)
-    resp <- httr2::request(paste0(base_url, "/human-resources/index.cfm/job/list")) |>
+    resp <- edjobs_request(paste0(base_url, "/human-resources/index.cfm/job/list")) |>
       httr2::req_url_query(filter = as.character(filter)) |>
       httr2::req_headers(Accept = "application/json") |>
       perform_with_retry()

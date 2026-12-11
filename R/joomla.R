@@ -14,8 +14,8 @@
 #' @return See [fetch_googlesites_postings()].
 #' @export
 fetch_joomla_postings <- function(url, location, start = NA, stop = NA, skip_section = NA) {
-  resp <- httr2::request(url) %>%
-    httr2::req_user_agent(POSTING_STATUS_UA) %>%
+  resp <- edjobs_request(url) %>%
+    
     # Roberts's Cloudflare front answers 502/520 to CI runners at times: a longer budget (~1 min), as its old scraper had
     perform_with_retry(max_tries = 6, is_transient = is_transient_gateway_error)
   parse_joomla_postings(httr2::resp_body_string(resp), url, location, start, stop, skip_section)

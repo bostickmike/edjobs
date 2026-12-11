@@ -85,8 +85,8 @@ googledoc_ids <- function(doc_ids) {
 # One doc's text: the plain-text export, else (an uploaded file) the preview page's text.
 googledoc_text <- function(id) {
   get <- function(u) {
-    resp <- httr2::request(u) %>%
-      httr2::req_user_agent(POSTING_STATUS_UA) %>%
+    resp <- edjobs_request(u) %>%
+      
       httr2::req_error(is_error = function(resp) FALSE) %>%
       perform_with_retry(is_transient = is_transient_gateway_error)
     if (httr2::resp_status(resp) >= 400) NA_character_ else httr2::resp_body_string(resp)

@@ -27,7 +27,7 @@ fetch_trakstar_postings <- function(board_url, details = TRUE, detail_delay = 0.
   pages <- list()
   page <- 1
   repeat {
-    req <- request(paste0(base, "/")) %>% httr2::req_user_agent(POSTING_STATUS_UA)
+    req <- edjobs_request(paste0(base, "/"))
     if (page > 1) req <- req_url_query(req, p = page)
     found <- parse_trakstar_list(resp_body_string(perform_with_retry(req)), base)
     if (nrow(found) == 0) break
@@ -94,7 +94,7 @@ parse_trakstar_list <- function(html_text, base) {
 fetch_trakstar_posting_details <- function(links, delay = 0.3) {
   rows <- lapply(links, function(link) {
     Sys.sleep(delay)
-    page <- tryCatch(resp_body_string(request(link) %>% httr2::req_user_agent(POSTING_STATUS_UA) %>% perform_with_retry()),
+    page <- tryCatch(resp_body_string(edjobs_request(link) %>% perform_with_retry()),
                      error = function(e) NA_character_)
     tryCatch(parse_trakstar_posting_page(page), error = function(e) {
       message("Trakstar posting page could not be read (", link, "): ", conditionMessage(e))

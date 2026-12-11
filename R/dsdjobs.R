@@ -14,7 +14,7 @@ fetch_dsdjobs_postings <- function(base_url = "https://www.dsdjobs.net", delay =
   pages <- list()
   for (page in seq_len(max_pages)) {
     if (page > 1) Sys.sleep(delay)
-    resp <- httr2::request(paste0(base_url, "/Jobs/GetList")) |>
+    resp <- edjobs_request(paste0(base_url, "/Jobs/GetList")) |>
       httr2::req_url_query(page = page) |>
       httr2::req_headers(Accept = "application/json") |>
       perform_with_retry(max_tries = 1)

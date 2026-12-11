@@ -31,7 +31,7 @@ fetch_workday_postings <- function(board_url, details = TRUE, pause = 1, detail_
     pages <- list(); total <- NA_real_
     for (page in seq_len(max_pages)) {
       if (page > 1 && pause > 0) Sys.sleep(pause)
-      resp <- httr2::request(paste0(site$host, "/wday/cxs/", site$tenant, "/", site$site, "/jobs")) |>
+      resp <- edjobs_request(paste0(site$host, "/wday/cxs/", site$tenant, "/", site$site, "/jobs")) |>
         httr2::req_headers(Accept = "application/json") |>
         httr2::req_body_json(list(appliedFacets = structure(list(), names = character(0)), limit = 20,
                                   offset = (page - 1) * 20, searchText = "")) |>
@@ -53,7 +53,7 @@ fetch_workday_postings <- function(board_url, details = TRUE, pause = 1, detail_
     for (i in seq_len(nrow(out))) {
       if (detail_pause > 0) Sys.sleep(detail_pause)
       # One try: a refusal is the address's limit, and retrying makes it longer.
-      r <- tryCatch(httr2::req_perform(httr2::req_error(httr2::req_headers(httr2::request(out$Api[i]),
+      r <- tryCatch(httr2::req_perform(httr2::req_error(httr2::req_headers(edjobs_request(out$Api[i]),
                                                                            Accept = "application/json"),
                                                         is_error = function(resp) FALSE)),
                     error = function(e) e)

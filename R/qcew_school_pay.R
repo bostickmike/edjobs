@@ -47,7 +47,7 @@ parse_qcew_school_pay <- function(industry, titles, state_fips) {
 #' @param url URL of a QCEW CSV file.
 #' @keywords internal
 read_qcew_csv <- function(url) {
-  resp <- httr2::request(url) %>% perform_with_retry()
+  resp <- edjobs_request(url) %>% perform_with_retry()
   # All text, so FIPS codes keep their leading zeros; numbers are converted
   # where they're used.
   utils::read.csv(text = httr2::resp_body_string(resp), stringsAsFactors = FALSE, colClasses = "character")

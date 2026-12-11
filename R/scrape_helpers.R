@@ -116,7 +116,7 @@ fetch_json_paginated <- function(url,
   while (!is.null(url) && nzchar(url)) {
     if (!is.null(max_pages) && page_count >= max_pages) break
 
-    req <- req_modifier(httr2::request(url))
+    req <- req_modifier(edjobs_request(url))
     resp <- req |> perform_with_retry() |> httr2::resp_body_json(simplifyVector = TRUE)
     res <- resp[[results_field]]
 

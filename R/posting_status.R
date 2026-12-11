@@ -48,9 +48,6 @@ POSTING_STATUS_RECHECK_DAYS <- 28
 #' `POSTING_STATUS_BROWSER_PLATFORMS`
 #' @keywords internal
 POSTING_STATUS_BROWSER_PLATFORMS <- c("redrover", "oracle", "paycom")
-#' `POSTING_STATUS_UA`
-#' @keywords internal
-POSTING_STATUS_UA <- "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
 #' Posting status platform
 #' @param url Posting URLs.
@@ -190,8 +187,8 @@ fetch_posting_page_text <- function(check_url, platform, session = NULL) {
     Sys.sleep(6)
     return(session$Runtime$evaluate("document.body.innerText")$result$value)
   }
-  resp <- httr2::request(check_url) |>
-    httr2::req_user_agent(POSTING_STATUS_UA) |>
+  resp <- edjobs_request(check_url) |>
+    
     httr2::req_timeout(30) |>
     httr2::req_error(is_error = function(r) FALSE) |>
     httr2::req_perform()

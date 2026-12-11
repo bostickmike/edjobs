@@ -222,7 +222,7 @@ llm_extract_call <- function(page_text,
     response_format = LLM_EXTRACT_RESPONSE_FORMAT
   )
 
-  resp <- request(endpoint) |>
+  resp <- edjobs_request(endpoint) |>
     req_headers(Authorization = paste("Bearer", token),
                 Accept = "application/json") |>
     req_body_json(body) |>

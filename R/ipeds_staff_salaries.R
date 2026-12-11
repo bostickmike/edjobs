@@ -70,7 +70,7 @@ fetch_ipeds_staff_year <- function(year, fips) {
   url <- paste0(IPEDS_STAFF_ENDPOINT, "/", year, "/?fips=", fips)
   pages <- list()
   while (!is.null(url)) {
-    body <- jsonlite::fromJSON(httr2::resp_body_string(httr2::request(url) %>% perform_with_retry()))
+    body <- jsonlite::fromJSON(httr2::resp_body_string(edjobs_request(url) %>% perform_with_retry()))
     if (length(body$results) > 0) pages[[length(pages) + 1]] <- body$results
     url <- body[["next"]]
   }

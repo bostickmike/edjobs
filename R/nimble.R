@@ -13,10 +13,10 @@ NIMBLE_PAY_UNITS <- c(`1` = "hour", `2` = "week", `3` = "month", `4` = "year", `
 #' @return Data frame, as from [parse_nimble_postings()].
 #' @export
 fetch_nimble_postings <- function(slug, base_url = "https://app.hirenimble.com", tz = state_timezone()) {
-  board <- httr2::request(paste0(base_url, "/api/jobboards/", slug, "/")) |> perform_with_retry()
+  board <- edjobs_request(paste0(base_url, "/api/jobboards/", slug, "/")) |> perform_with_retry()
   board <- jsonlite::fromJSON(httr2::resp_body_string(board), simplifyVector = TRUE)
   if (is.null(board$id) || is.null(board$district_id)) stop("Nimble board '", slug, "': no board or district id")
-  roles <- httr2::request(paste0(base_url, "/api/search/roles/")) |>
+  roles <- edjobs_request(paste0(base_url, "/api/search/roles/")) |>
     httr2::req_url_query(query = "", district = board$district_id, jobboard = board$id) |>
     perform_with_retry()
   parse_nimble_postings(httr2::resp_body_string(roles), district_name = board$title, base_url = base_url, tz = tz)

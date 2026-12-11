@@ -43,7 +43,7 @@ fetch_schoolspring_postings <- function(domain_name, page_size = 50, max_pages =
   all_pages <- list()
   page <- 1
   repeat {
-    resp <- request("https://api.schoolspring.com/api/Jobs/GetPagedJobsWithSearch") %>%
+    resp <- edjobs_request("https://api.schoolspring.com/api/Jobs/GetPagedJobsWithSearch") %>%
       req_url_query(
         domainName = domain_name, keyword = "", location = "", category = "",
         gradelevel = "", jobtype = "", organization = "",
@@ -119,8 +119,8 @@ parse_schoolspring_json <- function(json_text, domain_name) {
 #' @return Data frame of the board's postings, as from `parse_tedk12_postings()`.
 #' @export
 fetch_tedk12_postings <- function(url) {
-  resp <- request(url) %>%
-    httr2::req_user_agent(POSTING_STATUS_UA) %>%
+  resp <- edjobs_request(url) %>%
+    
     perform_with_retry()
   parse_tedk12_postings(resp_body_string(resp), url)
 }
@@ -196,7 +196,7 @@ parse_tedk12_postings <- function(html_text, url) {
 #' @export
 fetch_peopleadmin_atom <- function(feed_url, location_fallback = NA_character_, fetch_pay = TRUE, detail_delay = 0.3,
                                    location_from_author = TRUE) {
-  resp <- request(feed_url) %>% perform_with_retry()
+  resp <- edjobs_request(feed_url) %>% perform_with_retry()
   postings <- parse_peopleadmin_atom(resp_body_string(resp), location_fallback, location_from_author)
   if (!fetch_pay || nrow(postings) == 0) {
     postings <- ensure_posted_pay_columns(postings)
@@ -206,7 +206,7 @@ fetch_peopleadmin_atom <- function(feed_url, location_fallback = NA_character_, 
   }
   pages <- lapply(postings$Link, function(link) {
     Sys.sleep(detail_delay)
-    page <- tryCatch(resp_body_string(request(link) %>% perform_with_retry()), error = function(e) NA_character_)
+    page <- tryCatch(resp_body_string(edjobs_request(link) %>% perform_with_retry()), error = function(e) NA_character_)
     # A 200 with no HTML ("Too Many Requests", an empty body) is a failed page like a request error: only this
     # posting's pay and dates stay blank. read_html() would otherwise error and fail the whole institution
     # (2026-11-17 review).
@@ -285,7 +285,7 @@ NEOGOV_BASE <- "https://www.schooljobs.com"
 #'   [NEOGOV_BASE] if the page can't be read.
 #' @keywords internal
 neogov_agency_base <- function(agency_slug) {
-  resp <- tryCatch(perform_with_retry(request(paste0(NEOGOV_BASE, "/careers/", agency_slug))), error = function(e) NULL)
+  resp <- tryCatch(perform_with_retry(edjobs_request(paste0(NEOGOV_BASE, "/careers/", agency_slug))), error = function(e) NULL)
   if (is.null(resp)) return(NEOGOV_BASE)
   base <- sub("^(https?://[^/]+).*$", "\\1", httr2::resp_url(resp))
   if (grepl("^https?://", base)) base else NEOGOV_BASE
@@ -325,7 +325,7 @@ fetch_neogov_postings <- function(agency_slug, details = TRUE, detail_delay = 0.
   all_pages <- list()
   page <- 1
   repeat {
-    resp <- request(paste0(base, "/careers/home/index")) %>%
+    resp <- edjobs_request(paste0(base, "/careers/home/index")) %>%
       req_url_query(agency = agency_slug, sort = "PositionTitle", isDescendingSort = "false", page = page) %>%
       req_headers(`X-Requested-With` = "XMLHttpRequest") %>%
       perform_with_retry()
@@ -467,7 +467,7 @@ neogov_job_id <- function(url) sub("^.*/jobs/([0-9]+).*$", "\\1", url)
 fetch_neogov_posting_details <- function(links, delay = 0.3) {
   rows <- lapply(links, function(link) {
     Sys.sleep(delay)
-    page <- tryCatch(resp_body_string(request(link) %>% httr2::req_user_agent(POSTING_STATUS_UA) %>% perform_with_retry()),
+    page <- tryCatch(resp_body_string(edjobs_request(link) %>% perform_with_retry()),
                      error = function(e) NA_character_)
     tryCatch(parse_neogov_posting_page(page), error = function(e) {
       message("NEOGOV posting page could not be read (", link, "): ", conditionMessage(e))
@@ -740,7 +740,7 @@ fetch_redrover_postings <- function(org_id, org_slug) {
     }
   }
 }'
-  resp <- request("https://api.redroverk12.com/graphql") %>%
+  resp <- edjobs_request("https://api.redroverk12.com/graphql") %>%
     httr2::req_headers(`Content-Type` = "application/json") %>%
     httr2::req_body_json(list(
       operationName = "GetJobPostings",
@@ -824,7 +824,7 @@ tylerportico_base_url <- function(tenant_subdomain, board_url = NULL) {
 #' @export
 fetch_tylerportico_postings <- function(tenant_subdomain, institution_name, board_url = NULL) {
   base_url <- tylerportico_base_url(tenant_subdomain, board_url)
-  resp <- request(paste0(base_url, "/api/Positions")) %>% perform_with_retry()
+  resp <- edjobs_request(paste0(base_url, "/api/Positions")) %>% perform_with_retry()
   parse_tylerportico_positions(resp_body_string(resp), institution_name, base_url)
 }
 

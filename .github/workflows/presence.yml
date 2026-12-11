@@ -62,6 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      EDJOBS_REQUEST_LOG: /tmp/edjobs_request_log.csv   # request counts by host (R/request_guard.R)
       BRANCH: ${{ inputs.branch }}
       PLATFORMS: ${{ inputs.platforms }}
       SETUP_FILES: ${{ inputs.setup_files }}
@@ -101,6 +102,15 @@ jobs:
                   -e 'feeds <- if (exists("PRESENCE_FEEDS")) PRESENCE_FEEDS else list()' \
                   -e 'edjobs::refresh_presence("presence", trimws(strsplit(Sys.getenv("PLATFORMS"), ",")[[1]]),' \
                   -e '                         feeds = feeds, summary_path = Sys.getenv("GITHUB_STEP_SUMMARY"))'
+
+      - name: Upload the check's request counts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: request-log-${{ github.run_id }}
+          path: /tmp/edjobs_request_log.csv
+          retention-days: 90
+          if-no-files-found: ignore
 
       - name: Commit to the presence branch
         if: ${{ !inputs.dry_run }}

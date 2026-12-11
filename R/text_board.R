@@ -123,7 +123,7 @@ clean_text_board_lines <- function(text) {
 #' @export
 fetch_text_board_postings <- function(url, location, rule) {
   parts <- lapply(split_text_board_urls(url), function(u) {
-    resp <- request(u) %>% httr2::req_user_agent(POSTING_STATUS_UA) %>% perform_with_retry()
+    resp <- edjobs_request(u) %>% perform_with_retry()
     parse_text_board(resp_body_string(resp), u, location, rule)
   })
   do.call(rbind, parts)

@@ -12,8 +12,8 @@
 #' @return See [fetch_googlesites_postings()].
 #' @export
 fetch_edlio_postings <- function(url, location, start = NA, stop = NA, skip_section = NA) {
-  resp <- httr2::request(url) %>%
-    httr2::req_user_agent(POSTING_STATUS_UA) %>%
+  resp <- edjobs_request(url) %>%
+    
     perform_with_retry(is_transient = is_transient_gateway_error)
   parse_edlio_postings(httr2::resp_body_string(resp), url, location, start, stop, skip_section)
 }

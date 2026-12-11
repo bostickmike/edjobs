@@ -12,7 +12,7 @@
 #' @export
 fetch_bamboohr_postings <- function(url, default_location = NA_character_) {
   base_url <- sub("/list/?$", "", sub("/+$", "", trimws(url)))
-  resp <- httr2::request(paste0(base_url, "/list")) %>%
+  resp <- edjobs_request(paste0(base_url, "/list")) %>%
     httr2::req_headers(Accept = "application/json") %>%
     perform_with_retry(is_transient = is_transient_gateway_error)
   parse_bamboohr_postings(httr2::resp_body_string(resp), base_url, default_location)

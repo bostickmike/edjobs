@@ -13,7 +13,7 @@
 #' @return Data frame, as from [parse_adp_workforcenow_postings()].
 #' @export
 fetch_adp_workforcenow_postings <- function(cid, cc_id, institution_name = NULL, top = 100) {
-  resp <- httr2::request("https://workforcenow.adp.com/mascsr/default/careercenter/public/events/staffing/v1/job-requisitions") |>
+  resp <- edjobs_request("https://workforcenow.adp.com/mascsr/default/careercenter/public/events/staffing/v1/job-requisitions") |>
     httr2::req_url_query(cid = cid, ccId = cc_id, lang = "en_US", locale = "en_US", `$top` = top) |>
     perform_with_retry()
   parse_adp_workforcenow_postings(httr2::resp_body_string(resp), cid, cc_id)

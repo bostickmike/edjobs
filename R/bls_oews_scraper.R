@@ -155,7 +155,7 @@ parse_oews_response <- function(json_text) {
 oews_api_request <- function(series_ids, api_key = Sys.getenv("BLS_API_KEY")) {
   body <- list(seriesid = as.list(series_ids), latest = TRUE)
   if (nzchar(api_key)) body$registrationkey <- api_key
-  resp <- httr2::request("https://api.bls.gov/publicAPI/v2/timeseries/data/") %>%
+  resp <- edjobs_request("https://api.bls.gov/publicAPI/v2/timeseries/data/") %>%
     httr2::req_body_json(body) %>%
     perform_with_retry()
   parse_oews_response(httr2::resp_body_string(resp))
