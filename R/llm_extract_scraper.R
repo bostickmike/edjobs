@@ -227,7 +227,7 @@ llm_extract_call <- function(page_text,
                 Accept = "application/json") |>
     req_body_json(body) |>
     req_retry(max_tries = max_tries, backoff = function(i) 2^i) |>
-    req_error(body = function(resp) {
+    edjobs_req_error(body = function(resp) {
       msg <- tryCatch(resp_body_string(resp), error = function(e) "")
       if (nzchar(msg)) substr(gsub("[[:space:]]+", " ", msg), 1L, 500L) else NULL
     }) |>

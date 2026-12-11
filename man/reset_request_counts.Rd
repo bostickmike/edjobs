@@ -2,7 +2,7 @@
 % Please edit documentation in R/request_guard.R
 \name{reset_request_counts}
 \alias{reset_request_counts}
-\title{Forget the requests counted so far}
+\title{Forget the requests counted so far, and the vendors stopped}
 \usage{
 reset_request_counts()
 }
@@ -10,5 +10,5 @@ reset_request_counts()
 Invisibly, \code{NULL}.
 }
 \description{
-Forget the requests counted so far
+Forget the requests counted so far, and the vendors stopped
 }

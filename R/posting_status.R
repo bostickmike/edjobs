@@ -190,7 +190,7 @@ fetch_posting_page_text <- function(check_url, platform, session = NULL) {
   resp <- edjobs_request(check_url) |>
     
     httr2::req_timeout(30) |>
-    httr2::req_error(is_error = function(r) FALSE) |>
+    edjobs_req_error(is_error = function(r) FALSE) |>
     httr2::req_perform()
   if (httr2::resp_status(resp) == 404) return("ERROR 404")
   if (httr2::resp_status(resp) == 410) return("HTTP 410 Gone")

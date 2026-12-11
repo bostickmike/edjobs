@@ -59,7 +59,7 @@ fetch_live_page <- function(url, timeout = 180) {
     resp <- edjobs_request(url) %>%
       httr2::req_user_agent("edjobs live dashboard check") %>%
       httr2::req_timeout(timeout) %>%
-      httr2::req_error(is_error = function(resp) FALSE) %>%
+      edjobs_req_error(is_error = function(resp) FALSE) %>%
       httr2::req_perform()
     list(status = httr2::resp_status(resp), body = httr2::resp_body_string(resp))
   }, error = function(e) list(status = NA_integer_, body = "", error = conditionMessage(e)))

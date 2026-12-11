@@ -1,6 +1,6 @@
 Package: edjobs
 Title: Shared Code for State Education Jobs Dashboards
-Version: 0.192.0
+Version: 0.193.0
 Authors@R: c(
     person("Mike", "Bostick", email = "bostickmike@gmail.com", role = c("aut", "cre")),
     person("Mark", "Perkins", role = c("ctb", "cph"),

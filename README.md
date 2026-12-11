@@ -37,7 +37,9 @@ If you found this page from your server logs, this is what that traffic is.
   Red Rover, TedK12, Tyler Portico; in Utah a few more), to date when a posting came down. Requests come from GitHub
   Actions servers, one at a time.
 - **Limits:** a site's robots.txt is checked when its board is added, and a `Crawl-delay` is honored. A refusal
-  (HTTP 401 or 403) is never retried, and a board that refuses is taken out of the updates. edjobs never works around
+  (HTTP 401 or 403) is never retried, and a board that refuses is taken out of the updates. The first refusal or rate
+  limit (HTTP 403 or 429) from a site or a job-board vendor stops every request to that site or vendor for the rest of
+  that update, for all of the vendor's customers. edjobs never works around
   a site's protection: no disguised browser, proxies or CAPTCHA solving. Every request is counted by site and vendor
   in each update, and per-site and per-vendor pacing limits are being added.
 - **Contact, or to have your site left out:** open an issue at
