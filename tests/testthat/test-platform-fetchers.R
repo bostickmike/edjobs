@@ -214,6 +214,7 @@ test_that("fetch_neogov_postings follows pagination, builds links on the domain 
   </ul>'
   page3 <- '<div class="jobs-not-found-container"><h2 class="not-found-text">No jobs at this time.</h2></div>'
   landed <- "https://www.governmentjobs.com/careers/home/index?agency=cwc&page="
+  local_mocked_bindings(neogov_agency_base = function(slug) NEOGOV_BASE)
   httr2::local_mocked_responses(list(
     httr2::response(200, url = paste0(landed, 1), body = charToRaw(page1)),
     httr2::response(200, url = paste0(landed, 2), body = charToRaw(page2)),
@@ -408,6 +409,7 @@ test_that("fetch_neogov_postings does not warn when no posting has a Location (U
     <h3><a class="item-details-link" href="/careers/x/jobs/1/a">A job</a></h3></li></ul>'
   none <- '<div class="jobs-not-found-container"><h2>No jobs at this time.</h2></div>'
   landed <- "https://www.schooljobs.com/careers/home/index?agency=x&page="
+  local_mocked_bindings(neogov_agency_base = function(slug) NEOGOV_BASE)
   httr2::local_mocked_responses(list(
     httr2::response(200, url = paste0(landed, 1), body = charToRaw(page1)),
     httr2::response(200, url = paste0(landed, 2), body = charToRaw(none))))
@@ -591,4 +593,15 @@ test_that("parse_jobposting_jsonld reads HOURLY, ANNUAL and WEEKLY unitText spel
   u <- function(unit) parse_jobposting_jsonld(jsonld_page(sprintf('{"@type":"JobPosting","title":"Aide",
     "baseSalary":{"@type":"MonetaryAmount","currency":"USD","value":{"value":20,"unitText":"%s"}}}', unit)))$Pay_Unit
   expect_equal(unname(vapply(c("HOURLY", "ANNUAL", "Weekly", "MONTHLY"), u, character(1))), c("hour", "year", "week", "month"))
+})
+
+test_that("neogov_agency_base() reads the list where the agency's careers page lands (otech, lcccwy moved 2026-12-10)", {
+  httr2::local_mocked_responses(function(req) {
+    to <- if (grepl("/careers/otech$", req$url)) "https://www.governmentjobs.com/careers/otech" else req$url
+    httr2::response(status_code = 200, url = to, body = charToRaw("<html></html>"))
+  })
+  expect_equal(neogov_agency_base("otech"), "https://www.governmentjobs.com")
+  expect_equal(neogov_agency_base("cwc"), "https://www.schooljobs.com")
+  httr2::local_mocked_responses(function(req) stop("offline"))
+  expect_equal(neogov_agency_base("cwc"), NEOGOV_BASE)
 })
