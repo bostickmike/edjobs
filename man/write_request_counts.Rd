@@ -13,6 +13,6 @@ write_request_counts(path)
 Invisibly, the rows written.
 }
 \description{
-One row per host: \code{Time} (UTC), \code{Process} (the R script running, or "R"), \code{Host}, \code{Vendor}, \code{Requests}. Appends,
+One row per host: \code{Time} (UTC), \code{Process} (the R script running, or "R"), then \code{\link[=request_counts]{request_counts()}}'s columns. Appends,
 so the steps of one update share a file.
 }

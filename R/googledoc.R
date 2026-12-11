@@ -87,7 +87,7 @@ googledoc_text <- function(id) {
   get <- function(u) {
     resp <- edjobs_request(u) %>%
       
-      httr2::req_error(is_error = function(resp) FALSE) %>%
+      edjobs_req_error(is_error = function(resp) FALSE) %>%
       perform_with_retry(is_transient = is_transient_gateway_error)
     if (httr2::resp_status(resp) >= 400) NA_character_ else httr2::resp_body_string(resp)
   }

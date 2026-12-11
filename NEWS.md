@@ -1,3 +1,17 @@
+# edjobs 0.193.0
+
+* The first HTTP 403 or 429 from a vendor (or from a host no vendor in `REQUEST_VENDORS` owns) stops it for the rest
+  of the R process: the update's render, the presence check or the drift check. `edjobs_request()` then fails with
+  an `edjobs_vendor_stopped` error ("Not requested: <vendor> refused an earlier request in this update (HTTP 429
+  from <host>)."), which the readers log as that board's failure; it doesn't start "HTTP 403", so a skipped board
+  isn't badged as refusing. One message names each stop. Measured on every update to 2026-12-11 (MT 19, WY 9, UT 5):
+  each 403/429 came from a host serving one board, so no other board would have been lost; the one multi-board case
+  is Workday, where BYU's 12-09 429 would have skipped Ensign College's board that day too.
+* `edjobs_req_error()` replaces `httr2::req_error()` on edjobs requests (`req_error()` replaces the whole error policy,
+  dropping the check); the six callers moved, and a test fails on any other `req_error(` in `R/`.
+* `request_counts()` and the request log gain `Skipped` (requests not made because the vendor was stopped) and
+  `Stopped_By`; `stopped_vendors()` lists the stops. Off under testthat unless `edjobs.stop_refused_vendors` is set.
+
 # edjobs 0.192.0
 
 * `BLOCKED_COVERAGE` is now "Board refused automated requests" (was "Board blocked automated requests in the latest

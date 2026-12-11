@@ -53,7 +53,7 @@ fetch_workday_postings <- function(board_url, details = TRUE, pause = 1, detail_
     for (i in seq_len(nrow(out))) {
       if (detail_pause > 0) Sys.sleep(detail_pause)
       # One try: a refusal is the address's limit, and retrying makes it longer.
-      r <- tryCatch(httr2::req_perform(httr2::req_error(httr2::req_headers(edjobs_request(out$Api[i]),
+      r <- tryCatch(httr2::req_perform(edjobs_req_error(httr2::req_headers(edjobs_request(out$Api[i]),
                                                                            Accept = "application/json"),
                                                         is_error = function(resp) FALSE)),
                     error = function(e) e)

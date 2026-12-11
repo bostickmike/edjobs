@@ -6,6 +6,13 @@
 # next, set from those counts (a blanket per-host pause could push the weekly render past its time limit: one host
 # serves many boards, e.g. www.applitrack.com).
 #
+# Step 3 (also here, edjobs 0.193.0): a vendor (or a host no vendor owns) that answers HTTP 403 or 429 is not asked
+# again for the rest of the R process, i.e. the update's render, the presence check or the drift check. Measured on
+# every update to 2026-12-11 (MT 19, WY 9, UT 5): each 403/429 came from a host serving one board, so the stop would
+# have cost no other board's postings; the one multi-board case is Workday (BYU's 429 on 12-09, from a burst on the
+# Mac), where Ensign College's board would have been skipped too that day. A board skipped this way fails with a
+# "Not requested" error (a gap in its coverage, not a blocked badge: it didn't refuse anything itself).
+#
 # The User-Agent: the fixed "Chrome 120 on Mac" string the plain-HTTP readers sent before is what bot detection looks
 # for (a curl connection claiming to be Chrome). Measured 2026-12-11 on GitHub Actions: all 130 boards read that way
 # (MT 90, WY 9, UT 31, TedK12 included) gave the same postings to this one (the workspace's
@@ -64,6 +71,8 @@ request_vendor <- function(host) {
 .request_state <- new.env(parent = emptyenv())
 .request_state$counts <- integer(0)
 .request_state$hooked <- FALSE
+.request_state$stopped <- character(0)
+.request_state$skipped <- integer(0)
 
 #' Count one request
 #'
@@ -88,39 +97,120 @@ count_request <- function(url) {
   invisible(h)
 }
 
+#' Whether a refused request stops its vendor
+#'
+#' On by default; off under testthat, where responses are mocked and one test's 403 would stop the next test's host,
+#' unless the option `edjobs.stop_refused_vendors` is set.
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+vendor_stop_active <- function() {
+  isTRUE(getOption("edjobs.stop_refused_vendors", !identical(Sys.getenv("TESTTHAT"), "true")))
+}
+
+#' Note a response: a 403 or 429 stops its vendor
+#'
+#' Called on every response of a request built by [edjobs_request()] (through [edjobs_req_error()]). The first HTTP
+#' 403 (Forbidden) or 429 (Too Many Requests) from a host stops the host's vendor ([request_vendor()]) for the rest
+#' of the R process, with one message. The host is the one asked, not the response's final URL after redirects.
+#' @param resp An httr2 response.
+#' @param url The request's URL.
+#' @return Invisibly, `resp`.
+#' @keywords internal
+note_response <- function(resp, url) {
+  status <- httr2::resp_status(resp)
+  if (status %in% c(403L, 429L) && vendor_stop_active()) {
+    h <- request_host(url)
+    v <- if (is.na(h)) NA_character_ else request_vendor(h)
+    if (!is.na(v) && !v %in% names(.request_state$stopped)) {
+      .request_state$stopped[v] <- sprintf("HTTP %d from %s", status, h)
+      message("edjobs: ", v, " answered HTTP ", status, " (", h, "); not requested again in this update.")
+    }
+  }
+  invisible(resp)
+}
+
+#' Set a request's error policy, keeping edjobs' response check
+#'
+#' Use this instead of [httr2::req_error()] on a request from [edjobs_request()]: `req_error()` replaces the whole
+#' policy, so the check that stops a vendor after a 403 or 429 ([note_response()]) would be lost. A test fails on any
+#' other `req_error(` call in the package.
+#' @param req An httr2 request.
+#' @param is_error As in [httr2::req_error()]: a function of the response, `TRUE` for an error; `NULL` for httr2's
+#'   default (any 4xx or 5xx).
+#' @param body As in [httr2::req_error()].
+#' @return The request.
+#' @export
+edjobs_req_error <- function(req, is_error = NULL, body = NULL) {
+  base <- if (is.null(is_error)) httr2::resp_is_error else is_error
+  stopifnot(is.function(base))
+  url <- req$url
+  httr2::req_error(req, is_error = function(resp) {
+    note_response(resp, url)
+    base(resp)
+  }, body = body)
+}
+
 #' An httr2 request with edjobs' User-Agent, counted
 #'
 #' Every request edjobs builds starts here: [httr2::request()] with [edjobs_user_agent()], counted by host and vendor
 #' ([request_counts()]). A caller may still set another User-Agent after it (the live dashboard check names itself).
-#' The count is of requests built; a retry [perform_with_retry()] makes is not counted again.
+#' The count is of requests built; a retry [perform_with_retry()] makes is not counted again. A vendor that refused an
+#' earlier request in this R process (HTTP 403 or 429, [note_response()]) is not asked: the call fails with an error
+#' of class `edjobs_vendor_stopped` whose message starts "Not requested", and the skip is counted.
 #' @param url The URL.
 #' @return An httr2 request.
 #' @export
 edjobs_request <- function(url) {
+  h <- request_host(url)
+  v <- if (is.na(h)) NA_character_ else request_vendor(h)
+  if (!is.na(v) && v %in% names(.request_state$stopped)) {
+    cur <- .request_state$skipped[h]
+    .request_state$skipped[h] <- if (is.na(cur)) 1L else cur + 1L
+    stop(structure(class = c("edjobs_vendor_stopped", "error", "condition"), list(
+      message = sprintf("Not requested: %s refused an earlier request in this update (%s).", v,
+                        .request_state$stopped[[v]]),
+      call = NULL)))
+  }
   count_request(url)
-  httr2::req_user_agent(httr2::request(url), edjobs_user_agent())
+  edjobs_req_error(httr2::req_user_agent(httr2::request(url), edjobs_user_agent()))
+}
+
+#' Vendors stopped in this R process
+#' @return Named character: names the vendors, values the refusal that stopped each ("HTTP 429 from <host>").
+#' @export
+stopped_vendors <- function() {
+  .request_state$stopped
 }
 
 #' The requests counted in this R process
-#' @return Data frame: `Host`, `Vendor`, `Requests`, most first.
+#' @return Data frame: `Host`, `Vendor`, `Requests`, `Skipped` (requests not made because the vendor was stopped),
+#'   `Stopped_By` (for a stopped vendor's hosts, the refusal that stopped it; otherwise `NA`), most requests first.
 #' @export
 request_counts <- function() {
   n <- .request_state$counts
-  out <- data.frame(Host = names(n), Vendor = request_vendor(names(n)), Requests = as.integer(n), stringsAsFactors = FALSE)
+  sk <- .request_state$skipped
+  hosts <- union(names(n), names(sk))
+  out <- data.frame(Host = hosts, Vendor = request_vendor(hosts), Requests = as.integer(n[hosts]),
+                    Skipped = as.integer(sk[hosts]), stringsAsFactors = FALSE)
+  out$Requests[is.na(out$Requests)] <- 0L
+  out$Skipped[is.na(out$Skipped)] <- 0L
+  out$Stopped_By <- unname(.request_state$stopped[out$Vendor])
   out[order(-out$Requests, out$Host), , drop = FALSE]
 }
 
-#' Forget the requests counted so far
+#' Forget the requests counted so far, and the vendors stopped
 #' @return Invisibly, `NULL`.
 #' @export
 reset_request_counts <- function() {
   .request_state$counts <- integer(0)
+  .request_state$skipped <- integer(0)
+  .request_state$stopped <- character(0)
   invisible(NULL)
 }
 
 #' Append this process's request counts to a file
 #'
-#' One row per host: `Time` (UTC), `Process` (the R script running, or "R"), `Host`, `Vendor`, `Requests`. Appends,
+#' One row per host: `Time` (UTC), `Process` (the R script running, or "R"), then [request_counts()]'s columns. Appends,
 #' so the steps of one update share a file.
 #' @param path The CSV file.
 #' @return Invisibly, the rows written.

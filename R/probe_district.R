@@ -18,7 +18,7 @@ probe_district <- function(url, timeout = 20) {
   resp <- edjobs_request(url) %>%
     
     httr2::req_timeout(timeout) %>%
-    httr2::req_error(is_error = function(resp) FALSE) %>%
+    edjobs_req_error(is_error = function(resp) FALSE) %>%
     httr2::req_perform()
   p <- probe_page(httr2::resp_body_string(resp), httr2::resp_status(resp), httr2::resp_url(resp))
   cat(format_probe(p, url), sep = "\n")

@@ -7,7 +7,8 @@
 request_counts()
 }
 \value{
-Data frame: \code{Host}, \code{Vendor}, \code{Requests}, most first.
+Data frame: \code{Host}, \code{Vendor}, \code{Requests}, \code{Skipped} (requests not made because the vendor was stopped),
+\code{Stopped_By} (for a stopped vendor's hosts, the refusal that stopped it; otherwise \code{NA}), most requests first.
 }
 \description{
 The requests counted in this R process
