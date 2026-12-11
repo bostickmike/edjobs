@@ -22,6 +22,28 @@ Each state repository pins a tagged version (`EDJOBS_VERSION` at its root) and i
 shared function is defined, tested and reviewed once. This is infrastructure for those dashboards, not a
 general-purpose scraping tool.
 
+## For site owners: how edjobs reads job boards
+
+If you found this page from your server logs, this is what that traffic is.
+
+- **What it reads:** public job listings: a district's, school's or college's own employment page, or the public list
+  its job-board vendor serves. No logins, no applicant data, no forms submitted. The postings feed free public
+  dashboards of education job openings (the table above).
+- **How it identifies itself:** every request sends the User-Agent
+  `Mozilla/5.0 (compatible; edjobs/<version>; +https://github.com/bostickmike/edjobs)`. Pages that only work in a
+  browser are read with headless Chrome, which identifies itself as HeadlessChrome.
+- **How often:** each state's update reads its boards twice a week, on different days for different states. Once a
+  day, a check reads only the list page of boards on a few applicant-tracking systems (AppliTrack, SchoolSpring,
+  Red Rover, TedK12, Tyler Portico; in Utah a few more), to date when a posting came down. Requests come from GitHub
+  Actions servers, one at a time.
+- **Limits:** a site's robots.txt is checked when its board is added, and a `Crawl-delay` is honored. A refusal
+  (HTTP 401 or 403) is never retried, and a board that refuses is taken out of the updates. edjobs never works around
+  a site's protection: no disguised browser, proxies or CAPTCHA solving. Every request is counted by site and vendor
+  in each update, and per-site and per-vendor pacing limits are being added.
+- **Contact, or to have your site left out:** open an issue at
+  [github.com/bostickmike/edjobs/issues](https://github.com/bostickmike/edjobs/issues). A board whose owner asks not
+  to be read is removed.
+
 ## Where to start reading
 
 | You want to... | Read |

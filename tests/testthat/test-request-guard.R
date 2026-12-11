@@ -1,5 +1,4 @@
-# edjobs_request(): one honest User-Agent and a count per host for every request (2026-12-11, Mark Perkins's concern;
-# R/request_guard.R).
+# edjobs_request(): one honest User-Agent and a count per host for every request (2026-12-11; R/request_guard.R).
 
 test_that("edjobs_user_agent is the crawler form, naming the version and the project", {
   ua <- edjobs_user_agent()

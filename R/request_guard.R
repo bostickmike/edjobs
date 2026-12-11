@@ -1,8 +1,7 @@
 # How edjobs identifies itself and counts its requests (2026-12-11).
 #
-# Mark Perkins (Colorado dashboard) asked that scraping not push the job-board vendors several state dashboards share
-# (Frontline, PowerSchool, Workday, Finalsite) into tightening access for everyone; Mike agreed: no bursts, limits per
-# site. Step 1 (here): every request edjobs builds goes through edjobs_request(), which sends an honest User-Agent and
+# Reading must not push the job-board vendors many employers share (Frontline, PowerSchool, Workday, Finalsite) into
+# tightening access for everyone: no bursts, limits per site and vendor. Step 1 (here): every request edjobs builds goes through edjobs_request(), which sends an honest User-Agent and
 # counts the request by host and vendor, so an update can say how many requests each vendor got. The pace limits come
 # next, set from those counts (a blanket per-host pause could push the weekly render past its time limit: one host
 # serves many boards, e.g. www.applitrack.com).

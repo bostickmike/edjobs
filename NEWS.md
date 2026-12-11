@@ -5,9 +5,8 @@
   and counts the request by host and vendor (`request_counts()`, `REQUEST_VENDORS`, `request_vendor()`). The fixed
   "Chrome 120 on Mac" string 18 readers sent (`POSTING_STATUS_UA`, removed) is what bot detection looks for in a curl
   connection; measured 2026-12-11 on GitHub Actions, all 130 boards read that way (MT 90, WY 9, UT 31, TedK12
-  included) gave the same postings to the honest one. Context: Mark Perkins asked that scraping not push the vendors
-  the state dashboards share into tightening access (no bursts, limits per site; pace limits next, set from these
-  counts).
+  included) gave the same postings to the honest one. The aim: not pushing the job-board vendors many employers
+  share into tightening access (no bursts, limits per site and vendor; pace limits next, set from these counts).
 * With `EDJOBS_REQUEST_LOG` set, each R process appends its counts to that file at exit (`write_request_counts()`;
   not under testthat). `weekly-run.yml` and `presence.yml` set it and upload `request-log-<run id>`.
 
