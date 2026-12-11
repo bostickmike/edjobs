@@ -167,6 +167,19 @@ test_that("HE faculty category: Utah's medical, nursing and CTE titles, and code
                    f(c("Biology Instructor", "Assistant Professor"), NULL))
 })
 
+test_that("HE faculty category: Language needs whole tribal-language words next to 'language'; Latin American is not Latin (2026-12-10)", {
+  f <- classify_he_faculty_category
+  expect_equal(f(c("Assistant Professor of Fiction Writing and Screenwriting", "Afterschool Educator- Montezuma Creek",
+                   "Adjunct Faculty - History- Cheyenne Wyoming", "Asst Professor - Latin American History",
+                   "Adjunct Instructor, Electrical Apprenticeship (Cheyenne)", "Event Staff - Crowd Manager",
+                   "Edith Bowen Laboratory School Substitute Teacher")),
+               c("Humanities", "Education", "History", "History", "CTE - Trades & Engineering", "Uncategorized",
+                 "Education"))
+  expect_equal(f(c("Crow Language Instructor", "Instructor of Cheyenne Language", "Lakota Language and Culture Instructor",
+                   "Navajo Language Teacher", "Latin Instructor", "German Non-Tenure Track Faculty (Applicant Pool)")),
+               rep("Language", 6))
+})
+
 test_that("HE faculty category: games teaching is computing, games and human values Humanities (2026-12-10)", {
   f <- classify_he_faculty_category
   bc <- "CTE - Business & Computing"

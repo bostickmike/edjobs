@@ -1219,6 +1219,13 @@ HE_DEPARTMENT_CODES <- c(
 #' @keywords internal
 HE_NAMED_DEPARTMENT <- "\\b(engineering|educational|education|sciences?|studies|department|school of|college of)\\b"
 
+#' A tribal language in a faculty title: the name as a whole word within a few words of "language"
+#' @keywords internal
+HE_TRIBAL_LANGUAGE <- paste0("\\b(salish|kootenai|cree|crow|blackfeet|cheyenne|assiniboine|lakota|dakota|shoshone|",
+                             "arapaho|navajo|din\u00e9|ute|paiute|goshute)\\b\\W+(\\w+\\W+){0,2}languages?\\b|",
+                             "\\blanguages?\\W+(\\w+\\W+){0,2}(salish|kootenai|cree|crow|blackfeet|cheyenne|",
+                             "assiniboine|lakota|dakota|shoshone|arapaho|navajo|din\u00e9|ute|paiute|goshute)\\b")
+
 #' Colleges that teach only health fields, by name
 #' @keywords internal
 HE_HEALTH_ONLY_INSTITUTION <- "\\b(university|college) of (nursing|health professions|osteopathic medicine)\\b"
@@ -1271,7 +1278,11 @@ he_faculty_category_rules <- function(title) {
     grepl("social sciences?|political science|politics|government|public policy|public administration|tribal governance|native american studies|indigenous studies|ethnic studies|african american studies|chicano|latinx|gender|sexuality|women|international relations|global studies|sociology|sociological|anthropology|psychology|psychological|behavior|geography|urban planning|(metropolitan|city|regional) planning", title, ignore.case = TRUE) ~ "Social Science",
 
     # 7. Languages (including Indigenous and non-European)
-    grepl("spanish|foreign language|world language|french|german|japanese|arabic|chinese|russian|italian|\\blatin\\b|greek|salish|kootenai|cree|crow|blackfeet|cheyenne|assiniboine|lakota|dakota|shoshone|arapaho|linguistics|\\basl\\b|sign language|\\besl\\b|\\bell\\b|tesol|language instructor|portuguese", title, ignore.case = TRUE) ~ "Language",
+    # Tribal language names are also places and peoples ("Cheyenne, Wyoming", "Montezuma Creek", "Crow Agency"): they
+    # count only as whole words next to "language". "Latin American" is not Latin (2026-12-10: "Screenwriting" hit
+    # "cree", "History- Cheyenne Wyoming" and "Latin American History" landed in Language).
+    grepl("spanish|foreign language|world language|french|german|japanese|arabic|chinese|russian|italian|\\blatin\\b(?! americ)|greek|linguistics|\\basl\\b|sign language|\\besl\\b|\\bell\\b|tesol|language instructor|portuguese", title, ignore.case = TRUE, perl = TRUE) |
+      grepl(HE_TRIBAL_LANGUAGE, title, ignore.case = TRUE, perl = TRUE) ~ "Language",
 
     # 8. History
     grepl("history|historical|heritage|museum studies", title, ignore.case = TRUE) ~ "History",
@@ -1288,7 +1299,7 @@ he_faculty_category_rules <- function(title) {
 
     # Instructional design/technology is Education, checked ahead of The
     # Arts' bare "design".
-    grepl("instructional design|instructional technolog", title, ignore.case = TRUE) ~ "Education",
+    grepl("instructional design|instructional technolog|laboratory school|\\blab school", title, ignore.case = TRUE) ~ "Education",
 
     # 10. The Arts
     grepl("\\bart\\b|visual art|fine arts?|studio art|graphic design|design|theater|theatre|drama|\\bstage\\b|\\bacting\\b|music|musical|vocal|choir|choral|instrumental|\\bband\\b|orchestra|piano|adobe|creative cloud|ceramics|sculpture|painting|drawing|photography|photo|film|cinema|animation|media arts?|digital media|\\bdance|jewelry|metalsmithing|fashion|illustrat|percussion|performing arts|string project|\\bstrings\\b", title, ignore.case = TRUE) ~ "The Arts",

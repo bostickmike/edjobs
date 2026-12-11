@@ -1,3 +1,12 @@
+# edjobs 0.188.0
+
+* Faculty Language rule matched pieces of words and place names: "Screenwriting" ("cree"), "Montezuma Creek",
+  "History- Cheyenne Wyoming", "Electrical Apprenticeship (Cheyenne)", "Crowd Manager". A tribal language name
+  (`HE_TRIBAL_LANGUAGE`, now also Navajo, Diné, Ute, Paiute, Goshute) counts only as a whole word within a few words of
+  "language"; "Latin American" is not Latin. A laboratory school is Education (USU's Edith Bowen Laboratory School was
+  Science). Archive replay over all three states: 13 HE titles move, each intended; K-12 none. Committed faculty
+  postings: Utah 4 (16 rows), Wyoming 4 (46 rows), Montana none.
+
 # edjobs 0.187.0
 
 * Games teaching is computing (Mike, 2026-12-10): a faculty title naming games, esports, or game design,
