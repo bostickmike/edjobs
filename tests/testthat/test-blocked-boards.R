@@ -61,10 +61,13 @@ test_that("blocked_boards_note names the blocked districts, or says nothing", {
   p <- data.frame(District = c("Shepherd School District #37", "Baker Public Schools", "Billings Public Schools"),
                   Data_Coverage = c(BLOCKED_COVERAGE, BLOCKED_COVERAGE, "Full"))
   expect_identical(blocked_boards_note(p, counted), paste0(
-    "In the latest update, the job boards of Baker Public Schools and Shepherd School District #37 blocked automated ",
+    "The job boards of Baker Public Schools and Shepherd School District #37 refused automated ",
     "requests (marked \u201c", BLOCKED_COVERAGE, "\u201d), so only postings on OPI's statewide board are counted for ",
     "these districts; their own pages may list more openings."))
-  expect_match(blocked_boards_note(p[-2, ], counted), "the job board of Shepherd School District #37 .* for this district; its own page", perl = TRUE)
+  expect_match(blocked_boards_note(p[-2, ], counted), "^The job board of Shepherd School District #37 .* for this district; its own page", perl = TRUE)
   expect_identical(blocked_boards_note(p[3, ], counted), "")
   expect_identical(blocked_boards_note(p["District"], counted), "")
+  # A profile file published before edjobs 0.192.0 still carries the earlier value until the next update rewrites it
+  p$Data_Coverage[1] <- "Board blocked automated requests in the latest update"
+  expect_match(blocked_boards_note(p, counted), "Baker Public Schools and Shepherd School District #37 refused", fixed = TRUE)
 })

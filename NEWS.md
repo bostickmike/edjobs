@@ -1,3 +1,10 @@
+# edjobs 0.192.0
+
+* `BLOCKED_COVERAGE` is now "Board refused automated requests" (was "Board blocked automated requests in the latest
+  update"), and `blocked_boards_note()` starts "The job boards of ... refused automated requests": a board a state no
+  longer requests because it refused (Montana's `Paused` platform, 2026-12-11) gets the same badge, so the text no
+  longer says when. The note still reads the earlier value in a profile file published before the next update.
+
 # edjobs 0.191.0
 
 * Every request edjobs builds goes through `edjobs_request()` (new, `R/request_guard.R`): it sends an honest

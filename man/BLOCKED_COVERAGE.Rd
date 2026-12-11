@@ -2,12 +2,13 @@
 % Please edit documentation in R/blocked_boards.R
 \name{BLOCKED_COVERAGE}
 \alias{BLOCKED_COVERAGE}
-\title{The data coverage tier of a job board that blocked the latest update}
+\title{The data coverage tier of a job board that refused automated requests}
 \usage{
 BLOCKED_COVERAGE
 }
 \description{
 \code{\link[=refresh_data_coverage]{refresh_data_coverage()}} gives this \code{Data_Coverage} to a district or college whose board answered the update's
-request with HTTP 403 (\code{\link[=blocked_board_sources]{blocked_board_sources()}}); the map popup and the Districts table show it as a badge, and
+request with HTTP 403 (\code{\link[=blocked_board_sources]{blocked_board_sources()}}), and a state gives it to a board it no longer requests because
+the board refused (Montana's \code{Paused} platform); the map popup and the Districts table show it as a badge, and
 \code{\link[=blocked_boards_note]{blocked_boards_note()}} names those districts.
 }
