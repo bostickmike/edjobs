@@ -16,7 +16,7 @@ fetch_smartrecruiters_postings <- function(company, pause = 1, max_pages = 30) {
   base <- paste0("https://careers.smartrecruiters.com/", company)
   get_page <- function(url, query = list()) {
     if (pause > 0) Sys.sleep(pause)
-    httr2::resp_body_string(perform_with_retry(httr2::req_url_query(httr2::request(url), !!!query)))
+    httr2::resp_body_string(perform_with_retry(httr2::req_url_query(edjobs_request(url), !!!query)))
   }
   first <- get_page(paste0(base, "/"))
   n_pages <- suppressWarnings(as.integer(sub('^.*data-groups-pages="([0-9]+)".*$', "\\1",

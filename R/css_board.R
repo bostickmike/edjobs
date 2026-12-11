@@ -153,14 +153,14 @@ css_board_more_pages <- function(x) {
 #' @keywords internal
 css_board_fetch_page <- function(url, location, rule) {
   tries <- if (nzchar(rule$Max_Tries %||% "")) as.integer(rule$Max_Tries) else 3L
-  resp <- request(url) %>% httr2::req_user_agent(POSTING_STATUS_UA) %>% perform_with_retry(max_tries = tries)
+  resp <- edjobs_request(url) %>% perform_with_retry(max_tries = tries)
   out <- parse_css_board(resp_body_string(resp), url, location, rule)
   pay_css <- trimws(rule$Pay_Page_CSS %||% "")
   if (is.na(pay_css) || !nzchar(pay_css)) return(out)
   out <- ensure_posted_pay_columns(out)
   for (i in which(css_board_own_page(out$Link, url))) {
     if (i > 1) Sys.sleep(0.5)                                # one host, one page after another
-    html <- tryCatch(resp_body_string(request(out$Link[i]) %>% httr2::req_user_agent(POSTING_STATUS_UA) %>%
+    html <- tryCatch(resp_body_string(edjobs_request(out$Link[i]) %>%
                                         httr2::req_timeout(30) %>% perform_with_retry(max_tries = tries)),
                      error = function(e) NA_character_)
     if (is.na(html)) next

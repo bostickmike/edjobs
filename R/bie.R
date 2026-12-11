@@ -13,7 +13,7 @@
 #' @return Data frame, as from [parse_bie_vacancies()], only the rows whose `Location` matches.
 #' @export
 fetch_bie_vacancies <- function(place_pattern, url = "https://www.bie.edu/current-vacancies") {
-  resp <- httr2::request(url) |> perform_with_retry()
+  resp <- edjobs_request(url) |> perform_with_retry()
   keep_location_postings(parse_bie_vacancies(httr2::resp_body_string(resp)), place_pattern)
 }
 

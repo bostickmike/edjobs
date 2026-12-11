@@ -18,8 +18,8 @@ SMARTSITES_EXCLUDE <- "application|^logo$"
 #' @return Title, Location, Posted_Date (YYYY-MM-DD or NA), Link (the page): one row per posting.
 #' @export
 fetch_smartsites_postings <- function(url, location) {
-  resp <- httr2::request(url) %>%
-    httr2::req_user_agent(POSTING_STATUS_UA) %>%
+  resp <- edjobs_request(url) %>%
+    
     perform_with_retry(is_transient = is_transient_gateway_error)
   parse_smartsites_postings(httr2::resp_body_string(resp), url, location)
 }

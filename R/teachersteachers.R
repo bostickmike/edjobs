@@ -12,7 +12,7 @@ fetch_teachersteachers_postings <- function(widget_id) {
   parts <- strsplit(as.character(widget_id)[1], "|", fixed = TRUE)[[1]]
   id <- trimws(parts[1])
   employer <- if (length(parts) > 1L && nzchar(trimws(parts[2]))) trimws(paste(parts[-1L], collapse = "|")) else NULL
-  resp <- httr2::request("https://api.teachers-teachers.com/api/JobsWidget/GetJobs") |>
+  resp <- edjobs_request("https://api.teachers-teachers.com/api/JobsWidget/GetJobs") |>
     httr2::req_url_query(Location = "", PortalURL = "main", WidgetID = id) |>
     perform_with_retry()
   parse_teachersteachers_jobs(httr2::resp_body_string(resp), employer = employer)

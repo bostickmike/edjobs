@@ -11,7 +11,7 @@
 #' @return Data frame, as from [parse_jazzhr_postings()].
 #' @export
 fetch_jazzhr_postings <- function(subdomain, institution_name, department_institutions = character(0)) {
-  resp <- httr2::request(paste0("https://", subdomain, ".applytojob.com/apply")) |> perform_with_retry()
+  resp <- edjobs_request(paste0("https://", subdomain, ".applytojob.com/apply")) |> perform_with_retry()
   parse_jazzhr_postings(httr2::resp_body_string(resp), institution_name, department_institutions)
 }
 

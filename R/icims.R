@@ -14,7 +14,7 @@ fetch_icims_postings <- function(board_url, pause = 1, max_pages = 50) {
   pages <- list()
   for (page in seq_len(max_pages)) {
     if (page > 1 && pause > 0) Sys.sleep(pause)
-    resp <- httr2::request(paste0(host, "/jobs/search")) |>
+    resp <- edjobs_request(paste0(host, "/jobs/search")) |>
       httr2::req_url_query(ss = 1, in_iframe = 1, pr = page - 1) |>
       perform_with_retry()
     html_text <- httr2::resp_body_string(resp)

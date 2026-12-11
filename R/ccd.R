@@ -258,7 +258,7 @@ parse_ccd_school_staffing <- function(schools, id_map) {
 #' @export
 geocode_school_district <- function(lat, lon) {
   if (is.na(lat) || is.na(lon)) return(NA_character_)
-  resp <- httr2::request("https://geocoding.geo.census.gov/geocoder/geographies/coordinates") %>%
+  resp <- edjobs_request("https://geocoding.geo.census.gov/geocoder/geographies/coordinates") %>%
     httr2::req_url_query(x = lon, y = lat, benchmark = "Public_AR_Current", vintage = "Current_Current",
                          layers = "Unified School Districts,Elementary School Districts,Secondary School Districts",
                          format = "json") %>%

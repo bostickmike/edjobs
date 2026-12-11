@@ -4,7 +4,7 @@
 #' 403, Fastly Client Challenge, Cloudflare), which job-board platforms (ATS) and site builders (CMS) the page shows,
 #' its title, job-like text lines and job-like links, and, when the state repo has them, the fixture-capture and
 #' scaffold commands. Moved from the states' identical `scripts/probe_district.R` (2026-12-09); the request uses the
-#' package's usual user agent (`POSTING_STATUS_UA`), as that script did.
+#' package's own User-Agent ([edjobs_user_agent()], every request since 2026-12-11).
 #'
 #' `probe_page()` does the reading on a page already fetched, so it can be tested on saved pages.
 #'
@@ -15,8 +15,8 @@
 #'   `links` (a data frame of `text`, `href`), `slug` and `cms` (suggestions for the scaffold command).
 #' @export
 probe_district <- function(url, timeout = 20) {
-  resp <- httr2::request(url) %>%
-    httr2::req_user_agent(POSTING_STATUS_UA) %>%
+  resp <- edjobs_request(url) %>%
+    
     httr2::req_timeout(timeout) %>%
     httr2::req_error(is_error = function(resp) FALSE) %>%
     httr2::req_perform()

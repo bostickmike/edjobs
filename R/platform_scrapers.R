@@ -241,7 +241,7 @@ fetch_schoolspring_details <- function(job_ids, delay = 0.2, budget_secs = 300) 
     if (Sys.time() > deadline) return(NULL)
     Sys.sleep(delay)
     tryCatch({
-      resp <- request(paste0("https://api.schoolspring.com/api/Jobs/", id)) %>%
+      resp <- edjobs_request(paste0("https://api.schoolspring.com/api/Jobs/", id)) %>%
         req_timeout(30) %>%
         perform_with_retry()
       parse_schoolspring_job_json(resp_body_string(resp))
@@ -420,7 +420,7 @@ applitrack_posting_url <- function(tenant_path, job_id) {
 #' @return Data frame of the board's postings, as from `parse_applitrack_output()`.
 #' @export
 fetch_applitrack_postings <- function(tenant_path) {
-  resp <- request(paste0("https://www.applitrack.com/", tenant_path, "/onlineapp/jobpostings/Output.asp")) %>%
+  resp <- edjobs_request(paste0("https://www.applitrack.com/", tenant_path, "/onlineapp/jobpostings/Output.asp")) %>%
     req_url_query(all = "1") %>%
     perform_with_retry()
   # Applitrack serves Windows-1252 bytes with no charset in Content-Type, so

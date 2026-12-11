@@ -56,7 +56,7 @@ expected_refreshed_date <- function(app_dir) {
 #' @export
 fetch_live_page <- function(url, timeout = 180) {
   tryCatch({
-    resp <- httr2::request(url) %>%
+    resp <- edjobs_request(url) %>%
       httr2::req_user_agent("edjobs live dashboard check") %>%
       httr2::req_timeout(timeout) %>%
       httr2::req_error(is_error = function(resp) FALSE) %>%

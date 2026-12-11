@@ -27,7 +27,7 @@ fetch_taleo_postings <- function(board_url, sections = NULL, pause = 1, max_page
   out <- list()
   for (i in seq_along(urls)) {
     if (i > 1 && pause > 0) Sys.sleep(pause)
-    page_html <- httr2::request(urls[i]) |> perform_with_retry() |> httr2::resp_body_string()
+    page_html <- edjobs_request(urls[i]) |> perform_with_retry() |> httr2::resp_body_string()
     portal <- parse_taleo_portal_id(page_html)
     if (is.na(portal)) stop("No portal id on Taleo page ", urls[i])
     page <- 1
@@ -39,7 +39,7 @@ fetch_taleo_postings <- function(board_url, sections = NULL, pause = 1, max_page
                    filterSelectionParam = list(searchFilterSelections = list()),
                    advancedSearchFiltersSelectionParam = list(searchFilterSelections = list()),
                    pageNo = page)
-      json <- httr2::request(paste0(host, "/careersection/rest/jobboard/searchjobs")) |>
+      json <- edjobs_request(paste0(host, "/careersection/rest/jobboard/searchjobs")) |>
         httr2::req_url_query(lang = "en", portal = portal) |>
         # The time zone header Taleo's own page sends with this request; without it the endpoint answers 500
         # (2026-12-11). Any zone works; it only sets how dates display.

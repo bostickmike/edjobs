@@ -91,6 +91,9 @@ on:
 env:
   TZ: ${{ inputs.timezone }}
   APP_DIR: ${{ inputs.app_dir }}
+  # Every R process appends its request counts here at exit (edjobs_request(), R/request_guard.R, 2026-12-11):
+  # uploaded at the end of the scrape job as request-log-<run id>.
+  EDJOBS_REQUEST_LOG: /tmp/edjobs_request_log.csv
 
 jobs:
   # GitHub starts the scheduled run hours late (MT 2026-11-10: 13:00 UTC cron, started 20:05). A manual run dispatched
@@ -528,6 +531,17 @@ jobs:
           }
           cat("Manifest includes all", length(required), "app.R packages.\n")
           '
+
+      # How many requests each host and vendor got in this update, step by step (Process), so the per-vendor
+      # numbers can be shown and the pace limits set from them (Mark Perkins's concern, 2026-12-11).
+      - name: Upload this run's request counts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: request-log-${{ github.run_id }}
+          path: /tmp/edjobs_request_log.csv
+          retention-days: 90
+          if-no-files-found: warn
 
       - name: Commit and push if anything changed
         env:

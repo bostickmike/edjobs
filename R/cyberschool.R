@@ -26,8 +26,8 @@
 #'   adds the posted pay columns.
 #' @export
 fetch_cyberschool_postings <- function(url, location, mode = "items", start = NA, stop = NA, skip_section = NA) {
-  resp <- httr2::request(url) %>%
-    httr2::req_user_agent(POSTING_STATUS_UA) %>%
+  resp <- edjobs_request(url) %>%
+    
     perform_with_retry(is_transient = is_transient_gateway_error)
   # A moved site redirects; links resolve against the page actually served.
   parse_cyberschool_postings(httr2::resp_body_string(resp), resp$url %||% url, location, mode, start, stop, skip_section)

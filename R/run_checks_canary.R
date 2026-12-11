@@ -17,7 +17,7 @@
 check_endpoint <- function(name, url, validator, timeout_secs = 10, cainfo = NULL) {
   t0 <- proc.time()
   res <- tryCatch({
-    req <- httr2::req_timeout(httr2::request(url), timeout_secs)
+    req <- httr2::req_timeout(edjobs_request(url), timeout_secs)
     if (!is.null(cainfo) && file.exists(cainfo)) req <- httr2::req_options(req, cainfo = normalizePath(cainfo))
     resp <- httr2::req_perform(req)
     status <- httr2::resp_status(resp)

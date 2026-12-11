@@ -1538,7 +1538,7 @@ check_ack_empty_text <- function(ack, links, fetch = fetch_board_html) {
 #' @keywords internal
 fetch_board_html <- function(url) {
   # Gateway errors retried like the scrapers' (perform_with_retry()); a server-asked wait is capped at 60 s.
-  httr2::request(url) %>% httr2::req_user_agent(POSTING_STATUS_UA) %>% httr2::req_timeout(30) %>%
+  edjobs_request(url) %>% httr2::req_timeout(30) %>%
     httr2::req_retry(max_tries = 2, max_seconds = 60, backoff = function(i) 2^i, is_transient = is_transient_gateway_error) %>%
     httr2::req_perform() %>% httr2::resp_body_string()
 }

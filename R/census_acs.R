@@ -105,7 +105,7 @@ acs_proportion_moe <- function(num, num_moe, den, den_moe) {
 #' @param fips Two-digit state FIPS code; defaults to the current state config's.
 #' @keywords internal
 fetch_acs_counties <- function(endpoint_template, get_vars, year, api_key, fips = state_fips()) {
-  resp <- httr2::request(sprintf(endpoint_template, year)) %>%
+  resp <- edjobs_request(sprintf(endpoint_template, year)) %>%
     httr2::req_url_query(get = paste(get_vars, collapse = ","), `for` = "county:*",
                          `in` = paste0("state:", fips), key = api_key) %>%
     perform_with_retry()

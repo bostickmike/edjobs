@@ -9,7 +9,7 @@
 #' @return Data frame, as from [parse_paylocity_jobs()].
 #' @export
 fetch_paylocity_postings <- function(board_url) {
-  resp <- httr2::request(board_url) |> perform_with_retry()
+  resp <- edjobs_request(board_url) |> perform_with_retry()
   parse_paylocity_jobs(httr2::resp_body_string(resp))
 }
 

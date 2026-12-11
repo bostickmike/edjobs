@@ -78,7 +78,7 @@ parse_saipe_json <- function(json_text) {
 #' @param fips Two-digit state FIPS code; defaults to the current state config's.
 #' @keywords internal
 fetch_saipe_geography <- function(geocat, year, api_key = census_api_key(), fips = state_fips()) {
-  resp <- httr2::request(SAIPE_SCHDIST_ENDPOINT) %>%
+  resp <- edjobs_request(SAIPE_SCHDIST_ENDPOINT) %>%
     httr2::req_url_query(get = "SD_NAME,SAEPOVRAT5_17RV_PT,SAEPOV5_17RV_PT,SAEPOV5_17V_PT,SAEPOVALL_PT",
                          `for` = paste0("school district (", geocat, ")"), `in` = paste0("state:", fips),
                          time = year, key = api_key) %>%

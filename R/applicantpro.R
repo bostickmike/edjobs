@@ -8,14 +8,14 @@
 #' @export
 fetch_applicantpro_postings <- function(board_url) {
   host <- sub("^(https?://[^/]+).*$", "\\1", board_url)
-  page <- httr2::request(paste0(host, "/jobs/")) |> perform_with_retry()
+  page <- edjobs_request(paste0(host, "/jobs/")) |> perform_with_retry()
   html_text <- httr2::resp_body_string(page)
   id <- regmatches(html_text, regexpr("domainId[\"']?\\s*[:=]\\s*[\"']?[0-9]+", html_text))
   if (!length(id)) stop("ApplicantPro board ", host, ": no domainId on the page")
   id <- sub("^.*?([0-9]+)$", "\\1", id)
   params <- jsonlite::toJSON(list(isInternal = 0, showPayFrequency = 1, showLocation = 1, showEmploymentType = 1,
                                   showDate = 1), auto_unbox = TRUE)
-  resp <- httr2::request(paste0(host, "/core/jobs/", id)) |>
+  resp <- edjobs_request(paste0(host, "/core/jobs/", id)) |>
     httr2::req_url_query(getParams = as.character(params)) |>
     perform_with_retry()
   parse_applicantpro_jobs(httr2::resp_body_string(resp))

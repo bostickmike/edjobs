@@ -17,7 +17,7 @@ fetch_ukgready_postings <- function(board_url, size = 100, max_pages = 20) {
   if (!grepl("^[0-9]+$", company)) stop("UKG Ready: no company id in ", board_url)
   pages <- list(); offset <- 1
   for (page in seq_len(max_pages)) {
-    resp <- httr2::request(paste0(host, "/ta/rest/ui/recruitment/companies/%7C", company, "/job-requisitions")) |>
+    resp <- edjobs_request(paste0(host, "/ta/rest/ui/recruitment/companies/%7C", company, "/job-requisitions")) |>
       httr2::req_url_query(offset = offset, size = size, sort = "desc", ein_id = "", lang = "en-US") |>
       httr2::req_headers(Accept = "application/json") |>
       perform_with_retry()

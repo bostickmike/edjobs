@@ -14,13 +14,13 @@
 #' @export
 fetch_erplinq_postings <- function(board_url, details = TRUE, pause = 1) {
   base <- erplinq_base_url(board_url)
-  rss <- httr2::request(paste0(base, "/search_rss.php")) |> perform_with_retry()
+  rss <- edjobs_request(paste0(base, "/search_rss.php")) |> perform_with_retry()
   jobs <- parse_erplinq_rss(httr2::resp_body_string(rss), base)
   if (!details || !nrow(jobs)) return(jobs)
   fields <- lapply(seq_len(nrow(jobs)), function(i) {
     if (i > 1 && pause > 0) Sys.sleep(pause)
     tryCatch({
-      resp <- httr2::request(jobs$Link[i]) |> perform_with_retry()
+      resp <- edjobs_request(jobs$Link[i]) |> perform_with_retry()
       parse_erplinq_detail(httr2::resp_body_string(resp, encoding = "latin1"))
     }, error = function(e) parse_erplinq_detail(""))
   })

@@ -31,7 +31,7 @@ read_published_csv <- function(repo, file, branch = "main", parse = utils::read.
   value <- tryCatch({
     tmp <- tempfile(fileext = ".csv")
     on.exit(unlink(tmp), add = TRUE)
-    httr2::request(url) %>% httr2::req_timeout(timeout) %>% httr2::req_perform(path = tmp)
+    edjobs_request(url) %>% httr2::req_timeout(timeout) %>% httr2::req_perform(path = tmp)
     parse(tmp)
   }, error = function(e) NULL)
   assign(url, list(time = Sys.time(), value = value), envir = published_cache)
@@ -118,7 +118,7 @@ download_published_set <- function(repo, branch, bundled, timeout) {
   base <- sprintf("https://raw.githubusercontent.com/%s/%s/", repo, branch)
   dir <- tempfile("published-data-")
   dir.create(dir)
-  get <- function(file) httr2::request(paste0(base, file)) %>% httr2::req_timeout(timeout)
+  get <- function(file) edjobs_request(paste0(base, file)) %>% httr2::req_timeout(timeout)
   httr2::req_perform(get("published_manifest.csv"), path = file.path(dir, "published_manifest.csv"))
   m <- utils::read.csv(file.path(dir, "published_manifest.csv"), colClasses = "character")
   if (!all(c("File", "Bytes", "MD5", "Data_Date") %in% names(m)) || !nrow(m)) stop("the manifest is malformed")
