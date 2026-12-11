@@ -1,3 +1,15 @@
+# edjobs 0.190.0
+
+* New reader for Oracle Taleo career sections, for Nevada (`fetch_taleo_postings()`, `parse_taleo_jobs()`,
+  `parse_taleo_portal_id()`; registry `Platform` "Taleo", Posting_Source "Taleo (direct district board)"). It reads a
+  section's portal id from its page, then the public JSON list 25 jobs a page, 1 s apart, with the `tz` header the
+  page itself sends (without it the endpoint answers 500). `Job_Link` (K-12) or `Feed_URL` (colleges) is one
+  section's search page; `Platform_Key` lists the sections to read on that host. Clark County School District
+  (309,394 students, 64% of Nevada's) lists 2 licensed, 3 support staff, 4 administrative/professional, 5
+  substitute pools, 7 extra-duty; live 12-11: 202 + 169 + 16 + 3 + 477 jobs. Section 7 is 475 volunteer sign-ups
+  (462 posted before 2026), so Clark's row reads "2 3 4 5". Taleo's `totalCount` can exceed the jobs it serves
+  (section 2: 210 counted, 202 served, no repeats across pages). Clark's postings state no pay.
+
 # edjobs 0.189.1
 
 * NEOGOV: since 2026-12-10 schooljobs.com's redirect of an agency's list fragment to governmentjobs.com drops the
