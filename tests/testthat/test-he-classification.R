@@ -167,6 +167,21 @@ test_that("HE faculty category: Utah's medical, nursing and CTE titles, and code
                    f(c("Biology Instructor", "Assistant Professor"), NULL))
 })
 
+test_that("HE faculty category: games teaching is computing, games and human values Humanities (2026-12-10)", {
+  f <- classify_he_faculty_category
+  bc <- "CTE - Business & Computing"
+  expect_equal(f(c("Associate/Full Professor in Perception and Cognition in Games",
+                   "Associate/Full Professor in Teams in Game Development, Game Play, and/or Esports",
+                   "Assistant Professor (Lecturer) in Game Design",
+                   "Associate Professor in Game Design in the Division of Games",
+                   "Assistant Professor (Lecturer) in Game Engineering"),
+                 rep("01508 - Games", 5)), rep(bc, 5))
+  expect_equal(f("Assistant Professor", "01508 - Games"), bc)
+  expect_equal(f("Assistant Professor in Games and Human Values", "01508 - Games"), "Humanities")
+  expect_equal(f(c("Graphic Design Instructor", "Mechanical Engineering Faculty")),
+               c("The Arts", "CTE - Trades & Engineering"))
+})
+
 test_that("HE faculty category: Utah college codes, SUU departments, health-only colleges (2026-12-10)", {
   f <- classify_he_faculty_category
   h <- "CTE - Health Sciences"
