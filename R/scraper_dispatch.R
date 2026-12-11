@@ -78,7 +78,7 @@ registry_text <- function(col) {
 #'
 #' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, DSDJobs, Nimble, ERPLinq, Canyons, TeachersTeachers, TylerPortico, TylerMunis, Paycom, BambooHR, CyberSchool,
 #' CyberSchoolText, GoogleDoc, Apptegy (rendered text), ApptegyPageBuilder,
-#' GoogleSites, Finalsite, WordPress, Edlio, Joomla, SmartSites, Trakstar. Colleges:
+#' GoogleSites, Finalsite, WordPress, Edlio, Joomla, SmartSites, Trakstar, Taleo. Colleges:
 #' PeopleAdmin, Neogov, iCIMS, ApplicantPro, UKGReady.
 #' @return A named list of `scraper_spec()`.
 #' @export
@@ -178,7 +178,15 @@ default_scraper_specs <- function() {
     SmartRecruiters = scraper_spec("fetch_smartrecruiters_postings", "Feed_URL", parse_fn = "parse_smartrecruiters_groups"),
     # 0.183.0 (Mike, 2026-12-10: BIE-run schools). The school's town, a regular expression, in Platform_Key; one
     # national page (St. Stephens Indian School, WY; Aneth Community School, UT).
-    BIE          = scraper_spec("fetch_bie_vacancies", "Platform_Key", parse_fn = "parse_bie_vacancies")
+    BIE          = scraper_spec("fetch_bie_vacancies", "Platform_Key", parse_fn = "parse_bie_vacancies"),
+    # 0.190.0 (Nevada, 2026-12-11). Oracle Taleo: a section's search page in Job_Link (K-12) or Feed_URL (colleges);
+    # Platform_Key lists the sections to read on that host ("2 3 4 5 7", Clark County School District).
+    Taleo        = scraper_spec("fetch_taleo_postings",
+                                list(function(row) {
+                                  u <- registry_text("Job_Link")(row)
+                                  if (is.na(u)) registry_text("Feed_URL")(row) else u
+                                }, registry_text("Platform_Key")),
+                                parse_fn = "parse_taleo_jobs")
   )
 }
 
