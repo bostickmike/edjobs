@@ -154,8 +154,11 @@ default_scraper_specs <- function() {
     SmartSites   = scraper_spec("fetch_smartsites_postings", list("Job_Link", registry_text("City"))),
     PeopleAdmin  = scraper_spec("fetch_peopleadmin_atom", c("Feed_URL", "Institution")),
     Neogov       = scraper_spec("fetch_neogov_postings", "Feed_URL", parse_fn = "parse_neogov_html"),
-    # Utah State University (UT): the portal's address in Feed_URL.
-    iCIMS        = scraper_spec("fetch_icims_postings", "Feed_URL", parse_fn = "parse_icims_search"),
+    # Utah State University (UT): the portal's address in Feed_URL; a K-12 registry row (Edith Bowen Laboratory School,
+    # on USU's portal) has it in Job_Link.
+    iCIMS        = scraper_spec("fetch_icims_postings",
+                                list(function(row) { f <- registry_text("Feed_URL")(row); if (is.na(f)) row$Job_Link else f }),
+                                parse_fn = "parse_icims_search"),
     # Dixie Technical College (UT): the board's address in Feed_URL.
     ApplicantPro = scraper_spec("fetch_applicantpro_postings", "Feed_URL", parse_fn = "parse_applicantpro_jobs"),
     # Bridgerland, Southwest, Tooele, Uintah Basin technical colleges (UT): the careers page in Feed_URL.
@@ -303,9 +306,14 @@ scraper_call_for_row <- function(source, row) {
   # postings to its campus): keep only the postings whose Location matches. A board that lists several states'
   # jobs (WyoTech's, Unitek Learning's) is read for this state's.
   keep <- if (identical(platform, "SharesBoard")) NA_character_ else registry_text("Location_Pattern")(row)
+  # Title_Pattern / Title_Exclude (0.189.0), any registry, any platform: a school whose jobs are posted on another
+  # employer's board. Utah's Edith Bowen Laboratory School, a public charter (NCES 4900070) run by Utah State
+  # University, posts on USU's board: its K-12 row keeps the titles naming it, USU's college row drops them, so each
+  # job is counted once.
   list(fn = spec$fn, args = args, session = spec$session, map = spec$map, defined_in = spec$defined_in,
        platform = platform, where = source$where, fixture_prefix = spec$fixture_prefix,
-       parse_fn = spec$parse_fn, keep_location = keep)
+       parse_fn = spec$parse_fn, keep_location = keep, keep_title = registry_text("Title_Pattern")(row),
+       drop_title = registry_text("Title_Exclude")(row))
 }
 
 #' Keep the postings a registry row's location pattern names
@@ -355,10 +363,30 @@ run_scraper_call <- function(call, session_factory = NULL, map = NULL, envir = p
     fn <- get(call$fn, envir = envir, mode = "function")
     args <- call$args
   }
-  if (!isTRUE(call$session)) return(keep_location_postings(do.call(fn, args), call$keep_location))
+  pick <- function(df) keep_title_postings(keep_location_postings(df, call$keep_location), call$keep_title, call$drop_title)
+  if (!isTRUE(call$session)) return(pick(do.call(fn, args)))
   session <- session_factory()
   on.exit(tryCatch(session$close(), error = function(e) NULL), add = TRUE)
-  keep_location_postings(do.call(fn, c(list(session), args)), call$keep_location)
+  pick(do.call(fn, c(list(session), args)))
+}
+
+#' Keep or drop postings by title, for a registry row's Title_Pattern and Title_Exclude
+#'
+#' @param df A scraper's postings.
+#' @param keep A regular expression (case-insensitive): keep only the postings whose `Title` matches. `NA`/`NULL`:
+#'   keep all.
+#' @param drop A regular expression (case-insensitive): drop the postings whose `Title` matches. `NA`/`NULL`: drop none.
+#' @return `df`, its rows chosen.
+#' @export
+keep_title_postings <- function(df, keep = NA_character_, drop = NA_character_) {
+  set <- function(p) !is.null(p) && !is.na(p) && nzchar(p)
+  if ((!set(keep) && !set(drop)) || !is.data.frame(df) || !nrow(df)) return(df)
+  if (!"Title" %in% names(df)) stop("Title_Pattern or Title_Exclude set, but the scraper returns no Title column")
+  t <- ifelse(is.na(df$Title), "", df$Title)
+  ok <- rep(TRUE, nrow(df))
+  if (set(keep)) ok <- ok & grepl(keep, t, ignore.case = TRUE, perl = TRUE)
+  if (set(drop)) ok <- ok & !grepl(drop, t, ignore.case = TRUE, perl = TRUE)
+  df[ok, , drop = FALSE]
 }
 
 #' Source name -> public page, for the corroboration step

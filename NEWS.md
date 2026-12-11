@@ -1,3 +1,16 @@
+# edjobs 0.189.0
+
+* Registry rows take `Title_Pattern` (keep only postings whose title matches) and `Title_Exclude` (drop them), on any
+  platform, through [keep_title_postings()] in `run_scraper_call()` (the weekly run, the presence check, live checks).
+  For a school whose jobs are posted on another employer's board: Utah's Edith Bowen Laboratory School, a public
+  charter (NCES 4900070) run by Utah State University, posts on USU's iCIMS portal; its K-12 row keeps the titles
+  naming it, USU's college row drops them, so each job is counted once (Mike, 2026-12-10). The iCIMS spec reads a K-12
+  row's `Job_Link` when it has no `Feed_URL`.
+* A college's children's teachers (campus preschools and child centers: "Preschool Teacher", "Teacher, Early
+  Childhood", "Elementary Teacher") are Support Services, not faculty; a college's own "Substitute Teacher" stays
+  faculty. Afterschool and youth educators ("Afterschool Educator", "Part-Time Youth and Family Educator") are
+  Extension/Outreach, like 4-H. Archive replay over all three states: 7 HE titles change job type, 7 change category.
+
 # edjobs 0.188.0
 
 * Faculty Language rule matched pieces of words and place names: "Screenwriting" ("cree"), "Montezuma Creek",

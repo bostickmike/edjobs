@@ -1012,6 +1012,12 @@ classify_he_job_type_rules <- function(title) {
     # (Part-Time)" otherwise hits the Part-Time + Teacher adjunct rule, and
     # bare "Instructional" (Technologist, Designer, Lab Coordinator) used to
     # land these in the faculty bucket.
+    # A college's children's teachers (campus preschools and child centers: MSU "Preschool Teacher", USU "Teacher,
+    # Early Childhood I or II", "Elementary Teacher") teach children, not college students: staff, not faculty (Mike,
+    # 2026-12-10). A college's own "Substitute Teacher" (LCCC's) stays faculty.
+    grepl("\\bteacher", title, ignore.case = TRUE) &
+      grepl("pre-?school|pre-?k\\b|early childhood|early education|elementary|kindergarten|infant|toddler|child development|lab(oratory)? school", title, ignore.case = TRUE) &
+      !grepl("Professor|Faculty|Instructor|Lecturer|Education \\(|Teacher Education|Teacher Prep", title, ignore.case = TRUE) ~ "Support Services",
     grepl("Classroom Aide|Instructional Aide|Instructional Assistant|Teacher Aide|Teacher Assistant|Assistant Teacher|Associate Teacher|Classroom Support|Children.s (Discovery )?Center|\\bECLC\\b",
           title, ignore.case = TRUE) ~ "Support Services",
     # Work-study child care jobs stay Student Positions ("SLCC Student only, Work Study, Child Care Provider").
@@ -1246,7 +1252,9 @@ he_faculty_category_rules <- function(title) {
     grepl("\\blaw\\b|legal|college of law|attorney|paralegal|juris doctor|\\bjd\\b|crimin(al)? law", title, ignore.case = TRUE) ~ "Legal",
 
     # 2. Extension / Outreach
-    grepl("extension educator|extension specialist|\\bextension\\b|4-h", title, ignore.case = TRUE) ~ "Extension/Outreach",
+    # Afterschool and youth programs are Extension's (USU's 4-H afterschool sites, "Part-Time Youth and Family
+    # Educator"), as Wyoming's 4-H educators (Mike, 2026-12-10).
+    grepl("extension educator|extension specialist|\\bextension\\b|4-h|after[- ]?school|youth and family educator", title, ignore.case = TRUE) ~ "Extension/Outreach",
 
     # 3. Culinary & Hospitality (before Business so Hospitality in College of Business lands here)
     grepl("culinary|hospitality|tourism|baking|food service|restaurant|hotel|brewing|event planning", title, ignore.case = TRUE) ~ "Culinary/Hospitality",

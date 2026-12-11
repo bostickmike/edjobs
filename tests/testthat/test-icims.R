@@ -24,8 +24,33 @@ test_that("the last page: 7 cards, several towns on one card, cards without pay"
   expect_equal(nrow(parse_icims_search("<html><body><ul class='iCIMS_JobsTable'></ul></body></html>")), 0)
 })
 
-test_that("the iCIMS spec reads Feed_URL", {
+test_that("the iCIMS spec reads Feed_URL, or Job_Link on a K-12 row (Edith Bowen on USU's portal)", {
   spec <- default_scraper_specs()$iCIMS
   expect_equal(spec$fn, "fetch_icims_postings")
-  expect_equal(spec$args, list("Feed_URL"))
+  arg <- spec$args[[1]]
+  expect_equal(arg(data.frame(Feed_URL = "https://careers-usu.icims.com", Job_Link = "x")), "https://careers-usu.icims.com")
+  expect_equal(arg(data.frame(Job_Link = "https://careers-usu.icims.com")), "https://careers-usu.icims.com")
+  expect_equal(arg(data.frame(Feed_URL = "", Job_Link = "https://careers-usu.icims.com")), "https://careers-usu.icims.com")
+})
+
+test_that("Title_Pattern keeps and Title_Exclude drops a shared board's postings, so each job counts once", {
+  d <- parse_icims_search(ic_fx("icims_usu_search_p1_2026-12-01.html"))
+  d$Title[2:3] <- c("Edith Bowen Laboratory School Substitute Teacher", "Edith Bowen Lab School Bus Driver")
+  k12 <- keep_title_postings(d, keep = "edith bowen")
+  he <- keep_title_postings(d, drop = "edith bowen")
+  expect_equal(nrow(k12), 2); expect_equal(nrow(he), 18)
+  expect_equal(nrow(keep_title_postings(d)), 20)
+  expect_error(keep_title_postings(data.frame(Name = "a"), "x"), "no Title column")
+  reg <- data.frame(District = c("Edith Bowen Laboratory School", "Some District"), Platform = c("iCIMS", "iCIMS"),
+                    Job_Link = "https://careers-usu.icims.com", Title_Pattern = c("Edith Bowen", ""),
+                    stringsAsFactors = FALSE)
+  src <- scraper_registry(reg, "District", "k12_district_registry.csv", specs = default_scraper_specs())
+  call <- resolve_scraper_call("Edith Bowen Laboratory School", list(src))
+  expect_equal(call$keep_title, "Edith Bowen"); expect_true(is.na(call$drop_title))
+  expect_equal(call$args[[1]], "https://careers-usu.icims.com")
+  expect_true(is.na(resolve_scraper_call("Some District", list(src))$keep_title))
+  call$fn <- "fake_board"; fake_board <- function(...) d
+  expect_equal(nrow(run_scraper_call(call)), 2)
+  call$keep_title <- NA_character_; call$drop_title <- "edith bowen"
+  expect_equal(nrow(run_scraper_call(call)), 18)
 })
