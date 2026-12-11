@@ -274,6 +274,23 @@ parse_peopleadmin_atom <- function(xml_text, location_fallback = NA_character_, 
 #' @keywords internal
 NEOGOV_BASE <- "https://www.schooljobs.com"
 
+#' The domain an agency's NEOGOV careers page lives on
+#'
+#' schooljobs.com sends an agency that moved to governmentjobs.com there, but since 2026-12-10 its redirect of the
+#' list fragment (`/careers/home/index?agency=...`) drops the query string, and governmentjobs.com answers the bare
+#' address with HTTP 400 (Ogden-Weber Technical College `otech`, LCCC `lcccwy`). The careers page itself
+#' (`/careers/<slug>`) still redirects whole, so its landing domain is where the list is read.
+#' @param agency_slug The agency's slug.
+#' @return "https://www.schooljobs.com" or "https://www.governmentjobs.com" (the landing scheme and host);
+#'   [NEOGOV_BASE] if the page can't be read.
+#' @keywords internal
+neogov_agency_base <- function(agency_slug) {
+  resp <- tryCatch(perform_with_retry(request(paste0(NEOGOV_BASE, "/careers/", agency_slug))), error = function(e) NULL)
+  if (is.null(resp)) return(NEOGOV_BASE)
+  base <- sub("^(https?://[^/]+).*$", "\\1", httr2::resp_url(resp))
+  if (grepl("^https?://", base)) base else NEOGOV_BASE
+}
+
 #' Fetch NEOGOV postings
 #'
 #' The job list of one NEOGOV agency, read from the classic careers page's own
@@ -304,10 +321,11 @@ fetch_neogov_postings <- function(agency_slug, details = TRUE, detail_delay = 0.
   if (grepl("^https?://", agency_slug)) {
     stop("fetch_neogov_postings() takes the agency slug ('cwc'), not a domain: NEOGOV redirects to the agency's own domain")
   }
+  base <- neogov_agency_base(agency_slug)
   all_pages <- list()
   page <- 1
   repeat {
-    resp <- request(paste0(NEOGOV_BASE, "/careers/home/index")) %>%
+    resp <- request(paste0(base, "/careers/home/index")) %>%
       req_url_query(agency = agency_slug, sort = "PositionTitle", isDescendingSort = "false", page = page) %>%
       req_headers(`X-Requested-With` = "XMLHttpRequest") %>%
       perform_with_retry()

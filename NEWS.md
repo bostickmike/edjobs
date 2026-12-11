@@ -1,3 +1,11 @@
+# edjobs 0.189.1
+
+* NEOGOV: since 2026-12-10 schooljobs.com's redirect of an agency's list fragment to governmentjobs.com drops the
+  query string, and governmentjobs.com answers with HTTP 400. Ogden-Weber Technical College (`otech`, Utah) and LCCC
+  (`lcccwy`, Wyoming: 69 postings on 12-08) came back empty. `fetch_neogov_postings()` now reads the list on the
+  domain the agency's careers page lands on (`neogov_agency_base()`): live 12-11, otech 7 postings, lcccwy 71 (67 of
+  them the 12-08 archive's links); the other ten agencies stay on schooljobs.com. Found in Utah's rehearsal.
+
 # edjobs 0.189.0
 
 * Registry rows take `Title_Pattern` (keep only postings whose title matches) and `Title_Exclude` (drop them), on any
