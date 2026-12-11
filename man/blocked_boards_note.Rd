@@ -2,7 +2,7 @@
 % Please edit documentation in R/blocked_boards.R
 \name{blocked_boards_note}
 \alias{blocked_boards_note}
-\title{A sentence naming the job boards that blocked the latest update}
+\title{A sentence naming the job boards that refused automated requests}
 \usage{
 blocked_boards_note(
   profile,
@@ -22,9 +22,9 @@ districts" (\code{noun}): Montana's "only postings on OPI's statewide board are 
 \item{noun}{Singular and plural of what the rows are.}
 }
 \value{
-One sentence, or "" when no board blocked the latest update.
+One sentence, or "" when no board is marked.
 }
 \description{
-For a state's Home or Map notes: which districts' boards refused the latest update's request
-(\link{BLOCKED_COVERAGE} in the profile file), and what the dashboard counts for them instead.
+For a state's Home or Map notes: which districts' boards refused automated requests (\link{BLOCKED_COVERAGE} in the
+profile file, or its earlier value), and what the dashboard counts for them instead.
 }
