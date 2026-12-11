@@ -140,7 +140,7 @@ test_that("HE faculty category: Utah's medical, nursing and CTE titles, and code
   expect_equal(f(c("Nail Technician Instructor", "Lecturer – Automation and Controls", "Adjunct Instructor - Mechatronics",
                    "Substitute Fabrication and Fitting Instructor")), rep("CTE - Trades & Engineering", 4))
   expect_equal(f(c("Adjunct, Fashion", "Assistant Professor of Percussion", "String Project Teacher")), rep("The Arts", 3))
-  expect_equal(f(c("Afterschool Educator", "Student Teaching Supervisor-Adjunct")), rep("Education", 2))
+  expect_equal(f(c("Afterschool Educator", "Student Teaching Supervisor-Adjunct")), c("Extension/Outreach", "Education"))
   expect_equal(f("Adjunct, Family & Human Studies"), "Human Services")
   expect_equal(f("Adjunct Instructor - Portuguese"), "Language")
   expect_equal(f("Aquatics/Safety-Swim Instructor"), "Physical Education")
@@ -167,13 +167,22 @@ test_that("HE faculty category: Utah's medical, nursing and CTE titles, and code
                    f(c("Biology Instructor", "Assistant Professor"), NULL))
 })
 
+test_that("HE: a college's children's teachers are staff; afterschool and youth educators Extension (2026-12-10)", {
+  jt <- classify_he_job_type(c("Preschool Teacher (Fixed Term)", "Teacher, Early Childhood I or II", "Elementary Teacher",
+                               "Substitute Teacher", "Assistant Professor - Elementary Literacy Education",
+                               "Early Childhood Education Instructor", "Elementary Teacher Education Faculty"))
+  expect_equal(jt, c(rep("Support Services", 3), rep("Instructor/Teacher/Faculty", 4)))
+  expect_equal(classify_he_faculty_category(c("4-H Afterschool Teacher", "Afterschool Educator- Blanding",
+                                              "Part-Time Youth and Family Educator")), rep("Extension/Outreach", 3))
+})
+
 test_that("HE faculty category: Language needs whole tribal-language words next to 'language'; Latin American is not Latin (2026-12-10)", {
   f <- classify_he_faculty_category
   expect_equal(f(c("Assistant Professor of Fiction Writing and Screenwriting", "Afterschool Educator- Montezuma Creek",
                    "Adjunct Faculty - History- Cheyenne Wyoming", "Asst Professor - Latin American History",
                    "Adjunct Instructor, Electrical Apprenticeship (Cheyenne)", "Event Staff - Crowd Manager",
                    "Edith Bowen Laboratory School Substitute Teacher")),
-               c("Humanities", "Education", "History", "History", "CTE - Trades & Engineering", "Uncategorized",
+               c("Humanities", "Extension/Outreach", "History", "History", "CTE - Trades & Engineering", "Uncategorized",
                  "Education"))
   expect_equal(f(c("Crow Language Instructor", "Instructor of Cheyenne Language", "Lakota Language and Culture Instructor",
                    "Navajo Language Teacher", "Latin Instructor", "German Non-Tenure Track Faculty (Applicant Pool)")),
