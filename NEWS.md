@@ -1,3 +1,12 @@
+# edjobs 0.187.0
+
+* Games teaching is computing (Mike, 2026-12-10): a faculty title naming games, esports, or game design,
+  engineering, development, programming, art or studies is CTE - Business & Computing, ahead of The Arts' "design" and
+  Trades' "engineering". "Games and Human Values" is Humanities. Read from the University of Utah's Division of Games
+  postings: five of six ask for a computer science degree or game-engine scripting, and Human Values a philosophy
+  PhD. Moves: Utah 6 postings (30 rows: 3 from Uncategorized, 2 from The Arts, 1 from Trades & Engineering); Montana
+  and Wyoming none.
+
 # edjobs 0.186.1
 
 * "Ski Area Operations" (Northwest College) is Physical Education: 0.186.0's department reading put it in Health from

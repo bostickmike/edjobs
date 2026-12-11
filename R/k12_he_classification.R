@@ -1279,6 +1279,13 @@ he_faculty_category_rules <- function(title) {
     # 9. Physical Education
     grepl("physical education|\\bpe\\b|health and human performance|yoga|outdoor program|outdoor activity|outdoor recreation|recreation|athletic train|kinesiology|strength|sports management|exercise science|fitness|wellness|activity class|coach|swim|outdoor adventure|\\bski\\b", title, ignore.case = TRUE) ~ "Physical Education",
 
+    # Games teaching is computing (Mike, 2026-12-10), ahead of The Arts' "design" and Trades' "engineering": the
+    # University of Utah's Division of Games asks for a computer science degree or game-engine scripting in five of
+    # six postings. The sixth, Games and Human Values, asks for a philosophy PhD: Humanities.
+    grepl("human values", title, ignore.case = TRUE) ~ "Humanities",
+    grepl("\\bgames\\b|esports|\\bgame (design|engineering|development|programming|art|studies)\\b", title,
+          ignore.case = TRUE) ~ "CTE - Business & Computing",
+
     # Instructional design/technology is Education, checked ahead of The
     # Arts' bare "design".
     grepl("instructional design|instructional technolog", title, ignore.case = TRUE) ~ "Education",
