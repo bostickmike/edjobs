@@ -11,7 +11,9 @@
 #' Ensign's). So every site's list is read first, then each job's own record (posted date `startDate`, closing date
 #' `endDate`, location, and posted pay from the description through [extract_posted_pay()]) `detail_pause` seconds
 #' apart, and the first refused record stops the records for the run: the list's rows are kept, with the posted date
-#' the list gives ("Posted Today", "Posted 3 Days Ago"; "Posted 30+ Days Ago" gives none).
+#' the list gives ("Posted Today", "Posted 3 Days Ago"; "Posted 30+ Days Ago" gives none). 2026-12-12: Ensign's
+#' answered 429 after 11 records 3 s apart, all 13 of them read the run before; so a record read in an earlier run is
+#' carried forward from `records` (0.197.0) and only new postings' records are requested, 10 s apart.
 #' @param board_url The site's address; several, separated by spaces, for one employer's several sites (BYU's staff and
 #'   faculty sites). A language segment (`/en-US`) is dropped.
 #' @param details Read each job's own record (dates, pay). `FALSE`: the list only.
@@ -19,12 +21,13 @@
 #' @param detail_pause Seconds between job records.
 #' @param max_pages Stop after this many list pages per site.
 #' @param today The date "Posted Today" means.
+#' @param records Saved records ([posting_records_path()]; `NA`: none read or saved).
 #' @return Data frame: `Title`, `Location` ("City, ST", from the job's record when read), `Posted_Date`, `Close_Date`
 #'   (YYYY-MM-DD or `NA`), `Posting_ID` (`"workday:<tenant>:<requisition id>"`), `Link`, `Time_Type` and
 #'   [POSTED_PAY_COLUMNS].
 #' @export
-fetch_workday_postings <- function(board_url, details = TRUE, pause = 1, detail_pause = 3, max_pages = 50,
-                                   today = Sys.Date()) {
+fetch_workday_postings <- function(board_url, details = TRUE, pause = 1, detail_pause = 10, max_pages = 50,
+                                   today = Sys.Date(), records = posting_records_path()) {
   urls <- strsplit(trimws(board_url), "\\s+")[[1]]
   lists <- lapply(urls, function(u) {
     site <- workday_site(u)
@@ -50,7 +53,21 @@ fetch_workday_postings <- function(board_url, details = TRUE, pause = 1, detail_
   if (!nrow(out)) return(parse_workday_jobs('{"jobPostings":[]}', "https://x.wd1.myworkdayjobs.com/x"))
   out <- out[!duplicated(out$Posting_ID), , drop = FALSE]
   if (details) {
-    for (i in seq_len(nrow(out))) {
+    # A record read in an earlier run is carried forward (posting_records.csv, R/posting_records.R); only postings
+    # not read before are requested.
+    fill <- function(i, one) {
+      if (!is.na(one$Location)) out$Location[i] <<- one$Location
+      if (!is.na(one$Posted_Date)) out$Posted_Date[i] <<- one$Posted_Date
+      for (col in c("Close_Date", "Time_Type", POSTED_PAY_COLUMNS)) out[[col]][i] <<- one[[col]]
+    }
+    saved <- read_posting_records(records)
+    kept <- saved[saved$Posting_ID %in% out$Posting_ID, , drop = FALSE]
+    for (k in seq_len(nrow(kept))) fill(match(kept$Posting_ID[k], out$Posting_ID), kept[k, , drop = FALSE])
+    todo <- which(!out$Posting_ID %in% kept$Posting_ID)
+    if (nrow(kept)) message("Workday: ", nrow(kept), " record(s) carried from earlier runs; ", length(todo), " to read")
+    fresh <- list()
+    for (n in seq_along(todo)) {
+      i <- todo[n]
       if (detail_pause > 0) Sys.sleep(detail_pause)
       # One try: a refusal is the address's limit, and retrying makes it longer.
       r <- tryCatch(httr2::req_perform(edjobs_req_error(httr2::req_headers(edjobs_request(out$Api[i]),
@@ -59,8 +76,8 @@ fetch_workday_postings <- function(board_url, details = TRUE, pause = 1, detail_
                     error = function(e) e)
       status <- if (inherits(r, "error")) NA_integer_ else httr2::resp_status(r)
       if (identical(status, 429L)) {
-        message("Workday: HTTP 429 at job ", i, " of ", nrow(out), "; the other ", nrow(out) - i + 1,
-                " keep the list's dates and no pay this run")
+        message("Workday: HTTP 429 at new record ", n, " of ", length(todo), "; the other ", length(todo) - n + 1,
+                " keep the list's dates and no pay this run, and are read next run")
         break
       }
       if (!identical(status, 200L)) {
@@ -70,10 +87,14 @@ fetch_workday_postings <- function(board_url, details = TRUE, pause = 1, detail_
       }
       one <- tryCatch(parse_workday_job(httr2::resp_body_string(r)), error = function(e) NULL)
       if (is.null(one)) next
-      if (!is.na(one$Location)) out$Location[i] <- one$Location
-      if (!is.na(one$Posted_Date)) out$Posted_Date[i] <- one$Posted_Date
-      for (col in c("Close_Date", "Time_Type", POSTED_PAY_COLUMNS)) out[[col]][i] <- one[[col]]
+      fill(i, one)
+      fresh[[length(fresh) + 1]] <- cbind(data.frame(Posting_ID = out$Posting_ID[i], Read_Date = format(as.Date(today)),
+                                                     stringsAsFactors = FALSE), one)
     }
+    keep <- dplyr::bind_rows(kept, dplyr::bind_rows(fresh))
+    for (tenant in unique(vapply(urls, function(u) workday_site(u)$tenant, character(1))))
+      save_posting_records(if (nrow(keep)) keep else saved[0, , drop = FALSE], paste0("workday:", tenant, ":"),
+                           path = records)
   }
   out$Path <- NULL
   out$Api <- NULL

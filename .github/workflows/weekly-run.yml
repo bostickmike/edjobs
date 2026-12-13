@@ -299,6 +299,9 @@ jobs:
           # included. Set for this step only: the test suite and the checks must not write or read saved results.
           # Outside the checkout, so it is never committed.
           EDJOBS_SCRAPE_CACHE: /tmp/edjobs_scrape_cache
+          # Records of postings read in earlier runs (R/posting_records.R, 0.197.0): carried forward, so a reader
+          # requests only new postings' pages. Committed below. This step only: tests never read or write it.
+          EDJOBS_POSTING_RECORDS: ${{ github.workspace }}/posting_records.csv
           CHROMOTE_CHROME: ${{ steps.setup-chrome.outputs.chrome-path }}
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
           # Optional: raises the BLS OEWS API limits; the once-a-year refresh also fits the keyless limits.
@@ -623,7 +626,7 @@ jobs:
           state=$(for f in $state; do [ -e "$f" ] && echo "$f"; done | xargs)
           archives=$(ls Archived_HE_Data/*.xlsx Archivek12_Data/*.csv 2>/dev/null | xargs)
           git add $shared $state $archives
-          for f in schoolspring_endings.csv posting_status.csv coverage_calendar.csv \
+          for f in schoolspring_endings.csv posting_records.csv posting_status.csv coverage_calendar.csv \
                    posting_spells_k12.csv posting_durations_k12.csv posting_spells_he.csv posting_durations_he.csv \
                    advertised_windows.csv "$APP_DIR/posting_first_seen.csv" "$APP_DIR/k12_recent_postings.csv" \
                    "$APP_DIR/he_recent_postings.csv" "$APP_DIR/listing_durations_k12.csv" \
