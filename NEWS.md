@@ -1,3 +1,18 @@
+# edjobs 0.196.0
+
+* Rehearsals make no requests (Mike 2026-12-12). `rehearse()` replays saved results by default
+  (`replay = "latest"`: the newest `scrape-cache-*` artifact of the state's weekly runs, downloaded with `gh`; or a
+  folder; `"none"` replays nothing, an offline smoke test of the steps after the render). The render takes them with
+  `EDJOBS_SCRAPE_REPLAY_DATE` (the replayed run's date, so another day's results count). Every step runs offline:
+  `EDJOBS_OFFLINE=true` makes `edjobs_request()` fail with class `edjobs_offline` ("Not requested: offline ..."),
+  browser sessions started after edjobs loads use a proxy on a closed local port (`.onLoad`), and curl's proxy
+  variables point there too. The API canary and the live corroboration are skipped; the log counts the sources the
+  saved results lacked. `live = TRUE` scrapes for real, as before.
+* CI makes no requests: the test-suite steps of `pr-tests.yml` and `weekly-run.yml` run with curl's proxy on a closed
+  local port (loopback still connects for the app boot smoke), so a test that would reach a site fails. Measured
+  2026-12-12 with every suite behind that proxy: edjobs, Montana and Utah made none; Wyoming's
+  `test-pipeline-orchestration-dryrun.R` requested WyoTech's Paylocity board on every run (fixed there first).
+
 # edjobs 0.195.0
 
 * A re-run requests only what failed (Mike 2026-12-12: "reruns only rerun on the sites where the scrape failed").

@@ -156,12 +156,20 @@ edjobs_req_error <- function(req, is_error = NULL, body = NULL) {
 #' ([request_counts()]). A caller may still set another User-Agent after it (the live dashboard check names itself).
 #' The count is of requests built; a retry [perform_with_retry()] makes is not counted again. A vendor that refused an
 #' earlier request in this R process (HTTP 403 or 429, [note_response()]) is not asked: the call fails with an error
-#' of class `edjobs_vendor_stopped` whose message starts "Not requested", and the skip is counted.
+#' of class `edjobs_vendor_stopped` whose message starts "Not requested", and the skip is counted. With
+#' `EDJOBS_OFFLINE=true` ([edjobs_offline()], a zero-request rehearsal) every call fails with class `edjobs_offline`,
+#' its message also starting "Not requested".
 #' @param url The URL.
 #' @return An httr2 request.
 #' @export
 edjobs_request <- function(url) {
   h <- request_host(url)
+  # A zero-request rehearsal ([rehearse()]): nothing reaches a site.
+  if (edjobs_offline()) {
+    stop(structure(class = c("edjobs_offline", "error", "condition"), list(
+      message = sprintf("Not requested: offline (EDJOBS_OFFLINE, a zero-request rehearsal): %s", format(h)),
+      call = NULL)))
+  }
   v <- if (is.na(h)) NA_character_ else request_vendor(h)
   if (!is.na(v) && v %in% names(.request_state$stopped)) {
     cur <- .request_state$skipped[h]
@@ -224,4 +232,24 @@ write_request_counts <- function(path) {
   utils::write.table(rows, path, sep = ",", row.names = FALSE, col.names = !file.exists(path), append = file.exists(path),
                      qmethod = "double")
   invisible(rows)
+}
+
+#' Whether this R process may make no requests
+#'
+#' TRUE when `EDJOBS_OFFLINE` is "true" (any case): [rehearse()] sets it so a rehearsal replays saved results and
+#' reaches no site. [edjobs_request()] then fails, and browser sessions started after edjobs loads use a proxy that
+#' doesn't exist ([edjobs_offline_chrome_args()]).
+#' @return `TRUE` or `FALSE`.
+#' @export
+edjobs_offline <- function() {
+  tolower(Sys.getenv("EDJOBS_OFFLINE", "")) == "true"
+}
+
+#' Chrome arguments that keep a browser offline
+#'
+#' A proxy on a closed local port, so every page load fails; loopback (a local Shiny app) is still reachable.
+#' @return Character vector of Chrome flags.
+#' @keywords internal
+edjobs_offline_chrome_args <- function() {
+  c("--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=<-loopback>")
 }

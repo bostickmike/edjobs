@@ -17,5 +17,7 @@ Every request edjobs builds starts here: \code{\link[httr2:request]{httr2::reque
 (\code{\link[=request_counts]{request_counts()}}). A caller may still set another User-Agent after it (the live dashboard check names itself).
 The count is of requests built; a retry \code{\link[=perform_with_retry]{perform_with_retry()}} makes is not counted again. A vendor that refused an
 earlier request in this R process (HTTP 403 or 429, \code{\link[=note_response]{note_response()}}) is not asked: the call fails with an error
-of class \code{edjobs_vendor_stopped} whose message starts "Not requested", and the skip is counted.
+of class \code{edjobs_vendor_stopped} whose message starts "Not requested", and the skip is counted. With
+\code{EDJOBS_OFFLINE=true} (\code{\link[=edjobs_offline]{edjobs_offline()}}, a zero-request rehearsal) every call fails with class \code{edjobs_offline},
+its message also starting "Not requested".
 }
