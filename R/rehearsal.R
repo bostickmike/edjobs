@@ -243,7 +243,10 @@ rehearse <- function(repo_dir, scratch_root = file.path(Sys.getenv("TMPDIR", "/t
   replay_env <- character(0)
   if (!live) {
     replay_env <- rehearsal_replay_env(repo, replay, file.path(scratch_root, paste0(name, "-saved-results")))
-    do.call(Sys.setenv, as.list(rehearsal_offline_env()))
+    # The suites get the closed proxy but not EDJOBS_OFFLINE: their tests build requests with edjobs_request()
+    # against mocked responses, which offline mode would refuse (Utah's first offline rehearsal, 2026-12-12).
+    off <- rehearsal_offline_env()
+    do.call(Sys.setenv, as.list(off[names(off) != "EDJOBS_OFFLINE"]))
   }
 
   say <- function(...) { line <- paste0(...); cat(line, "\n", sep = ""); cat(line, "\n", sep = "", file = log, append = TRUE) }
@@ -290,12 +293,7 @@ rehearse <- function(repo_dir, scratch_root = file.path(Sys.getenv("TMPDIR", "/t
       steps$result[i] <- "skipped"
       next
     }
-    cmd <- if (st$command == "rehearsal_suite") suite_cmd else st$command
-    # Saved results go to the render only, so the suites and checks neither read nor write them (as on GitHub).
-    if (st$name == "Run the scrape pipeline" && length(replay_env)) {
-      cmd <- paste(paste0(names(replay_env), "=", shQuote(replay_env), collapse = " "), cmd)
-    }
-    rc <- run_in(work, cmd)
+    rc <- run_in(work, rehearsal_step_command(st$name, st$command, suite_cmd, live, replay_env))
     steps$seconds[i] <- round(as.numeric(difftime(Sys.time(), t0, units = "secs")))
     steps$result[i] <- if (rc == 0) "ok" else "FAILED"
     say("--- ", if (rc == 0) "ok" else "FAILED", ": ", st$name, " (", steps$seconds[i], " s)")
@@ -428,4 +426,24 @@ rehearsal_offline_sources <- function(log_path) {
   l <- tryCatch(utils::read.csv(log_path, stringsAsFactors = FALSE), error = function(e) NULL)
   if (is.null(l) || !"error_message" %in% names(l)) return(character(0))
   unique(l$source[!is.na(l$error_message) & grepl("Not requested: offline", l$error_message, fixed = TRUE)])
+}
+
+#' The shell command a rehearsal runs for one step
+#'
+#' Offline (not `live`), every step but the test suites is prefixed `EDJOBS_OFFLINE=true` (the suites' tests build
+#' requests against mocked responses, which offline mode would refuse; they get the closed proxy only), and the render
+#' alone gets the saved results to replay, so the suites and checks neither read nor write them (as on GitHub).
+#' @param name,command The step's name and command ([rehearsal_steps()]).
+#' @param suite_cmd The command that runs a test suite.
+#' @param live,replay_env As in [rehearse()] / [rehearsal_replay_env()].
+#' @return The command (a string).
+#' @keywords internal
+rehearsal_step_command <- function(name, command, suite_cmd, live = FALSE, replay_env = character(0)) {
+  suite <- identical(command, "rehearsal_suite")
+  cmd <- if (suite) suite_cmd else command
+  if (!live && !suite) cmd <- paste("EDJOBS_OFFLINE=true", cmd)
+  if (!live && identical(name, "Run the scrape pipeline") && length(replay_env)) {
+    cmd <- paste(paste0(names(replay_env), "=", shQuote(replay_env), collapse = " "), cmd)
+  }
+  cmd
 }
