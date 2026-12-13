@@ -441,9 +441,11 @@ rehearsal_offline_sources <- function(log_path) {
 rehearsal_step_command <- function(name, command, suite_cmd, live = FALSE, replay_env = character(0)) {
   suite <- identical(command, "rehearsal_suite")
   cmd <- if (suite) suite_cmd else command
-  if (!live && !suite) cmd <- paste("EDJOBS_OFFLINE=true", cmd)
-  if (!live && identical(name, "Run the scrape pipeline") && length(replay_env)) {
-    cmd <- paste(paste0(names(replay_env), "=", shQuote(replay_env), collapse = " "), cmd)
-  }
-  cmd
+  # Exported on lines of their own: a `VAR=value` prefix is a syntax error before a step that starts with `for` or
+  # `if` (0.196.1's offline rehearsal failed those steps in 0 s).
+  vars <- character(0)
+  if (!live && !suite) vars <- c(EDJOBS_OFFLINE = "true")
+  if (!live && identical(name, "Run the scrape pipeline") && length(replay_env)) vars <- c(replay_env, vars)
+  if (!length(vars)) return(cmd)
+  paste0(paste0("export ", names(vars), "=", shQuote(vars), collapse = "\n"), "\n", cmd)
 }
