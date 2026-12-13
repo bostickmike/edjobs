@@ -10,7 +10,8 @@ read_posting_records(path = posting_records_path())
 \item{path}{\code{\link[=posting_records_path]{posting_records_path()}}.}
 }
 \value{
-Data frame with \link{POSTING_RECORD_COLUMNS}; no rows when \code{path} is \code{NA} or doesn't exist.
+Data frame with the columns \code{Posting_ID}, \code{Read_Date}, \code{Location}, \code{Posted_Date}, \code{Close_Date},
+\code{Time_Type} and the four posted-pay columns; no rows when \code{path} is \code{NA} or doesn't exist.
 }
 \description{
 Read saved posting records

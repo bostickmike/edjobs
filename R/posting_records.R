@@ -24,7 +24,8 @@ posting_records_path <- function() {
 #' Read saved posting records
 #'
 #' @param path [posting_records_path()].
-#' @return Data frame with [POSTING_RECORD_COLUMNS]; no rows when `path` is `NA` or doesn't exist.
+#' @return Data frame with the columns `Posting_ID`, `Read_Date`, `Location`, `Posted_Date`, `Close_Date`,
+#'   `Time_Type` and the four posted-pay columns; no rows when `path` is `NA` or doesn't exist.
 #' @export
 read_posting_records <- function(path = posting_records_path()) {
   empty <- data.frame(Posting_ID = character(0), Read_Date = character(0), Location = character(0),
@@ -46,7 +47,7 @@ read_posting_records <- function(path = posting_records_path()) {
 #' Replaces this board's saved records: `records` (the ones read or carried this run) are kept, and any other record
 #' whose `Posting_ID` starts with `prefix` is dropped (the posting is no longer listed). Records of other boards are
 #' untouched. Does nothing when `path` is `NA`.
-#' @param records Data frame with [POSTING_RECORD_COLUMNS].
+#' @param records Data frame with the columns of [read_posting_records()].
 #' @param prefix The board's `Posting_ID` prefix (`"workday:ensigncollege:"`).
 #' @param path [posting_records_path()].
 #' @return `path`, invisibly.

@@ -7,7 +7,7 @@
 save_posting_records(records, prefix, path = posting_records_path())
 }
 \arguments{
-\item{records}{Data frame with \link{POSTING_RECORD_COLUMNS}.}
+\item{records}{Data frame with the columns of \code{\link[=read_posting_records]{read_posting_records()}}.}
 
 \item{prefix}{The board's \code{Posting_ID} prefix (\code{"workday:ensigncollege:"}).}
 
