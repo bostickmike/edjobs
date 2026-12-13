@@ -56,3 +56,17 @@ test_that("rehearsal_offline_sources() lists the sources that failed offline", {
 test_that("the steps an offline rehearsal skips are weekly-run.yml steps the rehearsal runs", {
   expect_true(all(REHEARSAL_LIVE_ONLY_STEPS %in% rehearsal_steps()$name))
 })
+
+test_that("offline, suites run without EDJOBS_OFFLINE, other steps with it, and only the render replays", {
+  env <- c(EDJOBS_SCRAPE_CACHE = "/tmp/c", EDJOBS_SCRAPE_REUSE = "true", EDJOBS_SCRAPE_REPLAY_DATE = "2026-12-12")
+  suite <- rehearsal_step_command("Run test suite (abort before touching real data if red)", "rehearsal_suite",
+                                  "Rscript run_tests.R", replay_env = env)
+  expect_equal(suite, "Rscript run_tests.R")
+  render <- rehearsal_step_command("Run the scrape pipeline", "Rscript render.R", "x", replay_env = env)
+  expect_match(render, "^EDJOBS_SCRAPE_CACHE=.*EDJOBS_SCRAPE_REPLAY_DATE=.*EDJOBS_OFFLINE=true Rscript render[.]R$")
+  check <- rehearsal_step_command("Sanity-check the new data before committing anything", "Rscript s.R", "x",
+                                  replay_env = env)
+  expect_equal(check, "EDJOBS_OFFLINE=true Rscript s.R")
+  expect_equal(rehearsal_step_command("Run the scrape pipeline", "Rscript render.R", "x", live = TRUE, replay_env = env),
+               "Rscript render.R")
+})

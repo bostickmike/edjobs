@@ -1,3 +1,10 @@
+# edjobs 0.196.1
+
+* `rehearse()` offline: the test suites get the closed proxy but not `EDJOBS_OFFLINE`, which every other step still
+  gets. The suites' tests build requests with `edjobs_request()` against mocked responses, and offline mode refused
+  them (Utah's first offline rehearsal, 2026-12-12: `test-no-feed-pipeline.R` errored in both suites; behind the proxy
+  alone the suite passes, 253 tests, with no request).
+
 # edjobs 0.196.0
 
 * Rehearsals make no requests (Mike 2026-12-12). `rehearse()` replays saved results by default
