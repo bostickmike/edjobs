@@ -8,9 +8,10 @@ fetch_workday_postings(
   board_url,
   details = TRUE,
   pause = 1,
-  detail_pause = 3,
+  detail_pause = 10,
   max_pages = 50,
-  today = Sys.Date()
+  today = Sys.Date(),
+  records = posting_records_path()
 )
 }
 \arguments{
@@ -26,6 +27,8 @@ faculty sites). A language segment (\verb{/en-US}) is dropped.}
 \item{max_pages}{Stop after this many list pages per site.}
 
 \item{today}{The date "Posted Today" means.}
+
+\item{records}{Saved records (\code{\link[=posting_records_path]{posting_records_path()}}; \code{NA}: none read or saved).}
 }
 \value{
 Data frame: \code{Title}, \code{Location} ("City, ST", from the job's record when read), \code{Posted_Date}, \code{Close_Date}
@@ -45,5 +48,7 @@ records 0.3 s apart blocked this machine's address at BYU's tenant for over an h
 Ensign's). So every site's list is read first, then each job's own record (posted date \code{startDate}, closing date
 \code{endDate}, location, and posted pay from the description through \code{\link[=extract_posted_pay]{extract_posted_pay()}}) \code{detail_pause} seconds
 apart, and the first refused record stops the records for the run: the list's rows are kept, with the posted date
-the list gives ("Posted Today", "Posted 3 Days Ago"; "Posted 30+ Days Ago" gives none).
+the list gives ("Posted Today", "Posted 3 Days Ago"; "Posted 30+ Days Ago" gives none). 2026-12-12: Ensign's
+answered 429 at the 10th record of the day's second read (about 23 in 2 hours), all 13 read the run before; so a record read in an earlier run is
+carried forward from \code{records} (0.197.0) and only new postings' records are requested, 10 s apart.
 }

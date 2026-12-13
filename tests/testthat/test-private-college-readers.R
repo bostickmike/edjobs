@@ -57,10 +57,66 @@ test_that("Workday: the list's relative dates, and a refused record stops the re
     httr2::response(429)
   })
   expect_message(d <- fetch_workday_postings("https://byu.wd1.myworkdayjobs.com/faculty-careers", pause = 0,
-                                             detail_pause = 0, today = as.Date("2026-12-09")), "HTTP 429 at job 1 of 11")
+                                             detail_pause = 0, today = as.Date("2026-12-09")), "HTTP 429 at new record 1 of 11")
   expect_equal(records, 1)
   expect_equal(nrow(d), 11)
   expect_equal(d$Posted_Date[1], "2026-12-09")
+})
+
+test_that("Workday: a record read in an earlier run is carried forward; only new postings are requested", {
+  list_json <- pc_fx("workday_byu_faculty-careers_2026-12-09.json")
+  job_json <- pc_fx("workday_byu_job_JR-14542_2026-12-09.json")
+  path <- withr::local_tempfile(fileext = ".csv")
+  records <- character(0)
+  httr2::local_mocked_responses(function(req) {
+    if (!grepl("/jobs$", req$url)) records <<- c(records, req$url)
+    body <- if (grepl("/jobs$", req$url)) list_json else if (grepl("JR-14542$", req$url)) job_json else "{}"
+    httr2::response(200, headers = list("Content-Type" = "application/json"), body = charToRaw(body))
+  })
+  # A saved record of another board, and one of this board no longer listed.
+  write.csv(data.frame(Posting_ID = c("workday:ensigncollege:R1", "workday:byu:JR-1"), Read_Date = "2026-12-01",
+                       Location = "Provo, UT", Posted_Date = "2026-11-01", Close_Date = NA, Time_Type = NA,
+                       Pay_Min = NA, Pay_Max = NA, Pay_Unit = NA, Pay_Text = NA),
+            path, row.names = FALSE, na = "")
+  d1 <- fetch_workday_postings("https://byu.wd1.myworkdayjobs.com/faculty-careers", pause = 0, detail_pause = 0,
+                               today = as.Date("2026-12-09"), records = path)
+  expect_length(records, 11)
+  saved <- read_posting_records(path)
+  expect_setequal(saved$Posting_ID, c("workday:ensigncollege:R1", d1$Posting_ID))
+  expect_equal(saved$Close_Date[saved$Posting_ID == "workday:byu:JR-14542"], "2026-12-23")
+  # Next run: nothing new, so no record is requested, and the rows match the first run's.
+  records <- character(0)
+  d2 <- fetch_workday_postings("https://byu.wd1.myworkdayjobs.com/faculty-careers", pause = 0, detail_pause = 0,
+                               today = as.Date("2026-12-09"), records = path)
+  expect_length(records, 0)
+  expect_equal(d2, d1)
+  # No path: nothing read or saved, every record requested.
+  records <- character(0)
+  d3 <- fetch_workday_postings("https://byu.wd1.myworkdayjobs.com/faculty-careers", pause = 0, detail_pause = 0,
+                               today = as.Date("2026-12-09"), records = NA_character_)
+  expect_length(records, 11)
+  expect_equal(d3, d1)
+})
+
+test_that("Workday: after a 429, saved records still fill their rows and the unread ones stay unsaved", {
+  list_json <- pc_fx("workday_byu_faculty-careers_2026-12-09.json")
+  path <- withr::local_tempfile(fileext = ".csv")
+  ids <- parse_workday_jobs(list_json, "https://byu.wd1.myworkdayjobs.com/faculty-careers")$Posting_ID
+  write.csv(data.frame(Posting_ID = ids[2], Read_Date = "2026-12-01", Location = "Provo, UT",
+                       Posted_Date = "2026-11-02", Close_Date = "2026-12-31", Time_Type = "Full time",
+                       Pay_Min = 50000, Pay_Max = 60000, Pay_Unit = "year", Pay_Text = "$50,000 - $60,000"),
+            path, row.names = FALSE, na = "")
+  httr2::local_mocked_responses(function(req) {
+    if (grepl("/jobs$", req$url)) return(httr2::response(200, headers = list("Content-Type" = "application/json"),
+                                                          body = charToRaw(list_json)))
+    httr2::response(429)
+  })
+  expect_message(d <- fetch_workday_postings("https://byu.wd1.myworkdayjobs.com/faculty-careers", pause = 0,
+                                             detail_pause = 0, today = as.Date("2026-12-09"), records = path),
+                 "HTTP 429 at new record 1 of 10")
+  row <- d[d$Posting_ID == ids[2], ]
+  expect_equal(c(row$Posted_Date, row$Close_Date, row$Pay_Text), c("2026-11-02", "2026-12-31", "$50,000 - $60,000"))
+  expect_equal(read_posting_records(path)$Posting_ID, ids[2])
 })
 
 test_that("ADP Workforce Now: Providence (moved from Montana), Westminster, Rocky Mountain University", {

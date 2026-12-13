@@ -1,3 +1,17 @@
+# edjobs 0.197.0
+
+* Workday job records are read once (Mike 2026-12-13). Utah's 2026-12-12 run read Ensign College's 13 Workday
+  records twice (attempt 1 at 16:46 MT, later cut off by the render cap; attempt 2, a full re-scrape, at 18:28), and
+  the second time the tenant answered HTTP 429 at the 10th record, so 4 of its 13 postings kept only the list's dates (posted date 9 of
+  13, 12 of 13 on 12-09), though all 13 were the postings read on 12-09. `fetch_workday_postings()` now carries a
+  record read in an earlier run forward from `posting_records.csv` (`read_posting_records()`,
+  `save_posting_records()`; new R/posting_records.R) and requests only postings not read before, 10 s apart (was 3).
+  After a 429 the saved records still fill their rows; the unread ones are read next run. A board's records are pruned
+  to the postings it still lists. The weekly run's scrape step sets `EDJOBS_POSTING_RECORDS` and commits the file;
+  unset (tests, a Mac session), every record is requested and nothing is saved. Not seen any more: a later change to
+  a saved record (closing date, pay); `Read_Date` is kept for a refresh rule if that matters. The first run on this
+  version reads every record once (Ensign 13; BYU stays list-only, `UT_WORKDAY_LIST_ONLY`).
+
 # edjobs 0.196.3
 
 * `pr-tests.yml` and `weekly-run.yml`: the closed-proxy variables are set in lowercase only. Actions reads `env` keys
