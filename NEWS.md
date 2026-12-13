@@ -1,3 +1,10 @@
+# edjobs 0.196.3
+
+* `pr-tests.yml` and `weekly-run.yml`: the closed-proxy variables are set in lowercase only. Actions reads `env` keys
+  case-insensitively, so 0.196.0 setting both `http_proxy` and `HTTP_PROXY` made both files invalid: every run that
+  called them failed in 0 s (the states' `pin-0.196.2` PR checks, and edjobs' own pushes). curl reads all four
+  lowercase names. A test now fails on any workflow `env` block that repeats a name in another case.
+
 # edjobs 0.196.2
 
 * `rehearse()` offline: `EDJOBS_OFFLINE` and the replay variables are exported on lines of their own. 0.196.1 put

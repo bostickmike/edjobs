@@ -54,15 +54,12 @@ jobs:
           NOT_CRAN: "true"
           CHROMOTE_CHROME: ${{ steps.setup.outputs.chrome-path }}
           # No test reaches a site (Mike 2026-12-12: CI makes no requests): curl's proxy is a closed local port, so a
-          # test that would scrape fails instead; loopback (the app boot smoke) still connects.
+          # test that would scrape fails instead; loopback (the app boot smoke) still connects. Lowercase names only: Actions
+          # reads env keys case-insensitively, so HTTP_PROXY beside http_proxy makes the whole file invalid (0.196.0-0.196.2).
           http_proxy: http://127.0.0.1:9
           https_proxy: http://127.0.0.1:9
           all_proxy: http://127.0.0.1:9
-          HTTP_PROXY: http://127.0.0.1:9
-          HTTPS_PROXY: http://127.0.0.1:9
-          ALL_PROXY: http://127.0.0.1:9
           no_proxy: localhost,127.0.0.1
-          NO_PROXY: localhost,127.0.0.1
         run: Rscript -e 'here::here(); testthat::test_dir("tests/testthat", stop_on_failure = TRUE)'
 
       - name: Live-check the scraper this PR fixes (auto-fix PRs only)
