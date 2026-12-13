@@ -63,10 +63,24 @@ test_that("offline, suites run without EDJOBS_OFFLINE, other steps with it, and 
                                   "Rscript run_tests.R", replay_env = env)
   expect_equal(suite, "Rscript run_tests.R")
   render <- rehearsal_step_command("Run the scrape pipeline", "Rscript render.R", "x", replay_env = env)
-  expect_match(render, "^EDJOBS_SCRAPE_CACHE=.*EDJOBS_SCRAPE_REPLAY_DATE=.*EDJOBS_OFFLINE=true Rscript render[.]R$")
+  expect_match(render, "export EDJOBS_SCRAPE_CACHE='/tmp/c'", fixed = TRUE)
+  expect_match(render, "export EDJOBS_SCRAPE_REPLAY_DATE='2026-12-12'", fixed = TRUE)
+  expect_match(render, "export EDJOBS_OFFLINE='true'\nRscript render[.]R$")
   check <- rehearsal_step_command("Sanity-check the new data before committing anything", "Rscript s.R", "x",
                                   replay_env = env)
-  expect_equal(check, "EDJOBS_OFFLINE=true Rscript s.R")
+  expect_equal(check, "export EDJOBS_OFFLINE='true'\nRscript s.R")
   expect_equal(rehearsal_step_command("Run the scrape pipeline", "Rscript render.R", "x", live = TRUE, replay_env = env),
                "Rscript render.R")
+})
+
+test_that("every step's offline command is valid bash, loops and if-blocks included", {
+  skip_if(!nzchar(Sys.which("bash")))
+  env <- c(EDJOBS_SCRAPE_CACHE = "/tmp/c d", EDJOBS_SCRAPE_REUSE = "true", EDJOBS_SCRAPE_REPLAY_DATE = "2026-12-12")
+  st <- rehearsal_steps()
+  for (i in seq_len(nrow(st))) {
+    cmd <- rehearsal_step_command(st$name[i], st$command[i], "Rscript run_tests.R", replay_env = env)
+    f <- withr::local_tempfile(fileext = ".sh")
+    writeLines(c("set -eo pipefail", sprintf("{ %s\n} 2>&1 | cat", cmd)), f)
+    expect_equal(system2("bash", c("-n", f), stdout = FALSE, stderr = FALSE), 0L, info = st$name[i])
+  }
 })

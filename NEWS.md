@@ -1,3 +1,10 @@
+# edjobs 0.196.2
+
+* `rehearse()` offline: `EDJOBS_OFFLINE` and the replay variables are exported on lines of their own. 0.196.1 put
+  them before the command as `VAR=value cmd`, a bash syntax error before a step that starts with `for` or `if`, so
+  those steps (the pre-run snapshot, the spells, the schema check, ...) failed in 0 s. A test now runs `bash -n` on
+  every step's offline command.
+
 # edjobs 0.196.1
 
 * `rehearse()` offline: the test suites get the closed proxy but not `EDJOBS_OFFLINE`, which every other step still
