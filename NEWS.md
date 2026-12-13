@@ -1,3 +1,11 @@
+# edjobs 0.194.0
+
+* `perform_with_retry()` gives each attempt a 90 s timeout (`PERFORM_TIMEOUT_SECS`; the `timeout` argument, `NULL`
+  for none) when the request sets none of its own; a caller's `req_timeout()` still wins. A server that stops
+  answering now fails that board for the week instead of holding the update: Utah's 2026-12-12 update spent 977 s
+  on Morgan School District's two pages (1 s on 12-09) and was stopped at the workflow's 40-minute cap, with nothing
+  committed. The pages took 31 s each when timed that evening.
+
 # edjobs 0.193.0
 
 * The first HTTP 403 or 429 from a vendor (or from a host no vendor in `REQUEST_VENDORS` owns) stops it for the rest

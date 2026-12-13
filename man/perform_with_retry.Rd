@@ -4,7 +4,13 @@
 \alias{perform_with_retry}
 \title{Perform with retry}
 \usage{
-perform_with_retry(req, max_tries = 3, path = NULL, is_transient = NULL)
+perform_with_retry(
+  req,
+  max_tries = 3,
+  path = NULL,
+  is_transient = NULL,
+  timeout = PERFORM_TIMEOUT_SECS
+)
 }
 \arguments{
 \item{req}{An httr2 request.}
@@ -14,6 +20,11 @@ perform_with_retry(req, max_tries = 3, path = NULL, is_transient = NULL)
 \item{path}{Optional file path to stream the response body to (as in \code{httr2::req_perform()}).}
 
 \item{is_transient}{Optional function of a response returning TRUE when it should be retried; \code{NULL} keeps httr2's 429/503 default (see \code{is_transient_gateway_error()}).}
+
+\item{timeout}{Seconds each attempt may take, used when \code{req} sets no timeout of its own (\code{httr2::req_timeout()});
+\code{NULL} for none. Without one, a server that stops answering holds the update until the workflow's 40-minute
+cap: Utah's 2026-12-12 update lost 977 s to Morgan School District's two pages (1 s on 12-09; 31 s a page when
+timed that evening) and was stopped at the cap.}
 }
 \value{
 The httr2 response; an error if the last attempt fails.
