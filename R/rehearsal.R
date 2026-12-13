@@ -174,11 +174,18 @@ rehearsal_copy <- function(from, to) {
 #' @param runner The toolkit's parallel test runner; [testthat::test_dir()] when the file doesn't exist.
 #' @param jobs Processes for the runner.
 #' @param allow_mismatch Run even when the installed edjobs isn't the repo's pinned tag installed with pak.
+#' @param replay What the render reads instead of the sites (Mike 2026-12-12: rehearsals make no requests):
+#'   `"latest"` (the default) downloads the newest `scrape-cache-*` artifact of the state's weekly runs with `gh`; a
+#'   folder is used as it is; `"none"` replays nothing, so every source fails without a request (an offline smoke test
+#'   of the steps after the render). Every step then runs offline ([edjobs_offline()], curl's proxy variables and
+#'   Chrome pointed at a closed local port), and the API canary and the live corroboration are skipped. A source the
+#'   saved results lack fails "Not requested: offline" and is counted in the log.
+#' @param live `TRUE` to scrape every board for real instead (a second scrape that day; ignores `replay`).
 #' @return The step results (invisibly); an error naming the failed steps if any failed.
 #' @export
 rehearse <- function(repo_dir, scratch_root = file.path(Sys.getenv("TMPDIR", "/tmp"), "edjobs-rehearsal"),
                      runner = path.expand("~/repos/claude-toolkit/references/jobs-dashboards/tools/run_tests.R"),
-                     jobs = 6, allow_mismatch = FALSE) {
+                     jobs = 6, allow_mismatch = FALSE, replay = "latest", live = FALSE) {
   repo <- normalizePath(repo_dir, mustWork = TRUE)
   # 2026-11-23: an empty path once rsynced /.
   if (!dir.exists(file.path(repo, ".git")) || !dir.exists(file.path(repo, ".github"))) {
@@ -218,7 +225,8 @@ rehearse <- function(repo_dir, scratch_root = file.path(Sys.getenv("TMPDIR", "/t
   } else {
     "Rscript -e 'here::here(); testthat::test_dir(\"tests/testthat\", stop_on_failure = TRUE)'"
   }
-  old_env <- Sys.getenv(c("APP_DIR", "RMD", "STATE_CHECKS", "TZ", "NOT_CRAN", "EDJOBS_SALARY_BASELINE"), unset = NA)
+  old_env <- Sys.getenv(c("APP_DIR", "RMD", "STATE_CHECKS", "TZ", "NOT_CRAN", "EDJOBS_SALARY_BASELINE",
+                          names(rehearsal_offline_env())), unset = NA)
   on.exit({
     for (v in names(old_env)) if (is.na(old_env[[v]])) Sys.unsetenv(v) else do.call(Sys.setenv, as.list(old_env[v]))
   }, add = TRUE)
@@ -230,6 +238,13 @@ rehearse <- function(repo_dir, scratch_root = file.path(Sys.getenv("TMPDIR", "/t
     Sys.setenv(TZ = inputs$timezone)
   }
   Sys.unsetenv("EDJOBS_SALARY_BASELINE")  # the copy has .git: compare with HEAD, as on GitHub
+
+  # Zero requests unless live: the render replays saved results, and every step (the suites too) runs offline.
+  replay_env <- character(0)
+  if (!live) {
+    replay_env <- rehearsal_replay_env(repo, replay, file.path(scratch_root, paste0(name, "-saved-results")))
+    do.call(Sys.setenv, as.list(rehearsal_offline_env()))
+  }
 
   say <- function(...) { line <- paste0(...); cat(line, "\n", sep = ""); cat(line, "\n", sep = "", file = log, append = TRUE) }
   run_in <- function(dir, cmd) {
@@ -249,6 +264,10 @@ rehearse <- function(repo_dir, scratch_root = file.path(Sys.getenv("TMPDIR", "/t
                                           shQuote(pre), suite_cmd, shQuote(pre_log), shQuote(pre_rc)))), wait = FALSE)
 
   say("Rehearsing ", name, " (app ", inputs$app_dir, ", ", inputs$rmd, ", edjobs ", pin, ") in ", work)
+  say(if (live) "LIVE: every board is requested (a second scrape today)."
+      else if (length(replay_env)) paste0("Zero requests: replaying ", replay_env[["EDJOBS_SCRAPE_CACHE"]], " (",
+                                         replay_env[["EDJOBS_SCRAPE_REPLAY_DATE"]], "), offline.")
+      else "Zero requests: offline, nothing replayed (every source fails without a request).")
   steps <- rehearsal_steps()
   steps$result <- NA_character_
   steps$seconds <- NA_real_
@@ -261,15 +280,31 @@ rehearse <- function(repo_dir, scratch_root = file.path(Sys.getenv("TMPDIR", "/t
       steps$result[i] <- "pending"
       next
     }
+    if (!live && st$name %in% REHEARSAL_LIVE_ONLY_STEPS) {
+      say("Offline rehearsal: this step reaches live sites; skipped.")
+      steps$result[i] <- "skipped"
+      next
+    }
     if (st$name == "The state's own checks" && !length(inputs$state_checks)) {
       say("No state_checks in weekly-scrape.yml; skipped.")
       steps$result[i] <- "skipped"
       next
     }
-    rc <- run_in(work, if (st$command == "rehearsal_suite") suite_cmd else st$command)
+    cmd <- if (st$command == "rehearsal_suite") suite_cmd else st$command
+    # Saved results go to the render only, so the suites and checks neither read nor write them (as on GitHub).
+    if (st$name == "Run the scrape pipeline" && length(replay_env)) {
+      cmd <- paste(paste0(names(replay_env), "=", shQuote(replay_env), collapse = " "), cmd)
+    }
+    rc <- run_in(work, cmd)
     steps$seconds[i] <- round(as.numeric(difftime(Sys.time(), t0, units = "secs")))
     steps$result[i] <- if (rc == 0) "ok" else "FAILED"
     say("--- ", if (rc == 0) "ok" else "FAILED", ": ", st$name, " (", steps$seconds[i], " s)")
+    if (st$name == "Run the scrape pipeline" && !live) {
+      n_off <- rehearsal_offline_sources(file.path(work, "scrape_log.csv"))
+      say("Sources not in the saved results (failed offline, not requested): ", length(n_off),
+          if (length(n_off)) paste0(": ", paste(utils::head(n_off, 15), collapse = "; "),
+                                    if (length(n_off) > 15) "; ..." else "") else "")
+    }
     if (st$name == "Run the scrape pipeline") {
       while (!file.exists(pre_rc)) Sys.sleep(5)
       rc_s <- scan(pre_rc, quiet = TRUE)
@@ -294,4 +329,103 @@ rehearse <- function(repo_dir, scratch_root = file.path(Sys.getenv("TMPDIR", "/t
   }
   say("REHEARSAL: all steps passed")
   invisible(steps)
+}
+
+#' Steps of an offline rehearsal that are skipped
+#'
+#' The weekly workflow's steps whose job is to reach live sites: the API canary and the live corroboration of flagged
+#' sources. [rehearse()] skips them unless `live = TRUE`.
+#' @keywords internal
+REHEARSAL_LIVE_ONLY_STEPS <- c("Pre-flight API canary check",
+                               "Corroborate any flagged sources with a live chromote check")
+
+#' The environment of an offline rehearsal
+#'
+#' [edjobs_offline()] on, and curl's proxy variables pointed at a closed local port (any request a reader makes outside
+#' [edjobs_request()] fails too); loopback stays reachable for the app tests.
+#' @return Named character vector.
+#' @keywords internal
+rehearsal_offline_env <- function() {
+  dead <- "http://127.0.0.1:9"
+  c(EDJOBS_OFFLINE = "true", http_proxy = dead, https_proxy = dead, all_proxy = dead, HTTP_PROXY = dead,
+    HTTPS_PROXY = dead, ALL_PROXY = dead, no_proxy = "localhost,127.0.0.1", NO_PROXY = "localhost,127.0.0.1")
+}
+
+#' The saved results a rehearsal replays, as render environment variables
+#' @param repo The state repo.
+#' @param replay As [rehearse()].
+#' @param dest Where a copy of the saved results goes.
+#' @return Named character: `EDJOBS_SCRAPE_CACHE`, `EDJOBS_SCRAPE_REUSE`, `EDJOBS_SCRAPE_REPLAY_DATE`; empty for
+#'   `replay = "none"`.
+#' @keywords internal
+rehearsal_replay_env <- function(repo, replay, dest) {
+  if (identical(replay, "none")) return(character(0))
+  unlink(dest, recursive = TRUE)
+  dir.create(dest, recursive = TRUE)
+  if (identical(replay, "latest")) {
+    got <- download_saved_results(rehearsal_github_repo(repo), dest)
+    if (is.null(got)) {
+      stop("No saved results from a weekly run of ", rehearsal_github_repo(repo), " (scrape-cache-* artifacts; the ",
+           "first weekly run on edjobs 0.195.0 or later makes them, kept 3 days). Use replay = \"none\" for an ",
+           "offline smoke test, or live = TRUE to scrape every board again.", call. = FALSE)
+    }
+    message("Replaying ", got$name, " (run ", got$run, ")")
+  } else {
+    if (!dir.exists(replay)) stop("replay: no folder ", replay, call. = FALSE)
+    file.copy(list.files(replay, full.names = TRUE), dest, recursive = TRUE)
+  }
+  date <- saved_results_date(dest)
+  if (is.na(date)) stop("replay: no saved results in ", dest, call. = FALSE)
+  c(EDJOBS_SCRAPE_CACHE = normalizePath(dest), EDJOBS_SCRAPE_REUSE = "true", EDJOBS_SCRAPE_REPLAY_DATE = date)
+}
+
+#' The GitHub repository of a state checkout
+#' @param repo The checkout.
+#' @return "owner/name" from its `origin` remote.
+#' @keywords internal
+rehearsal_github_repo <- function(repo) {
+  url <- system2("git", c("-C", shQuote(repo), "remote", "get-url", "origin"), stdout = TRUE)
+  sub("[.]git$", "", sub("^.*github[.]com[:/]", "", url[1]))
+}
+
+#' Download a repository's newest saved results
+#' @param gh_repo "owner/name".
+#' @param dest Folder to download into.
+#' @return `list(name, run)` of the artifact, or NULL when there is none.
+#' @keywords internal
+download_saved_results <- function(gh_repo, dest) {
+  q <- paste0('[.artifacts[] | select((.expired | not) and (.name | startswith("scrape-cache-")))] | ',
+              'sort_by(.created_at) | last | select(. != null) | "\\(.name) \\(.workflow_run.id)"')
+  out <- suppressWarnings(system2("gh", c("api", shQuote(paste0("repos/", gh_repo, "/actions/artifacts?per_page=100")),
+                                          "-q", shQuote(q)), stdout = TRUE, stderr = FALSE))
+  out <- out[nzchar(out)]
+  if (!length(out)) return(NULL)
+  parts <- strsplit(out[1], " ", fixed = TRUE)[[1]]
+  rc <- system2("gh", c("run", "download", parts[2], "--repo", gh_repo, "-n", shQuote(parts[1]), "-D", shQuote(dest)))
+  if (rc != 0) stop("could not download ", parts[1], " from ", gh_repo, call. = FALSE)
+  list(name = parts[1], run = parts[2])
+}
+
+#' The run date of saved results
+#' @param dir A saved-results folder.
+#' @return The most common entry date ("YYYY-MM-DD"), or NA when there are none.
+#' @keywords internal
+saved_results_date <- function(dir) {
+  files <- list.files(dir, pattern = "[.]rds$", recursive = TRUE, full.names = TRUE)
+  if (!length(files)) return(NA_character_)
+  d <- vapply(files, function(f) tryCatch(readRDS(f)$date, error = function(e) NA_character_), "")
+  d <- d[!is.na(d)]
+  if (!length(d)) return(NA_character_)
+  names(sort(table(d), decreasing = TRUE))[1]
+}
+
+#' Sources a rehearsal's render failed offline
+#' @param log_path The rehearsal's scrape_log.csv.
+#' @return Source names whose error is the offline refusal.
+#' @keywords internal
+rehearsal_offline_sources <- function(log_path) {
+  if (!file.exists(log_path)) return(character(0))
+  l <- tryCatch(utils::read.csv(log_path, stringsAsFactors = FALSE), error = function(e) NULL)
+  if (is.null(l) || !"error_message" %in% names(l)) return(character(0))
+  unique(l$source[!is.na(l$error_message) & grepl("Not requested: offline", l$error_message, fixed = TRUE)])
 }

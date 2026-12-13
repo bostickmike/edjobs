@@ -71,6 +71,9 @@ scrape_cache_get <- function(kind, key, today = Sys.Date()) {
   path <- scrape_cache_path(kind, key)
   if (!file.exists(path)) return(NULL)
   e <- tryCatch(readRDS(path), error = function(err) NULL)
-  if (!is.list(e) || !identical(e$key, as.character(key)) || !identical(e$date, format(as.Date(today)))) return(NULL)
+  # A zero-request rehearsal replays an earlier run's results: EDJOBS_SCRAPE_REPLAY_DATE is that run's date.
+  want <- Sys.getenv("EDJOBS_SCRAPE_REPLAY_DATE", "")
+  if (!nzchar(want)) want <- format(as.Date(today))
+  if (!is.list(e) || !identical(e$key, as.character(key)) || !identical(e$date, want)) return(NULL)
   list(value = e$value)
 }

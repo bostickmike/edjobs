@@ -10,7 +10,9 @@ rehearse(
   runner =
     path.expand("~/repos/claude-toolkit/references/jobs-dashboards/tools/run_tests.R"),
   jobs = 6,
-  allow_mismatch = FALSE
+  allow_mismatch = FALSE,
+  replay = "latest",
+  live = FALSE
 )
 }
 \arguments{
@@ -23,6 +25,15 @@ rehearse(
 \item{jobs}{Processes for the runner.}
 
 \item{allow_mismatch}{Run even when the installed edjobs isn't the repo's pinned tag installed with pak.}
+
+\item{replay}{What the render reads instead of the sites (Mike 2026-12-12: rehearsals make no requests):
+\code{"latest"} (the default) downloads the newest \verb{scrape-cache-*} artifact of the state's weekly runs with \code{gh}; a
+folder is used as it is; \code{"none"} replays nothing, so every source fails without a request (an offline smoke test
+of the steps after the render). Every step then runs offline (\code{\link[=edjobs_offline]{edjobs_offline()}}, curl's proxy variables and
+Chrome pointed at a closed local port), and the API canary and the live corroboration are skipped. A source the
+saved results lack fails "Not requested: offline" and is counted in the log.}
+
+\item{live}{\code{TRUE} to scrape every board for real instead (a second scrape that day; ignores \code{replay}).}
 }
 \value{
 The step results (invisibly); an error naming the failed steps if any failed.
