@@ -21,6 +21,8 @@ rehearsal_github_only_steps <- function() {
     "Install R packages",
     "Install edjobs at the pinned version",
     "Install Chrome (the chromote scrapers and the drift check's live corroboration)",
+    "Restore today's saved results, so a re-run requests only what failed",
+    "Upload this run's saved results",
     "Upload this run's partial outputs if it failed",
     "Upload this run's scrape_log.csv",
     "Check the daily presence check is still recording",

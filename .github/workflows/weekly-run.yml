@@ -74,6 +74,12 @@ on:
         description: The branch the app's data files are published to for published_app_dir() ('' = none)
         type: string
         default: ''
+      full_scrape:
+        description: >
+          Request every source even if a run earlier today saved its results (normally a re-run reuses them and
+          requests only what failed; R/scrape_cache.R)
+        type: boolean
+        default: false
     secrets:
       CENSUS_API_KEY:
         required: false
@@ -251,8 +257,41 @@ jobs:
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
         run: Rscript .github/scripts/canary_api_check.R
 
+      # A re-run of a failed run (or the day's later cron after a failure) takes the sources, posting pages and
+      # SchoolSpring endings a run already finished today from that run's saved results, and requests only the rest:
+      # no second full scrape of every board on one day (Mike 2026-12-12; Utah's 12-12 re-run had sent 2,045
+      # requests to 64 hosts again). full_scrape skips this.
+      - name: Restore today's saved results, so a re-run requests only what failed
+        if: ${{ !inputs.full_scrape }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EDJOBS_SCRAPE_CACHE: /tmp/edjobs_scrape_cache
+        run: |
+          today=$(date +%F)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            -q '.artifacts[] | select((.expired | not) and (.name | startswith("scrape-cache-"))) | [.created_at, .name, (.workflow_run.id | tostring), (.workflow_run.head_branch // "")] | @tsv' \
+            > /tmp/scrape_caches.tsv || { echo "::warning::Could not list artifacts; a full scrape."; exit 0; }
+          pick=""
+          while IFS=$'\t' read -r created name run branch; do
+            if [ "$(date -d "$created" +%F)" = "$today" ] && [ "$branch" = "$GITHUB_REF_NAME" ]; then pick="$name $run"; break; fi
+          done < <(sort -r /tmp/scrape_caches.tsv)
+          if [ -z "$pick" ]; then echo "No saved results from today ($today): every source is requested."; exit 0; fi
+          set -- $pick
+          mkdir -p "$EDJOBS_SCRAPE_CACHE"
+          if gh run download "$2" --repo "$GITHUB_REPOSITORY" -n "$1" -D "$EDJOBS_SCRAPE_CACHE"; then
+            echo "EDJOBS_SCRAPE_REUSE=true" >> "$GITHUB_ENV"
+            echo "Reusing $1 (run $2): $(find "$EDJOBS_SCRAPE_CACHE" -name '*.rds' | wc -l) saved results from today."
+          else
+            echo "::warning::Could not download $1; every source is requested."
+          fi
+
       - name: Run the scrape pipeline
         env:
+          # Each source's result, each posting page's status and the SchoolSpring endings table are saved here as
+          # they finish (R/scrape_cache.R) and uploaded below as scrape-cache-<run id>-<attempt>, failed runs
+          # included. Set for this step only: the test suite and the checks must not write or read saved results.
+          # Outside the checkout, so it is never committed.
+          EDJOBS_SCRAPE_CACHE: /tmp/edjobs_scrape_cache
           CHROMOTE_CHROME: ${{ steps.setup-chrome.outputs.chrome-path }}
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
           # Optional: raises the BLS OEWS API limits; the once-a-year refresh also fits the keyless limits.
@@ -264,6 +303,16 @@ jobs:
           # Interrupted at 40 minutes (normally 10-25), leaving the job time to print where R was stuck
           # (render_with_stack.R) and upload what the run had written so far (the step below).
           timeout -s INT -k 120 40m Rscript .github/scripts/render_with_stack.R "$RMD"
+
+      # This run's saved results (R/scrape_cache.R), for a re-run today: uploaded whether the render passed or not.
+      - name: Upload this run's saved results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scrape-cache-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/edjobs_scrape_cache
+          retention-days: 3
+          if-no-files-found: ignore
 
       # A failed or cancelled run commits nothing, so keep what it wrote (archives, scrape_log.csv,
       # posting_status.csv, ...) for 30 days.

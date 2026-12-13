@@ -392,9 +392,18 @@ update_schoolspring_endings <- function(sightings, endings = SCHOOLSPRING_ENDING
 #' @export
 refresh_schoolspring_endings <- function(archive_dir = "Archivek12_Data", path = "schoolspring_endings.csv",
                                          today = Sys.Date(), ...) {
-  endings <- if (file.exists(path)) utils::read.csv(path, colClasses = "character") else SCHOOLSPRING_ENDINGS_EMPTY
-  sightings <- schoolspring_sightings(archive_dir, since = as.Date(today) - 365)
-  out <- update_schoolspring_endings(sightings, endings, today = as.Date(today), ...)
+  # A re-run on the same day writes the table this step saved instead of looking every posting up again
+  # (R/scrape_cache.R); the lookups are SchoolSpring requests.
+  saved <- scrape_cache_get("steps", paste("schoolspring_endings", path), today = today)
+  if (!is.null(saved)) {
+    out <- saved$value
+    message("SchoolSpring endings: today's saved table, not looked up again")
+  } else {
+    endings <- if (file.exists(path)) utils::read.csv(path, colClasses = "character") else SCHOOLSPRING_ENDINGS_EMPTY
+    sightings <- schoolspring_sightings(archive_dir, since = as.Date(today) - 365)
+    out <- update_schoolspring_endings(sightings, endings, today = as.Date(today), ...)
+    scrape_cache_put("steps", paste("schoolspring_endings", path), out, today = today)
+  }
   utils::write.csv(out, path, row.names = FALSE)
   message("SchoolSpring endings: ", nrow(out), " postings (",
           paste(names(table(out$Job_Status)), table(out$Job_Status), collapse = ", "), ")")
