@@ -49,6 +49,6 @@ Ensign's). So every site's list is read first, then each job's own record (poste
 \code{endDate}, location, and posted pay from the description through \code{\link[=extract_posted_pay]{extract_posted_pay()}}) \code{detail_pause} seconds
 apart, and the first refused record stops the records for the run: the list's rows are kept, with the posted date
 the list gives ("Posted Today", "Posted 3 Days Ago"; "Posted 30+ Days Ago" gives none). 2026-12-12: Ensign's
-answered 429 after 11 records 3 s apart, all 13 of them read the run before; so a record read in an earlier run is
+answered 429 at the 10th record of the day's second read (about 23 in 2 hours), all 13 read the run before; so a record read in an earlier run is
 carried forward from \code{records} (0.197.0) and only new postings' records are requested, 10 s apart.
 }

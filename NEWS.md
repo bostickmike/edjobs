@@ -1,7 +1,8 @@
 # edjobs 0.197.0
 
-* Workday job records are read once (Mike 2026-12-13). Utah's 2026-12-12 run: Ensign College's Workday answered
-  HTTP 429 after 11 requests (records 3 s apart), so 4 of its 13 postings kept only the list's dates (posted date 9 of
+* Workday job records are read once (Mike 2026-12-13). Utah's 2026-12-12 run read Ensign College's 13 Workday
+  records twice (attempt 1 at 16:46 MT, later cut off by the render cap; attempt 2, a full re-scrape, at 18:28), and
+  the second time the tenant answered HTTP 429 at the 10th record, so 4 of its 13 postings kept only the list's dates (posted date 9 of
   13, 12 of 13 on 12-09), though all 13 were the postings read on 12-09. `fetch_workday_postings()` now carries a
   record read in an earlier run forward from `posting_records.csv` (`read_posting_records()`,
   `save_posting_records()`; new R/posting_records.R) and requests only postings not read before, 10 s apart (was 3).

@@ -1,10 +1,11 @@
 # Saved posting records (0.197.0, Mike 2026-12-13): a reader that requests each posting's own page reads it once.
 #
-# Ensign College's Workday answered HTTP 429 after 11 requests on 2026-12-12 (job records 3 s apart), and 4 of its 13
-# postings lost their records' dates, though all 13 were the postings read on 12-09. So a record read in an earlier
-# run is kept in posting_records.csv (committed by the weekly run) and carried forward while the posting stays listed;
-# only postings not read before are requested. The cost: a later change to a saved record (a new closing date, edited
-# pay) isn't seen. Read_Date is kept so a slow refresh can be added if that matters.
+# Utah's 2026-12-12 run read Ensign College's 13 Workday records twice (attempt 1 at 16:46 MT, cut off later by the
+# render cap; attempt 2, a full re-scrape, at 18:28), and the second time the tenant answered HTTP 429 at the 11th
+# request (the 10th record): 4 postings lost their records' dates, though all 13 were the postings read on 12-09. So
+# a record read in an earlier run is kept in posting_records.csv (committed by the weekly run) and carried forward
+# while the posting stays listed; only postings not read before are requested. The cost: a later change to a saved
+# record (a new closing date, edited pay) isn't seen. Read_Date is kept so a slow refresh can be added if that matters.
 
 POSTING_RECORD_COLUMNS <- c("Posting_ID", "Read_Date", "Location", "Posted_Date", "Close_Date", "Time_Type",
                             "Pay_Min", "Pay_Max", "Pay_Unit", "Pay_Text")
