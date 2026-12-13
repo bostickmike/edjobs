@@ -157,3 +157,38 @@ test_that("perform_with_retry retries over HTTP/1.1 when libcurl raises an HTTP/
   expect_null(seen_versions[[1]])
   expect_equal(seen_versions[[2]], 2L)
 })
+
+test_that("perform_with_retry gives each attempt a timeout unless the request has its own", {
+  seen <- list()
+  testthat::local_mocked_bindings(
+    req_perform = function(req, path = NULL) {
+      seen[length(seen) + 1] <<- list(req$options$timeout_ms)
+      httr2::response(200)
+    },
+    .package = "httr2"
+  )
+  perform_with_retry(httr2::request("https://example.org"))
+  perform_with_retry(httr2::req_timeout(httr2::request("https://example.org"), 30))
+  perform_with_retry(httr2::request("https://example.org"), timeout = NULL)
+  expect_equal(seen[[1]], PERFORM_TIMEOUT_SECS * 1000)
+  expect_equal(seen[[2]], 30000)
+  expect_null(seen[[3]])
+})
+
+test_that("a server that stops answering fails the attempt at the timeout instead of holding the update", {
+  skip_on_cran()
+  skip_if_not(nzchar(Sys.which("python3")), "python3 for a local server that never answers")
+  # Accepts connections and never answers; binds a free port, writes it to a file, exits after 30 s.
+  port_file <- tempfile()
+  code <- paste(
+    "import socket,time,sys", "s=socket.socket(); s.bind(('127.0.0.1',0)); s.listen(5); s.settimeout(1)",
+    "open(sys.argv[1],'w').write(str(s.getsockname()[1])); c=[]; t=time.time()",
+    "while time.time()-t<30:", "    try: c.append(s.accept()[0])", "    except socket.timeout: pass", sep = "\n")
+  system2("python3", c("-c", shQuote(code), shQuote(port_file)), wait = FALSE)
+  for (i in 1:50) if (file.exists(port_file) && length(readLines(port_file, warn = FALSE))) break else Sys.sleep(0.1)
+  skip_if_not(file.exists(port_file), "local server did not start")
+  url <- sprintf("http://127.0.0.1:%s/", readLines(port_file, warn = FALSE))
+  t0 <- Sys.time()
+  expect_error(perform_with_retry(httr2::request(url), max_tries = 2, timeout = 1), "Timeout|timed out")
+  expect_lt(as.numeric(difftime(Sys.time(), t0, units = "secs")), 15)
+})

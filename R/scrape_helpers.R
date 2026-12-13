@@ -17,6 +17,10 @@
 # to scrape_log.csv so failures and selector drift are visible without
 # having to notice a downstream count looks off.
 
+#' Seconds one attempt of [perform_with_retry()] may take when the request sets no timeout
+#' @keywords internal
+PERFORM_TIMEOUT_SECS <- 90
+
 #' Perform with retry
 #'
 #' Every fetch_*() function across this project's scraper files ends its
@@ -41,9 +45,14 @@
 #' @param max_tries Total attempts, including the first.
 #' @param path Optional file path to stream the response body to (as in `httr2::req_perform()`).
 #' @param is_transient Optional function of a response returning TRUE when it should be retried; `NULL` keeps httr2's 429/503 default (see `is_transient_gateway_error()`).
+#' @param timeout Seconds each attempt may take, used when `req` sets no timeout of its own (`httr2::req_timeout()`);
+#'   `NULL` for none. Without one, a server that stops answering holds the update until the workflow's 40-minute
+#'   cap: Utah's 2026-12-12 update lost 977 s to Morgan School District's two pages (1 s on 12-09; 31 s a page when
+#'   timed that evening) and was stopped at the cap.
 #' @return The httr2 response; an error if the last attempt fails.
 #' @export
-perform_with_retry <- function(req, max_tries = 3, path = NULL, is_transient = NULL) {
+perform_with_retry <- function(req, max_tries = 3, path = NULL, is_transient = NULL, timeout = PERFORM_TIMEOUT_SECS) {
+  if (!is.null(timeout) && is.null(req$options$timeout_ms)) req <- httr2::req_timeout(req, timeout)
   req <- httr2::req_retry(req, max_tries = max_tries, retry_on_failure = TRUE,
                           backoff = function(i) 2^i, is_transient = is_transient)
   tryCatch(
