@@ -1,3 +1,17 @@
+# edjobs 0.195.0
+
+* A re-run requests only what failed (Mike 2026-12-12: "reruns only rerun on the sites where the scrape failed").
+  With `EDJOBS_SCRAPE_CACHE` set, `safe_scrape()` saves each source's result (ok or empty; an error is not saved),
+  `check_posting_pages()` each page's status (a failed check is not saved) and `refresh_schoolspring_endings()` its
+  table, as each finishes (`R/scrape_cache.R`; written to a temporary file and renamed, so a killed run leaves no
+  partial entry). With `EDJOBS_SCRAPE_REUSE=true` they take today's saved result instead of requesting it again; an
+  entry from another day is ignored. Utah's 12-12 re-run had sent 2,045 requests to 64 hosts a second time.
+* `weekly-run.yml`: the render saves results to `/tmp/edjobs_scrape_cache` (that step only, so the test suite and the
+  checks neither write nor read them), uploaded as `scrape-cache-<run id>-<attempt>` whether the render passed or
+  not (3 days). A new step before the render restores the newest such artifact from today (Mountain date, same
+  branch), from this run's earlier attempt or an earlier run, so "Re-run failed jobs" and the day's later cron after a
+  failure request only the sources that errored or never ran. `full_scrape: true` requests everything.
+
 # edjobs 0.194.0
 
 * `perform_with_retry()` gives each attempt a 90 s timeout (`PERFORM_TIMEOUT_SECS`; the `timeout` argument, `NULL`

@@ -213,6 +213,17 @@ log_scrape_result <- function(source_name, status, n_rows,
 #' @export
 safe_scrape <- function(source_name, scrape_fn, expected_cols, log_path = "scrape_log.csv",
                         retrieved_source = NULL, app_dir = NULL) {
+  # A re-run on the same day takes this source's saved result instead of requesting it again (R/scrape_cache.R).
+  saved <- scrape_cache_get("sources", source_name)
+  if (!is.null(saved)) {
+    df <- saved$value
+    n <- if (is.data.frame(df)) nrow(df) else 0L
+    message("safe_scrape: ", source_name, ": today's saved result (", n, " rows), not requested again")
+    log_scrape_result(source_name, status = if (n > 0) "ok" else "empty", n_rows = n, log_path = log_path)
+    if (n == 0) return(empty_df(expected_cols))
+    if (!is.null(retrieved_source) && !is.null(app_dir)) record_source_retrieved(retrieved_source, app_dir)
+    return(df)
+  }
   outcome <- tryCatch(
     list(df = scrape_fn(), error = NULL),
     error = function(e) list(df = NULL, error = conditionMessage(e))
@@ -236,6 +247,7 @@ safe_scrape <- function(source_name, scrape_fn, expected_cols, log_path = "scrap
   }
   if (is.null(df) || nrow(df) == 0) {
     log_scrape_result(source_name, status = "empty", n_rows = 0L, log_path = log_path)
+    scrape_cache_put("sources", source_name, NULL)
     return(empty_df(expected_cols))
   }
 
@@ -243,6 +255,7 @@ safe_scrape <- function(source_name, scrape_fn, expected_cols, log_path = "scrap
   if (!is.null(retrieved_source) && !is.null(app_dir)) record_source_retrieved(retrieved_source, app_dir)
   if ("Posted_Date" %in% names(df)) df$Posted_Date <- as.character(df$Posted_Date)
   if ("date_posted" %in% names(df)) df$date_posted <- as.character(df$date_posted)
+  scrape_cache_put("sources", source_name, df)
   df
 }
 

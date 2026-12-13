@@ -229,6 +229,9 @@ check_posting_pages <- function(urls, checked_on = Sys.Date(), session_factory =
                         Signal = sprintf("skipped: %d consecutive host failures (%s)", fails, h),
                         Stated_Close_Date = NA_character_, stringsAsFactors = FALSE))
     }
+    # A re-run on the same day takes a page's saved status instead of requesting it again (R/scrape_cache.R).
+    saved <- scrape_cache_get("posting_status", check[i], today = checked_on)
+    if (!is.null(saved)) return(saved$value)
     if (platform[i] %in% POSTING_STATUS_BROWSER_PLATFORMS && is.null(session) && !is.null(session_factory)) {
       session <<- tryCatch(session_factory(), error = function(e) NULL)
     }
@@ -257,7 +260,10 @@ check_posting_pages <- function(urls, checked_on = Sys.Date(), session_factory =
     message(sprintf("Posting status %d/%d: %-8s %5.1fs %-7s %s", i, length(check), platform[i],
                     as.numeric(Sys.time() - t0, units = "secs"), r$Status[1], check[i]))
     if (pause > 0) Sys.sleep(pause)
-    cbind(data.frame(Check_URL = check[i], Platform = platform[i], stringsAsFactors = FALSE), r)
+    row <- cbind(data.frame(Check_URL = check[i], Platform = platform[i], stringsAsFactors = FALSE), r)
+    # A failed check is not saved, so a re-run checks that page again.
+    if (is.null(fetch_err) && !grepl("^check failed", row$Signal[1])) scrape_cache_put("posting_status", check[i], row, today = checked_on)
+    row
   })
   do.call(rbind, rows)
 }
