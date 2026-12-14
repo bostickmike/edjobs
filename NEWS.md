@@ -1,3 +1,19 @@
+# edjobs 0.199.0
+
+* New platform `DirectEmployers`: `fetch_directemployers_postings()` reads a DirectEmployers-hosted job site through
+  its search API (`/api/v1/solr/search`, 40 jobs a page, 2 s apart), keeping one employer's jobs (the registry's
+  `Institution`). Each job carries its PeopleAdmin posting's text, read with the PeopleAdmin page parsers, so titles,
+  departments, dates and pay come out as `fetch_peopleadmin_atom()` gave them. For the University of Utah
+  (employment.utah.edu, the university's own job site): utah.peopleadmin.com's robots.txt disallows crawlers, the
+  site's allows all but feeds (Mike 2026-12-13: obey robots.txt, keep every board we ethically can). Measured
+  2026-12-14 on the 33 pages (no other requests): 800 University of Utah jobs (512 "University of Utah Health"
+  hospital jobs, never on PeopleAdmin, left out); 799 of the 801 postings in Utah's 2026-12-12 archive found, with
+  the same title, open date, closing date, department and pay (473 with pay on both sides); the other 2 closed
+  since. 33 requests a week (PeopleAdmin: the feed, plus one page per new posting since 0.198.0). Links point to the
+  university's site (`https://employment.utah.edu/<place>/<title>/<id>/job/`, the site's own sitemap links). A job
+  with no Open Date (10 of 800) takes the day the site first listed it, in the state's time zone.
+* New exported parser `parse_directemployers_search()`.
+
 # edjobs 0.198.0
 
 * Request limits, step 2 (Mike 2026-12-13). Utah's 2026-12-12 update sent 802 requests to utah.peopleadmin.com and

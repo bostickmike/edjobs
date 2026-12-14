@@ -79,7 +79,7 @@ registry_text <- function(col) {
 #' K-12: AppliTrack, SchoolSpring, TedK12, RedRoverK12, DSDJobs, Nimble, ERPLinq, Canyons, TeachersTeachers, TylerPortico, TylerMunis, Paycom, BambooHR, CyberSchool,
 #' CyberSchoolText, GoogleDoc, Apptegy (rendered text), ApptegyPageBuilder,
 #' GoogleSites, Finalsite, WordPress, Edlio, Joomla, SmartSites, Trakstar, Taleo. Colleges:
-#' PeopleAdmin, Neogov, iCIMS, ApplicantPro, UKGReady.
+#' PeopleAdmin, Neogov, iCIMS, ApplicantPro, UKGReady, DirectEmployers.
 #' @return A named list of `scraper_spec()`.
 #' @export
 default_scraper_specs <- function() {
@@ -163,6 +163,10 @@ default_scraper_specs <- function() {
     ApplicantPro = scraper_spec("fetch_applicantpro_postings", "Feed_URL", parse_fn = "parse_applicantpro_jobs"),
     # Bridgerland, Southwest, Tooele, Uintah Basin technical colleges (UT): the careers page in Feed_URL.
     UKGReady     = scraper_spec("fetch_ukgready_postings", "Feed_URL", parse_fn = "parse_ukgready_requisitions"),
+    # 0.199.0: a DirectEmployers job site's address in Feed_URL; Institution picks the employer's jobs (University of
+    # Utah, employment.utah.edu, in place of utah.peopleadmin.com, whose robots.txt disallows crawlers).
+    DirectEmployers = scraper_spec("fetch_directemployers_postings", c("Feed_URL", "Institution"),
+                                   parse_fn = "parse_directemployers_search"),
     Trakstar     = scraper_spec("fetch_trakstar_postings", "Job_Link", parse_fn = "parse_trakstar_list"),
     # 0.182.0 (private colleges, Mike 2026-12-09). Workday: the site address(es) in Feed_URL (BYU, Ensign College).
     Workday      = scraper_spec("fetch_workday_postings", "Feed_URL", parse_fn = "parse_workday_jobs"),
