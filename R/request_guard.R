@@ -74,6 +74,8 @@ request_vendor <- function(host) {
 .request_state$hooked <- FALSE
 .request_state$stopped <- character(0)
 .request_state$skipped <- integer(0)
+.request_state$robots <- list()
+.request_state$robots_note <- character(0)
 
 #' Count one request
 #'
@@ -180,11 +182,170 @@ edjobs_request <- function(url) {
                         .request_state$stopped[[v]]),
       call = NULL)))
   }
+  robots <- robots_verdict(url)
+  if (!robots$allowed) {
+    cur <- .request_state$skipped[h]
+    .request_state$skipped[h] <- if (is.na(cur)) 1L else cur + 1L
+    stop(structure(class = c("edjobs_robots_disallowed", "error", "condition"), list(
+      message = sprintf("Not requested: %s's robots.txt asks crawlers not to read %s (%s).", h, robots$path, robots$rule),
+      call = NULL)))
+  }
   count_request(url)
   req <- edjobs_req_error(httr2::req_user_agent(httr2::request(url), edjobs_user_agent()))
+  throttle_request(req, h, v, robots$delay)
+}
+
+#' Pace a request: the vendor gap, or the host's Crawl-delay when longer
+#'
+#' One token bucket per realm ([httr2::req_throttle()] keeps a realm's first rate), so a host whose robots.txt sets a
+#' Crawl-delay longer than [request_gap()] gets its own realm at that delay; every other request shares its vendor's.
+#' @param req An httr2 request.
+#' @param h,v Its host and vendor.
+#' @param delay The host's Crawl-delay in seconds (`NA` for none).
+#' @return The request.
+#' @keywords internal
+throttle_request <- function(req, h, v, delay = NA_real_) {
   gap <- request_gap()
-  if (gap > 0 && !is.na(v)) req <- httr2::req_throttle(req, capacity = 1, fill_time_s = gap, realm = v)
+  if (is.na(v) || (gap <= 0 && is.na(delay))) return(req)
+  if (!is.na(delay) && delay > gap) {
+    return(httr2::req_throttle(req, capacity = 1, fill_time_s = delay, realm = paste0("crawl-delay:", h)))
+  }
+  if (gap > 0) req <- httr2::req_throttle(req, capacity = 1, fill_time_s = gap, realm = v)
   req
+}
+
+#' Whether robots.txt is checked
+#'
+#' On by default; off under testthat, where responses are mocked, unless the option `edjobs.robots` is set.
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+robots_active <- function() {
+  isTRUE(getOption("edjobs.robots", !identical(Sys.getenv("TESTTHAT"), "true")))
+}
+
+#' A host's robots.txt rules for edjobs, read once per R process
+#'
+#' Requests `<scheme>://<host>/robots.txt` the first time a host is asked for (counted like any request, paced by the
+#' vendor gap; a 403 or 429 here doesn't stop the vendor). A 2xx text answer is parsed ([parse_robots()]); anything
+#' else (4xx, 5xx, an HTML page, no answer) is read as no rules: RFC 9309 treats 4xx that way, and a host that is down
+#' fails the request itself. Cached in the process.
+#' @param url A URL on the host.
+#' @return List: `rules` (data frame `type`, `path`), `delay` (seconds or `NA`).
+#' @keywords internal
+robots_rules <- function(url) {
+  h <- request_host(url)
+  if (!is.null(.request_state$robots[[h]])) return(.request_state$robots[[h]])
+  scheme <- tolower(sub("://.*$", "", url))
+  ru <- sprintf("%s://%s/robots.txt", scheme, h)
+  count_request(ru)
+  v <- request_vendor(h)
+  req <- httr2::request(ru) |>
+    httr2::req_user_agent(edjobs_user_agent()) |>
+    httr2::req_timeout(15) |>
+    httr2::req_error(is_error = function(resp) FALSE)
+  req <- throttle_request(req, h, v)
+  resp <- tryCatch(httr2::req_perform(req), error = function(e) NULL)
+  txt <- ""
+  if (!is.null(resp) && httr2::resp_status(resp) < 300) {
+    ct <- httr2::resp_content_type(resp)
+    if (is.na(ct) || !grepl("html", ct, ignore.case = TRUE)) txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) "")
+  }
+  out <- robots_for_agent(parse_robots(txt))
+  .request_state$robots[[h]] <- out
+  out
+}
+
+#' Parse a robots.txt into groups
+#'
+#' RFC 9309: consecutive `User-agent` lines start a group; `Allow`, `Disallow` and `Crawl-delay` lines belong to it.
+#' @param txt The file's text.
+#' @return A list of groups, each `agents` (lower case), `rules` (data frame `type`, `path`), `delay`.
+#' @keywords internal
+parse_robots <- function(txt) {
+  lines <- trimws(sub("#.*$", "", strsplit(txt, "\r?\n|\r")[[1]]))
+  lines <- lines[grepl(":", lines)]
+  groups <- list()
+  in_agents <- FALSE
+  for (ln in lines) {
+    k <- tolower(trimws(sub(":.*$", "", ln)))
+    val <- trimws(sub("^[^:]*:", "", ln))
+    n <- length(groups)
+    if (k == "user-agent") {
+      if (!in_agents) {
+        groups[[n + 1]] <- list(agents = character(0), rules = data.frame(type = character(0), path = character(0)),
+                                delay = NA_real_)
+        n <- n + 1
+      }
+      groups[[n]]$agents <- c(groups[[n]]$agents, tolower(val))
+      in_agents <- TRUE
+    } else {
+      in_agents <- FALSE
+      if (n == 0) next
+      if (k %in% c("allow", "disallow")) {
+        groups[[n]]$rules <- rbind(groups[[n]]$rules, data.frame(type = k, path = val))
+      } else if (k == "crawl-delay") {
+        d <- suppressWarnings(as.numeric(val))
+        if (!is.na(d) && d >= 0) groups[[n]]$delay <- d
+      }
+    }
+  }
+  groups
+}
+
+#' The rules that apply to edjobs
+#'
+#' The groups naming `edjobs` (case ignored), or else those naming `*`, merged.
+#' @param groups From [parse_robots()].
+#' @return List: `rules`, `delay` (the longest Crawl-delay set, or `NA`).
+#' @keywords internal
+robots_for_agent <- function(groups, agent = "edjobs") {
+  mine <- Filter(function(g) agent %in% g$agents, groups)
+  if (!length(mine)) mine <- Filter(function(g) "*" %in% g$agents, groups)
+  rules <- do.call(rbind, c(list(data.frame(type = character(0), path = character(0))), lapply(mine, `[[`, "rules")))
+  delays <- vapply(mine, `[[`, numeric(1), "delay")
+  list(rules = rules[nzchar(rules$path), , drop = FALSE],
+       delay = if (length(delays) && any(!is.na(delays))) max(delays, na.rm = TRUE) else NA_real_)
+}
+
+#' Whether a path is allowed by robots.txt rules
+#'
+#' RFC 9309: the longest matching rule decides, `Allow` on a tie; `*` matches any characters and a final `$` the end.
+#' @param rules Data frame `type`, `path`.
+#' @param path The URL's path and query.
+#' @return List: `allowed`, `rule` (the deciding rule, "" when none matched).
+#' @keywords internal
+robots_path_allowed <- function(rules, path) {
+  if (!nrow(rules)) return(list(allowed = TRUE, rule = ""))
+  rx <- vapply(rules$path, function(p) {
+    end <- endsWith(p, "$")
+    if (end) p <- substr(p, 1, nchar(p) - 1)
+    r <- gsub("([.+?^(){}|\\[\\]\\\\])", "\\\\\\1", p, perl = TRUE)
+    paste0("^", gsub("*", ".*", r, fixed = TRUE), if (end) "$" else "")
+  }, character(1))
+  hit <- vapply(rx, function(r) grepl(r, path, perl = TRUE), logical(1))
+  if (!any(hit)) return(list(allowed = TRUE, rule = ""))
+  r <- rules[hit, , drop = FALSE]
+  best <- r[nchar(r$path) == max(nchar(r$path)), , drop = FALSE]
+  if (any(best$type == "allow")) list(allowed = TRUE, rule = paste("Allow:", best$path[best$type == "allow"][1]))
+  else list(allowed = FALSE, rule = paste("Disallow:", best$path[1]))
+}
+
+#' Whether robots.txt lets edjobs request a URL
+#'
+#' Reads the host's robots.txt once per R process ([robots_rules()]). Off ([robots_active()]) or a URL with no host: allowed, no delay.
+#' @param url The URL.
+#' @return List: `allowed`, `path`, `rule`, `delay` (the host's Crawl-delay or `NA`).
+#' @keywords internal
+robots_verdict <- function(url) {
+  h <- request_host(url)
+  ok <- list(allowed = TRUE, path = "", rule = "", delay = NA_real_)
+  if (is.na(h) || !robots_active()) return(ok)
+  rr <- robots_rules(url)
+  path <- sub("#.*$", "", sub("^[A-Za-z][A-Za-z0-9+.-]*://[^/?#]+", "", url))
+  if (!nzchar(path) || startsWith(path, "?")) path <- paste0("/", path)
+  a <- robots_path_allowed(rr$rules, path)
+  if (!a$allowed) .request_state$robots_note[h] <- "disallowed"
+  list(allowed = a$allowed, path = path, rule = a$rule, delay = rr$delay)
 }
 
 #' The minimum gap between two requests to one vendor
@@ -210,18 +371,20 @@ stopped_vendors <- function() {
 }
 
 #' The requests counted in this R process
-#' @return Data frame: `Host`, `Vendor`, `Requests`, `Skipped` (requests not made because the vendor was stopped),
-#'   `Stopped_By` (for a stopped vendor's hosts, the refusal that stopped it; otherwise `NA`), most requests first.
+#' @return Data frame: `Host`, `Vendor`, `Requests` (robots.txt included), `Skipped` (requests not made because the
+#'   vendor was stopped or robots.txt disallows them), `Stopped_By` (for a stopped vendor's hosts, the refusal that
+#'   stopped it; otherwise `NA`), `Robots` ("disallowed" when robots.txt disallowed a URL asked for; otherwise `NA`), most requests first.
 #' @export
 request_counts <- function() {
   n <- .request_state$counts
   sk <- .request_state$skipped
-  hosts <- union(names(n), names(sk))
+  hosts <- union(union(names(n), names(sk)), names(.request_state$robots_note))
   out <- data.frame(Host = hosts, Vendor = request_vendor(hosts), Requests = as.integer(n[hosts]),
                     Skipped = as.integer(sk[hosts]), stringsAsFactors = FALSE)
   out$Requests[is.na(out$Requests)] <- 0L
   out$Skipped[is.na(out$Skipped)] <- 0L
   out$Stopped_By <- unname(.request_state$stopped[out$Vendor])
+  out$Robots <- unname(.request_state$robots_note[out$Host])
   out[order(-out$Requests, out$Host), , drop = FALSE]
 }
 
@@ -232,6 +395,8 @@ reset_request_counts <- function() {
   .request_state$counts <- integer(0)
   .request_state$skipped <- integer(0)
   .request_state$stopped <- character(0)
+  .request_state$robots <- list()
+  .request_state$robots_note <- character(0)
   invisible(NULL)
 }
 
