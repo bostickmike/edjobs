@@ -454,7 +454,7 @@ apptegy_pagebuilder_lines <- function(nodes) {
 fetch_apptegy_postings <- function(chromote_session, url, location, mode = "text",
                                    start = NA, stop = NA, skip_section = NA, deadline_date = Sys.Date()) {
   mode <- match.arg(mode, c("text", "pagebuilder"))
-  chromote_session$Page$navigate(url)
+  edjobs_navigate(chromote_session, url)
   chromote_session$Page$loadEventFired(wait_ = TRUE, timeout_ = 30)
   Sys.sleep(4)
   js <- if (mode == "text") "document.body.innerText" else "document.documentElement.outerHTML"

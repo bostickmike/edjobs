@@ -1,3 +1,28 @@
+# edjobs 0.200.0
+
+* robots.txt is obeyed (Mike 2026-12-13). Every request `edjobs_request()` builds first reads the host's robots.txt,
+  once per R process (counted and paced like any request; a 4xx, an HTML page or no answer is read as no rules, as
+  RFC 9309 says). A URL its rules (the group naming `edjobs`, else `*`) disallow is not requested: the error says
+  "Not requested: <host>'s robots.txt asks crawlers not to read <path> (<rule>)." (class
+  `edjobs_robots_disallowed`; not "HTTP 403", so the board isn't badged as having refused). A host's Crawl-delay paces
+  it. The request log gains `Robots` ("disallowed" for a host that had a URL skipped). Off under testthat and in
+  zero-request rehearsals unless option `edjobs.robots` is set. Measured 2026-12-13 on every URL the three states
+  read (claude-notes/2026-12-13_robots-measure): PeopleAdmin's hosts, UKG Ready's (secure7.saashr.com) and five
+  Edlio school sites disallow all crawlers; nothing else the readers use.
+* Feed exception (Mike 2026-12-14, option a): a job board's public feed is read as a feed reader would, one request a
+  run, though robots.txt disallows it (`ROBOTS_FEED_EXCEPTIONS`: PeopleAdmin's `/postings/search.atom`). Its posting
+  pages stay unrequested: `carry_posting_pages()` skips pages robots.txt disallows ("N page(s) not requested:
+  robots.txt disallows them"), and a page saved in `posting_records.csv` before stays carried. New PeopleAdmin
+  postings keep title, link, posted date and department, without pay or closing date. A site owner who objects ends
+  the exception for that host.
+* Chrome page loads go through the same check (`edjobs_navigate()`, internal): the Apptegy, Tyler Munis, Chrome text
+  board, LLM-extract and posting-status readers. A load is counted for its host, and two loads on one host are at
+  least the vendor gap or the host's Crawl-delay apart.
+* `request_counts()` no longer errors before any request (0 hosts), and robots.txt is never fetched offline.
+* Not yet pinned by the states: the boards robots.txt fully disallows (MT Broadview, Canyon Creek, Sun River Valley;
+  WY Cheyenne Classical, Wyoming Classical; UT's five UKG Ready colleges) would fail each update until their
+  registries stop reading them.
+
 # edjobs 0.199.0
 
 * New platform `DirectEmployers`: `fetch_directemployers_postings()` reads a DirectEmployers-hosted job site through

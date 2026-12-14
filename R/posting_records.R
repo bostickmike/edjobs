@@ -106,6 +106,13 @@ carry_posting_pages <- function(ids, links, prefix, read_one, label, new_delay =
   board <- saved[startsWith(saved$Posting_ID, prefix), , drop = FALSE]
   kept <- board[board$Posting_ID %in% ids, , drop = FALSE]
   todo <- which(!ids %in% kept$Posting_ID)
+  # A page robots.txt disallows is not requested (0.200.0): PeopleAdmin's posting pages, while its feed is read (Mike
+  # 2026-12-14, ROBOTS_FEED_EXCEPTIONS). A page saved before stays carried.
+  barred <- todo[!vapply(links[todo], function(u) robots_verdict(u)$allowed, logical(1))]
+  if (length(barred)) {
+    message(label, ": ", length(barred), " page(s) not requested: robots.txt disallows them")
+    todo <- setdiff(todo, barred)
+  }
   # A first read, or a backlog that wouldn't fit max_wait at new_delay, goes faster, never faster than first_delay.
   delay <- if (nrow(board) == 0) first_delay else max(first_delay, min(new_delay, max_wait / max(1, length(todo))))
   if (nrow(kept)) message(label, ": ", nrow(kept), " page(s) carried from earlier runs; ", length(todo), " to read")

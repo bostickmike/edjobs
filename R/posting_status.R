@@ -182,7 +182,7 @@ parse_posting_status <- function(platform, text, checked_on = Sys.Date()) {
 fetch_posting_page_text <- function(check_url, platform, session = NULL) {
   if (platform %in% POSTING_STATUS_BROWSER_PLATFORMS) {
     if (is.null(session)) stop("a browser session is needed for ", platform)
-    session$Page$navigate(check_url)
+    edjobs_navigate(session, check_url)
     session$Page$loadEventFired(wait_ = TRUE, timeout_ = 40)
     Sys.sleep(6)
     return(session$Runtime$evaluate("document.body.innerText")$result$value)

@@ -7,8 +7,9 @@
 request_counts()
 }
 \value{
-Data frame: \code{Host}, \code{Vendor}, \code{Requests}, \code{Skipped} (requests not made because the vendor was stopped),
-\code{Stopped_By} (for a stopped vendor's hosts, the refusal that stopped it; otherwise \code{NA}), most requests first.
+Data frame: \code{Host}, \code{Vendor}, \code{Requests} (robots.txt included), \code{Skipped} (requests not made because the
+vendor was stopped or robots.txt disallows them), \code{Stopped_By} (for a stopped vendor's hosts, the refusal that
+stopped it; otherwise \code{NA}), \code{Robots} ("disallowed" when robots.txt disallowed a URL asked for; otherwise \code{NA}), most requests first.
 }
 \description{
 The requests counted in this R process

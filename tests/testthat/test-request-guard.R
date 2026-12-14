@@ -46,7 +46,7 @@ test_that("write_request_counts appends one row per host, header once", {
   write_request_counts(f)
   write_request_counts(f)
   x <- utils::read.csv(f, stringsAsFactors = FALSE)
-  expect_identical(names(x), c("Time", "Process", "Host", "Vendor", "Requests", "Skipped", "Stopped_By"))
+  expect_identical(names(x), c("Time", "Process", "Host", "Vendor", "Requests", "Skipped", "Stopped_By", "Robots"))
   expect_identical(x$Host, rep(c("a.example", "b.example"), 2))
   expect_identical(x$Requests, rep(c(2L, 1L), 2))
 })
@@ -127,4 +127,98 @@ test_that("under testthat the stop is off unless asked for", {
   expect_error(httr2::req_perform(edjobs_request("https://www.applitrack.com/a")), class = "httr2_http_403")
   expect_no_error(edjobs_request("https://www.applitrack.com/b"))
   expect_length(stopped_vendors(), 0)
+})
+
+# robots.txt (edjobs 0.199.0): read once per host; a disallowed URL isn't requested; Crawl-delay paces the host.
+local_robots <- function(robots_txt, env = parent.frame()) {
+  reset_request_counts()
+  withr::defer(reset_request_counts(), envir = env)
+  withr::local_options(edjobs.robots = TRUE, edjobs.request_gap = 0, .local_envir = env)
+  seen <- new.env()
+  seen$robots <- 0L
+  httr2::local_mocked_responses(function(req) {
+    if (grepl("/robots[.]txt$", req$url)) {
+      seen$robots <- seen$robots + 1L
+      if (is.null(robots_txt)) return(httr2::response(404))
+      return(httr2::response(200, headers = "Content-Type: text/plain", body = charToRaw(robots_txt)))
+    }
+    httr2::response(200, body = charToRaw("ok"))
+  }, env = env)
+  seen
+}
+
+test_that("parse_robots and robots_path_allowed follow RFC 9309", {
+  g <- robots_for_agent(parse_robots(paste(
+    "User-agent: Googlebot", "Allow: /", "", "User-agent: *", "Disallow: /private", "Allow: /private/ok",
+    "Disallow: /*.pdf$", "Disallow: /*?*q=", "Crawl-delay: 7", sep = "\r\n")))
+  expect_identical(g$delay, 7)
+  ok <- function(p) robots_path_allowed(g$rules, p)$allowed
+  expect_true(ok("/jobs"))
+  expect_false(ok("/private/x"))
+  expect_true(ok("/private/ok/1"))     # longer Allow wins
+  expect_false(ok("/files/a.pdf"))
+  expect_true(ok("/files/a.pdf?x=1"))  # $ anchors the end
+  expect_false(ok("/search?a=1&q=2"))
+  expect_true(ok("/search?a=1"))
+  # A group naming edjobs replaces *
+  e <- robots_for_agent(parse_robots("User-agent: *\nDisallow: /\n\nUser-agent: EdJobs\nDisallow: /admin\n"))
+  expect_true(robots_path_allowed(e$rules, "/jobs")$allowed)
+  # A tie between Allow and Disallow goes to Allow; an empty Disallow allows all
+  t <- robots_for_agent(parse_robots("User-agent: *\nDisallow: /a\nAllow: /a\n"))
+  expect_true(robots_path_allowed(t$rules, "/a/b")$allowed)
+  expect_true(robots_path_allowed(robots_for_agent(parse_robots("User-agent: *\nDisallow:\n"))$rules, "/x")$allowed)
+})
+
+test_that("a URL robots.txt disallows is not requested, and robots.txt is read once per host", {
+  seen <- local_robots("User-agent: *\nDisallow: /\nAllow: /robots.txt\n")
+  err <- expect_error(edjobs_request("https://www.broadviewschools.org/apps/jobs/"), class = "edjobs_robots_disallowed")
+  expect_match(conditionMessage(err),
+               "^Not requested: www[.]broadviewschools[.]org's robots[.]txt asks crawlers not to read /apps/jobs/ \\(Disallow: /\\)[.]$")
+  expect_error(edjobs_request("https://www.broadviewschools.org/apps/jobs/2"), class = "edjobs_robots_disallowed")
+  expect_identical(seen$robots, 1L)
+  rc <- request_counts()
+  expect_identical(rc$Requests, 1L)   # the robots.txt itself
+  expect_identical(rc$Skipped, 2L)
+  expect_identical(rc$Robots, "disallowed")
+  # Not "HTTP 403 ...": a board skipped by robots.txt isn't badged as having refused
+  expect_false(grepl("^HTTP 403\\b", conditionMessage(err)))
+})
+
+test_that("no robots.txt allows everything; Crawl-delay sets the host's pace", {
+  seen <- local_robots(NULL)
+  expect_identical(httr2::resp_status(httr2::req_perform(edjobs_request("https://a.example/jobs"))), 200L)
+  expect_identical(seen$robots, 1L)
+  reset_request_counts()
+  local_robots("User-agent: *\nCrawl-delay: 10\n")
+  r <- edjobs_request("https://slow.example/jobs")
+  expect_identical(r$policies$throttle_realm, "crawl-delay:slow.example")
+  expect_identical(robots_rules("https://slow.example/")$delay, 10)
+})
+
+test_that("robots.txt is not read offline or under testthat unless asked", {
+  reset_request_counts()
+  withr::defer(reset_request_counts())
+  withr::local_options(edjobs.robots = NULL)
+  withr::local_envvar(TESTTHAT = "true")
+  httr2::local_mocked_responses(function(req) stop("no request expected: ", req$url))
+  expect_no_error(edjobs_request("https://www.example.org/jobs"))
+  withr::local_options(edjobs.robots = TRUE)
+  withr::local_envvar(EDJOBS_OFFLINE = "true")
+  expect_error(edjobs_request("https://www.example.org/jobs"), class = "edjobs_offline")
+  reset_request_counts()
+  expect_true(robots_verdict("https://www.example.org/jobs")$allowed)   # checked without fetching robots.txt
+  expect_length(request_counts()$Host, 0)
+})
+
+test_that("Chrome loads go through robots.txt and are counted (edjobs_navigate)", {
+  seen <- local_robots("User-agent: *\nDisallow: /private/\n")
+  loaded <- character(0)
+  fake <- list(Page = list(navigate = function(url) loaded <<- c(loaded, url)))
+  edjobs_navigate(fake, "https://board.example/jobs")
+  err <- expect_error(edjobs_navigate(fake, "https://board.example/private/x"), class = "edjobs_robots_disallowed")
+  expect_match(conditionMessage(err), "board[.]example's robots[.]txt asks crawlers not to read /private/x")
+  expect_equal(loaded, "https://board.example/jobs")
+  rc <- request_counts()
+  expect_identical(rc$Requests[rc$Host == "board.example"], 2L)   # robots.txt + the page
+  expect_identical(rc$Skipped[rc$Host == "board.example"], 1L)
 })

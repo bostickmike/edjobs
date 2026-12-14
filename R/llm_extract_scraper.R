@@ -181,7 +181,7 @@ llm_extract_empty <- function() {
 #' @param settle_seconds Seconds to wait after the page loads before reading its text.
 #' @keywords internal
 llm_extract_render_text <- function(chromote_session, url, settle_seconds = 4) {
-  chromote_session$Page$navigate(url)
+  edjobs_navigate(chromote_session, url)
   chromote_session$Page$loadEventFired(wait_ = TRUE, timeout_ = 30)
   Sys.sleep(settle_seconds)
   txt <- chromote_session$Runtime$evaluate("document.body.innerText")$result$value

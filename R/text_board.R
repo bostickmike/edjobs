@@ -142,7 +142,7 @@ fetch_text_board_postings <- function(url, location, rule) {
 #' @export
 fetch_text_board_chrome_postings <- function(chromote_session, url, location, rule, wait = 4) {
   parts <- lapply(split_text_board_urls(url), function(u) {
-    chromote_session$Page$navigate(u)
+    edjobs_navigate(chromote_session, u)
     chromote_session$Page$loadEventFired(wait_ = TRUE, timeout_ = 30)
     if (wait > 0) Sys.sleep(wait)
     text <- chromote_session$Runtime$evaluate("document.body.innerText")$result$value
