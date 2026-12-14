@@ -1,3 +1,10 @@
+# edjobs 0.197.1
+
+* `live_check_autofix_step()`: a PR body's issue references count only when bare (`#7`) or naming the PR's own
+  repository (`owner/repo#7`). It read every `#n`, so `bostickmike/edjobs#214` in a state PR body was looked up as
+  the state repo's issue 214. New internal `issue_refs_in_body()`; state PR bodies can cite edjobs PRs as
+  `bostickmike/edjobs#n` again.
+
 # edjobs 0.197.0
 
 * Workday job records are read once (Mike 2026-12-13). Utah's 2026-12-12 run read Ensign College's 13 Workday

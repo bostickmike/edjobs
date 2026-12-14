@@ -110,6 +110,17 @@ check_census_step <- function(app_dir = NULL, report_path = "/tmp/drift_report.m
   invisible(flags)
 }
 
+#' Issue numbers a PR body points at in `repo`: bare `#n`, or `owner/name#n` naming `repo` itself. A reference to
+#' another repository (`bostickmike/edjobs#214` in a state PR) is not one of `repo`'s issues.
+#' @noRd
+issue_refs_in_body <- function(body, repo) {
+  m <- regmatches(body, gregexpr("(?<![\\w./#-])([\\w.-]+/[\\w.-]+)?#[0-9]+\\b", body, perl = TRUE))[[1]]
+  if (length(m) == 0) return(integer(0))
+  ref_repo <- sub("#[0-9]+$", "", m)
+  keep <- ref_repo == "" | tolower(ref_repo) == tolower(repo)
+  as.integer(unique(sub("^.*#", "", m[keep])))
+}
+
 #' The live check on a scraper auto-fix PR
 #'
 #' The fixture tests prove the parser handles the fixture; they can't prove the fixture is what the live site serves,
@@ -137,9 +148,7 @@ live_check_autofix_step <- function(repo = Sys.getenv("GITHUB_REPOSITORY"), pr =
   pr_info <- gh(c("pr", "view", pr, "--json", "closingIssuesReferences,body"))
   linked <- pr_info$closingIssuesReferences$number
   # A PR that mentions its issue without a closing keyword.
-  if (length(linked) == 0 && !is.null(pr_info$body)) {
-    linked <- as.integer(unique(regmatches(pr_info$body, gregexpr("(?<=#)[0-9]+", pr_info$body, perl = TRUE))[[1]]))
-  }
+  if (length(linked) == 0 && !is.null(pr_info$body)) linked <- issue_refs_in_body(pr_info$body, repo)
 
   source_name <- NA_character_
   issue_body <- ""
