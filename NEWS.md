@@ -1,3 +1,9 @@
+# edjobs 0.202.1
+
+* `weekly-run.yml` commits `boards_not_read.csv` (0.201.0's file for the Data tab card "Job boards not read, or read in
+  part"). MT's 2026-12-14 run wrote it but no commit list named it; a new untracked file draws no "not in its commit
+  list" warning, so the card never appeared. The data branch publishes every csv on main, so committing is enough.
+
 # edjobs 0.202.0
 
 * Weekly updates (Mike 2026-12-13, low-upkeep mode): the dashboard text says each update is weekly ("read weekly",
