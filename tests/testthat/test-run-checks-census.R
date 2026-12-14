@@ -83,3 +83,22 @@ test_that("the live check runs the linked issue's scraper and reports; a source 
   expect_true(live_check_autofix_step("o/r", "1", out_path = out, gh = gh_for("Omega Schools"), envir = env))
   expect_true(any(grepl("No single-source live check", readLines(out))))
 })
+
+test_that("the live check reads only the PR's own repo's issues from its body", {
+  body <- paste("Pins edjobs (bostickmike/edjobs#214, see also Owner/Repo#9 and #7).",
+                "Not refs: x#3, a/b/c#4, https://github.com/o/r/issues/5, #12a.")
+  expect_equal(issue_refs_in_body(body, "owner/repo"), c(9L, 7L))
+  expect_equal(issue_refs_in_body("Only bostickmike/edjobs#214", "o/r"), integer(0))
+  expect_equal(issue_refs_in_body("", "o/r"), integer(0))
+
+  asked <- character(0)
+  gh <- function(args) {
+    if (args[1] == "pr") return(list(closingIssuesReferences = list(number = integer(0)),
+                                     body = "Pin from bostickmike/edjobs#214"))
+    asked <<- c(asked, args[3]); list(body = "<!-- autofix-source: Alpha Schools -->")
+  }
+  expect_output(ok <- live_check_autofix_step("o/r", "1", out_path = withr::local_tempfile(), gh = gh),
+                "not applicable")
+  expect_true(ok)
+  expect_length(asked, 0)
+})
