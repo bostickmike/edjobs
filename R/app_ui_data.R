@@ -148,6 +148,9 @@ data_tab_panel <- function(tiles, dictionary, provenance_rows, citation, repo_ur
       )
     ),
 
+    # The boards not read, or read in part (0.201.0): rendered by dashboard_server_shared() from boards_not_read.csv.
+    shiny::uiOutput("boards_not_read_ui"),
+
     dash_card(
       "Open Research Citation & Code",
       htmltools::p("This project is open-source and maintained to promote labor market transparency in public education. If you use these datasets in academic research, policy analysis, or journalism, please cite:"),

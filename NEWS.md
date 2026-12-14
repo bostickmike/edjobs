@@ -1,3 +1,15 @@
+# edjobs 0.201.0
+
+* Boards not read, listed (Mike 2026-12-13: a per-state list of the boards the dashboard doesn't read, with the reason
+  and a link). New registry platform `ROBOTS_PLATFORM` ("RobotsTxt"): a board whose robots.txt asks crawlers not to
+  read it; no state lists it among its platform groups, so it isn't requested. New tier `ROBOTS_COVERAGE`: hidden
+  posting figures like `NOT_READ_COVERAGE` (`mask_not_read_counts()`, `is_not_read()`).
+* `boards_not_read()` / `write_boards_not_read()`: registry boards whose platform is in `BOARD_NOT_READ_REASONS`
+  (RobotsTxt, Paused, NotRead; PeopleAdmin as "read in part": feed only since 0.200.0) to the app's
+  `boards_not_read.csv`, with name, sector, reason and the board's link. `read_dashboard_tables()` reads it, and the
+  Data tab shows it as a card ("Job boards not read, or read in part"; `boards_not_read_card()`, rendered by
+  `dashboard_server_shared()` as `output$boards_not_read_ui`), hidden when the file is missing or empty.
+
 # edjobs 0.200.0
 
 * robots.txt is obeyed (Mike 2026-12-13). Every request `edjobs_request()` builds first reads the host's robots.txt,

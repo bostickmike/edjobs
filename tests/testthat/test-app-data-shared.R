@@ -31,7 +31,8 @@ test_that("read_dashboard_tables reads the shared app files under the apps' name
   expect_named(t, c("first_seen_table", "qcew_school_pay", "he_institution_weekly_totals", "k12_jobtype_weekly_totals",
                     "he_jobtype_weekly_totals", "data_dictionary", "he_job_duration_spells", "listing_durations_k12",
                     "listing_durations_he", "henowsum_he", "he_history",
-                    "k12_recent", "he_recent", "he_new_this_week", "he_faculty_current_counts", "source_dates"))
+                    "k12_recent", "he_recent", "he_new_this_week", "he_faculty_current_counts", "boards_not_read",
+                    "source_dates"))
   expect_length(msgs, 0)
   # Optional files absent: NULL or the apps' empty frames.
   expect_null(t$first_seen_table)

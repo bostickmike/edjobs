@@ -13,7 +13,7 @@ mask_not_read_counts(df)
 \code{df}, those columns \code{NA} on not-read rows.
 }
 \description{
-Sets \code{CurrentCount}, \code{WeeklyNew} and \code{Vacancy_Rate} to \code{NA} for rows with \code{Data_Coverage == NOT_READ_COVERAGE},
+Sets \code{CurrentCount}, \code{WeeklyNew} and \code{Vacancy_Rate} to \code{NA} for rows with \code{Data_Coverage} \link{NOT_READ_COVERAGE} or \link{ROBOTS_COVERAGE},
 so no table, card, plot or popup shows a 0 that only means "not checked". \code{\link[=dashboard_server_shared]{dashboard_server_shared()}} applies it
 to the map data.
 }
