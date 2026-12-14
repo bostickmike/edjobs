@@ -49,12 +49,16 @@ expected_refreshed_date <- function(app_dir) {
 #' Fetch a live dashboard page
 #'
 #' A sleeping app's first answer can take a minute or more (Connect Cloud holds the connection while it starts).
+#' robots.txt is not checked: this reads the state's own dashboard to monitor it, not a site's pages, and Connect
+#' Cloud's robots.txt disallows every path (`Disallow: /`), which failed every live check from 0.200.0 (MT 2026-12-14).
 #' @param url The dashboard URL.
 #' @param timeout Seconds to wait for an answer.
 #' @return `list(status = <HTTP status>, body = <HTML>)`, or `list(status = NA, body = "", error = <message>)` when
 #'   nothing answered.
 #' @export
 fetch_live_page <- function(url, timeout = 180) {
+  old <- options(edjobs.robots = FALSE)
+  on.exit(options(old), add = TRUE)
   tryCatch({
     resp <- edjobs_request(url) %>%
       httr2::req_user_agent("edjobs live dashboard check") %>%
