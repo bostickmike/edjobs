@@ -181,12 +181,16 @@ parse_tedk12_postings <- function(html_text, url) {
 #' `<published>` said, one by two years). A failed page leaves only that
 #' posting's pay and dates blank. The page also gives `Page_Places`
 #' ([peopleadmin_page_places()]), the places it names, for
-#' [place_he_postings()]; NA without `fetch_pay`.
+#' [place_he_postings()]; NA without `fetch_pay`. A page read in an earlier
+#' run is carried forward from `records` while the posting stays in the feed
+#' ([carry_posting_pages()], 0.198.0): only new postings' pages are requested.
 #' @param feed_url The feed.
 #' @param location_fallback Location for an entry with no `<author>`, or for
 #'   every entry when `location_from_author` is FALSE.
 #' @param fetch_pay Read each posting's page for pay and dates.
-#' @param detail_delay Seconds between posting pages.
+#' @param detail_delay Seconds between posting pages not read before.
+#' @param first_delay Seconds between pages on the board's first read ([carry_posting_pages()]).
+#' @param records Saved posting pages ([posting_records_path()]; `NA`: every page read, nothing saved).
 #' @param location_from_author Use each entry's `<author><name>` (the
 #'   department, e.g. "Facility Services") as its Location, falling back to
 #'   `location_fallback` only where it is absent. MT's choice (its PeopleAdmin
@@ -194,8 +198,8 @@ parse_tedk12_postings <- function(html_text, url) {
 #'   `location_fallback`, WY's choice for its single-campus colleges.
 #' @return Data frame of the feed's postings (`Title`, `Location`, `Posted_Date`, `Link`), with `Close_Date`, `Page_Places` and the posted pay columns when `fetch_pay` reads each posting's page.
 #' @export
-fetch_peopleadmin_atom <- function(feed_url, location_fallback = NA_character_, fetch_pay = TRUE, detail_delay = 0.3,
-                                   location_from_author = TRUE) {
+fetch_peopleadmin_atom <- function(feed_url, location_fallback = NA_character_, fetch_pay = TRUE, detail_delay = 2,
+                                   location_from_author = TRUE, first_delay = 0.3, records = posting_records_path()) {
   resp <- edjobs_request(feed_url) %>% perform_with_retry()
   postings <- parse_peopleadmin_atom(resp_body_string(resp), location_fallback, location_from_author)
   if (!fetch_pay || nrow(postings) == 0) {
@@ -204,22 +208,27 @@ fetch_peopleadmin_atom <- function(feed_url, location_fallback = NA_character_, 
     postings$Page_Places <- rep(NA_character_, nrow(postings))
     return(postings)
   }
-  pages <- lapply(postings$Link, function(link) {
-    Sys.sleep(detail_delay)
+  # A page read in an earlier run is carried forward (posting_records.csv, carry_posting_pages(), 0.198.0).
+  read_one <- function(link) {
     page <- tryCatch(resp_body_string(edjobs_request(link) %>% perform_with_retry()), error = function(e) NA_character_)
     # A 200 with no HTML ("Too Many Requests", an empty body) is a failed page like a request error: only this
     # posting's pay and dates stay blank. read_html() would otherwise error and fail the whole institution
     # (2026-11-17 review).
-    if (!is.na(page) && !grepl("<", page, fixed = TRUE)) NA_character_ else page
-  })
-  pay <- dplyr::bind_rows(lapply(pages, parse_peopleadmin_posting_pay))
-  dates <- dplyr::bind_rows(lapply(pages, parse_peopleadmin_posting_dates))
-  postings$Posted_Date <- dplyr::coalesce(dates$Open_Date, as.character(postings$Posted_Date))
-  postings$Close_Date <- dates$Close_Date
+    if (is.na(page) || !grepl("<", page, fixed = TRUE)) return(NULL)
+    dates <- parse_peopleadmin_posting_dates(page)
+    cbind(data.frame(Posted_Date = dates$Open_Date, Close_Date = dates$Close_Date,
+                     Page_Places = peopleadmin_page_places(page), stringsAsFactors = FALSE),
+          parse_peopleadmin_posting_pay(page)[POSTED_PAY_COLUMNS])
+  }
+  prefix <- paste0("peopleadmin:", feed_url, "|")
+  got <- carry_posting_pages(paste0(prefix, postings$Link), postings$Link, prefix, read_one, "PeopleAdmin",
+                             new_delay = detail_delay, first_delay = first_delay, records = records)
+  postings$Posted_Date <- dplyr::coalesce(got$Posted_Date, as.character(postings$Posted_Date))
+  postings$Close_Date <- got$Close_Date
   # Places the page names (edjobs 0.34.0), for place_he_postings(): MSU's departments and WY's fixed campus labels
   # don't say where a job is, but some pages do ("This position is located in Joliet, Montana").
-  postings$Page_Places <- vapply(pages, peopleadmin_page_places, character(1))
-  cbind(postings, pay)
+  postings$Page_Places <- got$Page_Places
+  cbind(postings, got[POSTED_PAY_COLUMNS])
 }
 
 #' Parse a PeopleAdmin Atom feed
@@ -310,14 +319,19 @@ neogov_agency_base <- function(agency_slug) {
 #' ([fetch_neogov_posting_details()]): one request per posting. Posted_Date is
 #' then the exact date where the page gave one and the card's text otherwise;
 #' Close_Date is the stated closing date or NA ("Continuous", "until filled").
+#' A page read in an earlier run is carried forward from `records` while the
+#' posting stays listed ([carry_posting_pages()], 0.198.0).
 #' @param agency_slug The agency's short code from its careers URL
 #'   (schooljobs.com/careers/<slug>): "cwc", "ummissoula".
 #' @param details Read each posting's page for its dates.
-#' @param detail_delay Seconds between posting pages.
+#' @param detail_delay Seconds between posting pages not read before.
 #' @param max_pages Stop after this many list pages (with a warning).
+#' @param first_delay Seconds between pages on the board's first read ([carry_posting_pages()]).
+#' @param records Saved posting pages ([posting_records_path()]; `NA`: every page read, nothing saved).
 #' @return Title, Location, Posted_Date, Link, the `POSTED_PAY_COLUMNS`, Close_Date.
 #' @export
-fetch_neogov_postings <- function(agency_slug, details = TRUE, detail_delay = 0.3, max_pages = 40) {
+fetch_neogov_postings <- function(agency_slug, details = TRUE, detail_delay = 2, max_pages = 40, first_delay = 0.3,
+                                  records = posting_records_path()) {
   if (grepl("^https?://", agency_slug)) {
     stop("fetch_neogov_postings() takes the agency slug ('cwc'), not a domain: NEOGOV redirects to the agency's own domain")
   }
@@ -355,7 +369,8 @@ fetch_neogov_postings <- function(agency_slug, details = TRUE, detail_delay = 0.
   postings$Close_Date <- rep(NA_character_, nrow(postings))
   if (!details) return(postings)
 
-  found <- fetch_neogov_posting_details(postings$Link, delay = detail_delay)
+  found <- fetch_neogov_posting_details(postings$Link, delay = detail_delay, first_delay = first_delay,
+                                       prefix = paste0("neogov:", agency_slug, ":"), records = records)
   postings$Posted_Date <- dplyr::coalesce(found$Posted_Date, as.character(postings$Posted_Date))
   postings$Close_Date <- found$Close_Date
   postings
@@ -461,19 +476,27 @@ neogov_job_id <- function(url) sub("^.*/jobs/([0-9]+).*$", "\\1", url)
 #' until filled). A page that cannot be read or has no block gives NA for that
 #' posting; the postings themselves are unaffected.
 #' @param links Posting links.
-#' @param delay Seconds between pages.
+#' @param delay,first_delay Seconds between pages not read before, and on the board's first read.
+#' @param prefix The board's `Posting_ID` prefix (`"neogov:<agency>:"`; the id is the job id).
+#' @param records Saved posting pages (`NA`: every page read, nothing saved).
 #' @return One row per link: Link, Posted_Date, Close_Date (YYYY-MM-DD or NA).
 #' @keywords internal
-fetch_neogov_posting_details <- function(links, delay = 0.3) {
-  rows <- lapply(links, function(link) {
-    Sys.sleep(delay)
+fetch_neogov_posting_details <- function(links, delay = 2, first_delay = 0.3, prefix = "neogov:", records = NA_character_) {
+  read_one <- function(link) {
     page <- tryCatch(resp_body_string(edjobs_request(link) %>% perform_with_retry()),
                      error = function(e) NA_character_)
-    tryCatch(parse_neogov_posting_page(page), error = function(e) {
+    if (is.na(page) || !grepl("<", page, fixed = TRUE)) return(NULL)
+    one <- tryCatch(parse_neogov_posting_page(page), error = function(e) {
       message("NEOGOV posting page could not be read (", link, "): ", conditionMessage(e))
-      data.frame(Posted_Date = NA_character_, Close_Date = NA_character_, stringsAsFactors = FALSE)
+      NULL
     })
-  })
+    # Every real page measured has datePosted (142 of 142); one without it is not saved, so it is read again next run.
+    if (is.null(one) || is.na(one$Posted_Date)) NULL else one
+  }
+  ids <- if (length(links)) paste0(prefix, neogov_job_id(links)) else character(0)
+  got <- carry_posting_pages(ids, links, prefix, read_one, "NEOGOV",
+                             new_delay = delay, first_delay = first_delay, records = records)
+  rows <- if (length(links)) list(got[c("Posted_Date", "Close_Date")]) else list()
   out <- if (length(rows) == 0) data.frame(Posted_Date = character(0), Close_Date = character(0), stringsAsFactors = FALSE) else dplyr::bind_rows(rows)
   failed <- sum(is.na(out$Posted_Date))
   if (failed > 0) message("NEOGOV posting pages without a posted date: ", failed, " of ", length(links))

@@ -243,7 +243,7 @@ test_that("fetch_neogov_postings with details takes each posting's exact dates f
     if (grepl("/jobs/5505116", req$url, fixed = TRUE)) return(httr2::response(500, url = req$url))
     httr2::response(200, url = req$url, body = charToRaw(undated))
   })
-  result <- suppressMessages(fetch_neogov_postings("ummissoula", detail_delay = 0))
+  result <- suppressMessages(fetch_neogov_postings("ummissoula", detail_delay = 0, first_delay = 0))
   expect_equal(nrow(result), 10)
   expect_equal(sum(grepl("/jobs/", seen)), 10)
   row <- result[neogov_job_id(result$Link) == "5533670", ]
@@ -303,7 +303,7 @@ test_that("parse_neogov_posting_page returns the two date columns and fetch_neog
   expect_equal(p$Posted_Date, "2026-09-03")
   expect_equal(nrow(fetch_neogov_posting_details(character(0))), 0)
   httr2::local_mocked_responses(function(req) httr2::response(404, url = req$url))
-  d <- suppressMessages(fetch_neogov_posting_details(c("https://www.schooljobs.com/careers/cwc/jobs/1/a"), delay = 0))
+  d <- suppressMessages(fetch_neogov_posting_details(c("https://www.schooljobs.com/careers/cwc/jobs/1/a"), delay = 0, first_delay = 0))
   expect_equal(d$Link, "https://www.schooljobs.com/careers/cwc/jobs/1/a")
   expect_true(is.na(d$Posted_Date) && is.na(d$Close_Date))
 })
@@ -506,7 +506,7 @@ test_that("a PeopleAdmin posting page with no HTML leaves only that posting's pa
   busy <- httr2::response(200, headers = list("Content-Type" = "text/plain"), body = charToRaw("Too Many Requests"))
   httr2::local_mocked_responses(c(list(atom), rep(list(busy), 9)))
   result <- fetch_peopleadmin_atom("https://jobs.gfcmsu.edu/postings/search.atom",
-                                   location_fallback = "Great Falls College MSU", detail_delay = 0)
+                                   location_fallback = "Great Falls College MSU", detail_delay = 0, first_delay = 0)
   expect_equal(nrow(result), 9)
   expect_true(all(is.na(result$Pay_Min)) && all(is.na(result$Close_Date)))
 })
