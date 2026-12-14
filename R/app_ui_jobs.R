@@ -62,5 +62,5 @@ jobs_tab_panel <- function(level = c("k12", "he"), pay_note, last_seen = FALSE) 
 #' @export
 #' @rdname jobs_tab_panel
 LAST_SEEN_NOTE <- paste(
-  "Last seen on its board is the latest day the posting was found on its job board. Many boards are checked every",
-  "day; the rest, and postings from the statewide job feed, are checked at each update (twice a week).")
+  "Last seen on its board is the latest day the posting was found on its job board. Boards are checked at each",
+  "update (weekly); until December 2026 many were also checked every day.")

@@ -32,11 +32,13 @@ If you found this page from your server logs, this is what that traffic is.
 - **How it identifies itself:** every request sends the User-Agent
   `Mozilla/5.0 (compatible; edjobs/<version>; +https://github.com/bostickmike/edjobs)`. Pages that only work in a
   browser are read with headless Chrome, which identifies itself as HeadlessChrome.
-- **How often:** each state's update reads its boards twice a week, on different days for different states. Once a
-  day, a check reads only the list page of boards on a few applicant-tracking systems (AppliTrack, SchoolSpring,
-  Red Rover, TedK12, Tyler Portico; in Utah a few more), to date when a posting came down. Requests come from GitHub
-  Actions servers, one at a time.
-- **Limits:** a site's robots.txt is checked when its board is added, and a `Crawl-delay` is honored. A refusal
+- **How often:** each state's update reads its boards once a week, on different days for different states (twice a
+  week from 2026-11-17 to December 2026). `presence.yml`, a check that reads only the list page of boards on a few
+  applicant-tracking systems to date when a posting came down, ran daily until then and now runs only when started
+  by hand. Requests come from GitHub Actions servers, one at a time.
+- **Limits:** every request first checks the site's robots.txt (read once per update); a URL it disallows is not
+  requested, and a `Crawl-delay` is honored. One stated exception: PeopleAdmin's public Atom feed is read, one
+  request an update, though its robots.txt disallows it; its posting pages are not. A refusal
   (HTTP 401 or 403) is never retried, and a board that refuses is taken out of the updates. The first refusal or rate
   limit (HTTP 403 or 429) from a site or a job-board vendor stops every request to that site or vendor for the rest of
   that update, for all of the vendor's customers. edjobs never works around
@@ -118,7 +120,7 @@ If you found this page from your server logs, this is what that traffic is.
 | `globals.R`, `edjobs-package.R` | Column names for R CMD check; the package help page |
 
 Outside `R/`: `.github/workflows/weekly-run.yml` is the data refresh each state's `weekly-scrape.yml` calls at its
-pinned tag twice a week (the state keeps its cron, secrets and state check). After committing the new files it
+pinned tag once a week (the state keeps its cron, secrets and state check). After committing the new files it
 publishes the app's data files to the state's `data` branch (`published_app_dir()` reads them when the app starts)
 and moves the state's `deploy` branch, the one Posit Connect Cloud deploys from, up to `main`. `presence.yml` is the
 daily presence check, which each state calls the same way; `live-check.yml` checks a state's live dashboard;
