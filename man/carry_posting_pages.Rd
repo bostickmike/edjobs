@@ -12,6 +12,7 @@ carry_posting_pages(
   label,
   new_delay = 2,
   first_delay = 0.3,
+  max_wait = 300,
   records = posting_records_path(),
   today = Sys.Date()
 )
@@ -24,11 +25,13 @@ carry_posting_pages(
 \item{prefix}{The board's \code{Posting_ID} prefix.}
 
 \item{read_one}{A function of one link returning a one-row data frame of record columns (any of
-\link{POSTING_RECORD_COLUMNS} but \code{Posting_ID} and \code{Read_Date}), or \code{NULL} when the page could not be read.}
+the saved columns but \code{Posting_ID} and \code{Read_Date}), or \code{NULL} when the page could not be read.}
 
 \item{label}{The reader's name, for messages.}
 
 \item{new_delay, first_delay}{Seconds between pages (see above).}
+
+\item{max_wait}{Seconds of waiting a board's new pages may take at \code{new_delay}.}
 
 \item{records}{\code{\link[=posting_records_path]{posting_records_path()}}.}
 
@@ -43,7 +46,8 @@ The shared loop of a reader that requests each posting's own page (PeopleAdmin, 
 its one-try 429 rule). A page saved for this board in \code{\link[=posting_records_path]{posting_records_path()}} is not requested again while the
 posting stays listed; the others are read with \code{read_one()}, \code{new_delay} seconds apart, and saved. On a board's
 first read (none of its pages saved, or \code{records} is \code{NA}) every page is read \code{first_delay} apart, the pace these
-readers had before, so a first read fits the render's time limit. A page that fails is not saved (it is read next
+readers had before, so a first read fits the render's time limit; so does a board with more unread pages than fit
+\code{max_wait} seconds at \code{new_delay} (the gap shrinks to fit, to no less than \code{first_delay}). A page that fails is not saved (it is read next
 run); once the page's vendor is stopped (\code{\link[=note_response]{note_response()}}) the rest aren't tried.
 }
 \keyword{internal}

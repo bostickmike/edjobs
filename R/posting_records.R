@@ -90,7 +90,7 @@ save_posting_records <- function(records, prefix, path = posting_records_path())
 #' @param links The pages to read, one per id.
 #' @param prefix The board's `Posting_ID` prefix.
 #' @param read_one A function of one link returning a one-row data frame of record columns (any of
-#'   [POSTING_RECORD_COLUMNS] but `Posting_ID` and `Read_Date`), or `NULL` when the page could not be read.
+#'   the saved columns but `Posting_ID` and `Read_Date`), or `NULL` when the page could not be read.
 #' @param label The reader's name, for messages.
 #' @param new_delay,first_delay Seconds between pages (see above).
 #' @param max_wait Seconds of waiting a board's new pages may take at `new_delay`.
