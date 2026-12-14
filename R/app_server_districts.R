@@ -166,15 +166,15 @@ district_column_values <- function(col, rows) {
 #' @export
 NOT_READ_COVERAGE <- "Postings not read yet"
 
-# TRUE for each row whose postings aren't read (Data_Coverage == NOT_READ_COVERAGE); FALSE without the column.
+# TRUE for each row whose postings aren't read (Data_Coverage NOT_READ_COVERAGE or ROBOTS_COVERAGE); FALSE without the column.
 is_not_read <- function(df) {
   if (!"Data_Coverage" %in% names(df)) return(rep(FALSE, nrow(df)))
-  df$Data_Coverage %in% NOT_READ_COVERAGE
+  df$Data_Coverage %in% c(NOT_READ_COVERAGE, ROBOTS_COVERAGE)
 }
 
 #' Blank the posting figures of districts whose postings aren't read
 #'
-#' Sets `CurrentCount`, `WeeklyNew` and `Vacancy_Rate` to `NA` for rows with `Data_Coverage == NOT_READ_COVERAGE`,
+#' Sets `CurrentCount`, `WeeklyNew` and `Vacancy_Rate` to `NA` for rows with `Data_Coverage` [NOT_READ_COVERAGE] or [ROBOTS_COVERAGE],
 #' so no table, card, plot or popup shows a 0 that only means "not checked". [dashboard_server_shared()] applies it
 #' to the map data.
 #' @param df The map data.

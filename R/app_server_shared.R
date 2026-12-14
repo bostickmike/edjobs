@@ -279,6 +279,7 @@ dashboard_server_shared <- function(input, output, session, data, state_name, fe
     }
   )
 
+  output$boards_not_read_ui <- shiny::renderUI(boards_not_read_card(data[["boards_not_read"]]))
   output$data_dictionary_table <- DT::renderDT({
     shiny::req(data_dictionary)
     DT::datatable(

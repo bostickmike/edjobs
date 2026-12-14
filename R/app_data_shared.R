@@ -105,6 +105,10 @@ read_dashboard_tables <- function(app_dir = ".", on_missing = NULL) {
     dplyr::filter(Archive_Date == max(Archive_Date), Job_Type == "Instructor/Teacher/Faculty") %>%
     dplyr::count(Institution, name = "FacultyCurrentCount")
 
+  # The boards not read, or read in part (boards_not_read.csv, 0.201.0); NULL when the file isn't there.
+  out["boards_not_read"] <- list(tryCatch(
+    utils::read.csv(p("boards_not_read.csv"), colClasses = "character", fileEncoding = "UTF-8"),
+    error = function(e) NULL, warning = function(w) NULL))
   out$source_dates <- tryCatch(utils::read.csv(p("source_retrieved_dates.csv"), stringsAsFactors = FALSE, colClasses = "character"),
                                error = function(e) data.frame(Source = character(0), Retrieved = character(0)))
   out
