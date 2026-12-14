@@ -1,3 +1,12 @@
+# edjobs 0.202.0
+
+* Weekly updates (Mike 2026-12-13, low-upkeep mode): the dashboard text says each update is weekly ("read weekly",
+  "per update (weekly)"); the K-12 and higher-ed trend notes say "twice a week from 2026-11-17 to December 2026".
+  `LAST_SEEN_NOTE` says boards are checked at each weekly update and that many were also checked daily until December
+  2026. README: weekly cadence, presence.yml run by hand, robots.txt obeyed with the PeopleAdmin feed exception.
+* `weekly-run.yml` gains input `presence_scheduled` (default true). A state that stops scheduling presence.yml passes
+  false, and the presence-age check (a presence branch more than 3 days old goes in the drift issue) is skipped.
+
 # edjobs 0.201.0
 
 * Boards not read, listed (Mike 2026-12-13: a per-state list of the boards the dashboard doesn't read, with the reason

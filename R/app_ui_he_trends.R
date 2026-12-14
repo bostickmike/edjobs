@@ -27,7 +27,7 @@ he_trends_panel <- function(henowsum, hesum,
           "Current institution and discipline breakdown across active higher education postings with 12-week sparklines. ",
           help_popover("Current higher ed trends",
             htmltools::p("Faculty postings in the latest update by discipline, with each discipline's postings in each of the last 12 weeks. The discipline is read from the job title. Staff postings are not counted here; the Appointment buttons split full-time from adjunct/part-time."),
-            source = "each college's own job board, read twice a week; disciplines by this dashboard's title classifier.")),
+            source = "each college's own job board, read weekly; disciplines by this dashboard's title classifier.")),
         bslib::layout_sidebar(
           fillable = FALSE,
           sidebar = bslib::sidebar(
@@ -55,8 +55,8 @@ he_trends_panel <- function(henowsum, hesum,
         htmltools::p(class = "text-muted", style = "margin-top: 5px; margin-bottom: 12px;",
           "Multi-year vacancy volume time series tracking higher education hiring trends over time. ",
           help_popover("Multi-year higher ed trends",
-            htmltools::p("Faculty postings counted at each update (twice a week; weekly before 2026-11-17), by discipline (read from the job title). A count is how many postings were up that week, not how many were new."),
-            source = "each college's own job board, read twice a week and kept in the Higher Ed Archive (Data tab).")),
+            htmltools::p("Faculty postings counted at each update (weekly; twice a week from 2026-11-17 to December 2026), by discipline (read from the job title). A count is how many postings were up that week, not how many were new."),
+            source = "each college's own job board, read weekly and kept in the Higher Ed Archive (Data tab).")),
         bslib::layout_sidebar(
           fillable = FALSE,
           sidebar = bslib::sidebar(

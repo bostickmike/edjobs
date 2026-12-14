@@ -62,6 +62,10 @@ on:
         description: claude | copilot | none (the caller's vars.AUTOFIX_ENGINE; see autofix_engine())
         type: string
         default: ''
+      presence_scheduled:
+        description: The state runs presence.yml on a schedule; false skips the check that its presence branch is recent
+        type: boolean
+        default: true
       edjobs_ref:
         description: Install edjobs at this git ref instead of the caller's EDJOBS_VERSION (for testing a branch)
         type: string
@@ -497,7 +501,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # A state without the daily presence check (no presence branch yet) skips this.
+          # A state without the daily presence check (no presence branch yet, or presence.yml run only by hand) skips this.
+          if [ "${{ inputs.presence_scheduled }}" = "false" ]; then
+            echo "presence.yml isn't scheduled in this repo (presence_scheduled: false); skipped."; exit 0
+          fi
           if ! gh api "repos/$GITHUB_REPOSITORY/branches/presence" --silent 2>/dev/null; then
             echo "No presence branch in this repo (no daily presence check); skipped."; exit 0
           fi

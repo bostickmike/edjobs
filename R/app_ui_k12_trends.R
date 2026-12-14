@@ -31,7 +31,7 @@ k12_trends_panel <- function(k12nowsum, k12sum,
           "Current subject distribution across active K-12 postings with 12-week vacancy sparklines. ",
           help_popover("Current K-12 trends",
             htmltools::p("Teacher postings in the latest update by subject, with each subject's postings in each of the last 12 weeks. The subject is read from the job title (\"Major subject groups\" combines subjects, e.g. all STEM). Non-teaching jobs are not counted here. Counts full teaching positions only: part-time teacher, substitute and coaching postings are not included."),
-            source = "the districts' job boards, read twice a week; subjects by this dashboard's title classifier.")),
+            source = "the districts' job boards, read weekly; subjects by this dashboard's title classifier.")),
         bslib::layout_sidebar(
           fillable = FALSE,
           sidebar = bslib::sidebar(
@@ -57,8 +57,8 @@ k12_trends_panel <- function(k12nowsum, k12sum,
         htmltools::p(class = "text-muted", style = "margin-top: 5px; margin-bottom: 12px;",
           "Multi-year vacancy volume time series tracking hiring trends over time. ",
           help_popover("Multi-year K-12 trends",
-            htmltools::p("Teacher postings counted at each update (twice a week; weekly before 2026-11-17), by subject (read from the job title). A count is how many postings were up that week, not how many were new. Counts full teaching positions only: part-time teacher, substitute and coaching postings are not included."),
-            source = "the districts' job boards, read twice a week and kept in the K-12 History Archive (Data tab).")),
+            htmltools::p("Teacher postings counted at each update (weekly; twice a week from 2026-11-17 to December 2026), by subject (read from the job title). A count is how many postings were up that week, not how many were new. Counts full teaching positions only: part-time teacher, substitute and coaching postings are not included."),
+            source = "the districts' job boards, read weekly and kept in the K-12 History Archive (Data tab).")),
         bslib::layout_sidebar(
           fillable = FALSE,
           sidebar = bslib::sidebar(

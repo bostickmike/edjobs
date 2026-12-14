@@ -51,7 +51,7 @@ home_tab_panel <- function(state_name, k12_source, last_refreshed_date, credit, 
                 info = help_popover("Top higher ed hiring institutions",
                   htmltools::p("The five colleges with the most postings in the latest update, faculty and staff. ", not_marked_note("he"),
                     " Last 12 Weeks: the college's postings in each of the last 12 weeks (the latest count each week), counted the same way. Click a college to see its jobs."),
-                  source = "each college's own job board, read twice a week."))
+                  source = "each college's own job board, read weekly."))
     ),
     bslib::layout_columns(
       col_widths = c(6, 6),
@@ -68,7 +68,7 @@ home_tab_panel <- function(state_name, k12_source, last_refreshed_date, credit, 
                   htmltools::p("The five most-posted college job types in the latest update, faculty and staff, with each type's share of those postings. ", not_marked_note("he"),
                     " Most-posted is not the same as most in demand."),
                   htmltools::p("Last 12 Weeks: that type's postings in each of the last 12 weeks (the latest count each week), counted the same way. Click a type to see its jobs."),
-                  source = "each college's own job board, read twice a week."))
+                  source = "each college's own job board, read weekly."))
     ),
     extra,
     htmltools::div(style = "text-align:center; color:#999; font-size:0.85em; padding:15px;",
