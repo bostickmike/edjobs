@@ -75,6 +75,7 @@ request_vendor <- function(host) {
 .request_state$stopped <- character(0)
 .request_state$skipped <- integer(0)
 .request_state$robots <- list()
+.request_state$chrome_last <- list()
 .request_state$robots_note <- character(0)
 
 #' Count one request
@@ -330,21 +331,72 @@ robots_path_allowed <- function(rules, path) {
   else list(allowed = FALSE, rule = paste("Disallow:", best$path[1]))
 }
 
+#' Load a page in Chrome, under the same robots.txt check
+#'
+#' 0.200.0: Chrome (chromote) page loads go through robots.txt as [edjobs_request()] does: a disallowed URL is not
+#' loaded (class `edjobs_robots_disallowed`), a load is counted for its host, and two loads on one host are at least
+#' the host's Crawl-delay or the vendor gap ([request_gap()]) apart. Offline ([edjobs_offline()]) the browser's closed
+#' proxy already stops it.
+#' @param session A chromote session.
+#' @param url The page.
+#' @return What `session$Page$navigate()` returns, invisibly.
+#' @keywords internal
+edjobs_navigate <- function(session, url) {
+  h <- request_host(url)
+  robots <- robots_verdict(url)
+  if (!robots$allowed) {
+    cur <- .request_state$skipped[h]
+    .request_state$skipped[h] <- if (is.na(cur)) 1L else cur + 1L
+    stop(structure(class = c("edjobs_robots_disallowed", "error", "condition"), list(
+      message = sprintf("Not requested: %s's robots.txt asks crawlers not to read %s (%s).", h, robots$path, robots$rule),
+      call = NULL)))
+  }
+  if (!is.na(h)) {
+    gap <- max(request_gap(), if (is.na(robots$delay)) 0 else robots$delay)
+    last <- .request_state$chrome_last[[h]]
+    if (!is.null(last) && gap > 0) {
+      wait <- gap - as.numeric(difftime(Sys.time(), last, units = "secs"))
+      if (wait > 0) Sys.sleep(wait)
+    }
+    .request_state$chrome_last[[h]] <- Sys.time()
+    count_request(url)
+  }
+  invisible(session$Page$navigate(url))
+}
+
+#' Feeds read although robots.txt disallows them
+#'
+#' Mike 2026-12-14 (option a): a job board's public feed, published for programs to read, is read once per update as a
+#' feed reader would, even where the host's robots.txt disallows every crawler. robots.txt (RFC 9309) is written for
+#' crawlers; one feed request a week follows no links. Only the feed: the posting pages it links stay unrequested
+#' (their pay and closing dates are lost for new postings). PeopleAdmin's hosts (`User-agent: *  Disallow: /`, with
+#' Google, LinkedIn, Facebook and Twitter allowed) serve the feed at `/postings/search.atom`. A site owner who objects
+#' (README "For site owners") ends the exception for that host. Named regular expressions on the URL's path and query.
+#' @keywords internal
+ROBOTS_FEED_EXCEPTIONS <- c(peopleadmin_atom_feed = "^/postings/search\\.atom(\\?|$)")
+
 #' Whether robots.txt lets edjobs request a URL
 #'
 #' Reads the host's robots.txt once per R process ([robots_rules()]). Off ([robots_active()]) or a URL with no host: allowed, no delay.
+#' A disallowed path that [ROBOTS_FEED_EXCEPTIONS] names is allowed, its rule noted.
 #' @param url The URL.
 #' @return List: `allowed`, `path`, `rule`, `delay` (the host's Crawl-delay or `NA`).
 #' @keywords internal
 robots_verdict <- function(url) {
   h <- request_host(url)
   ok <- list(allowed = TRUE, path = "", rule = "", delay = NA_real_)
-  if (is.na(h) || !robots_active()) return(ok)
+  # Offline (a zero-request rehearsal) nothing is read, robots.txt included.
+  if (is.na(h) || !robots_active() || edjobs_offline()) return(ok)
   rr <- robots_rules(url)
   path <- sub("#.*$", "", sub("^[A-Za-z][A-Za-z0-9+.-]*://[^/?#]+", "", url))
   if (!nzchar(path) || startsWith(path, "?")) path <- paste0("/", path)
   a <- robots_path_allowed(rr$rules, path)
-  if (!a$allowed) .request_state$robots_note[h] <- "disallowed"
+  if (!a$allowed) {
+    hit <- names(ROBOTS_FEED_EXCEPTIONS)[vapply(ROBOTS_FEED_EXCEPTIONS, grepl, logical(1), x = path, perl = TRUE)]
+    if (length(hit)) return(list(allowed = TRUE, path = path, rule = paste0(a$rule, "; exception: ", hit[1]),
+                                 delay = rr$delay))
+    .request_state$robots_note[h] <- "disallowed"
+  }
   list(allowed = a$allowed, path = path, rule = a$rule, delay = rr$delay)
 }
 
@@ -378,7 +430,7 @@ stopped_vendors <- function() {
 request_counts <- function() {
   n <- .request_state$counts
   sk <- .request_state$skipped
-  hosts <- union(union(names(n), names(sk)), names(.request_state$robots_note))
+  hosts <- as.character(union(union(names(n), names(sk)), names(.request_state$robots_note)))   # none yet: character(0)
   out <- data.frame(Host = hosts, Vendor = request_vendor(hosts), Requests = as.integer(n[hosts]),
                     Skipped = as.integer(sk[hosts]), stringsAsFactors = FALSE)
   out$Requests[is.na(out$Requests)] <- 0L
@@ -396,6 +448,7 @@ reset_request_counts <- function() {
   .request_state$skipped <- integer(0)
   .request_state$stopped <- character(0)
   .request_state$robots <- list()
+  .request_state$chrome_last <- list()
   .request_state$robots_note <- character(0)
   invisible(NULL)
 }

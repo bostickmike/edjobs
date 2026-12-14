@@ -16,7 +16,7 @@
 #' @return Data frame, as from [parse_tylermunis_html()].
 #' @export
 fetch_tylermunis_postings <- function(chromote_session, url, location = NA_character_, wait = 4) {
-  chromote_session$Page$navigate(url)
+  edjobs_navigate(chromote_session, url)
   chromote_session$Page$loadEventFired(wait_ = TRUE, timeout_ = 30)
   Sys.sleep(wait)
 

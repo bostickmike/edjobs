@@ -205,4 +205,20 @@ test_that("robots.txt is not read offline or under testthat unless asked", {
   withr::local_options(edjobs.robots = TRUE)
   withr::local_envvar(EDJOBS_OFFLINE = "true")
   expect_error(edjobs_request("https://www.example.org/jobs"), class = "edjobs_offline")
+  reset_request_counts()
+  expect_true(robots_verdict("https://www.example.org/jobs")$allowed)   # checked without fetching robots.txt
+  expect_length(request_counts()$Host, 0)
+})
+
+test_that("Chrome loads go through robots.txt and are counted (edjobs_navigate)", {
+  seen <- local_robots("User-agent: *\nDisallow: /private/\n")
+  loaded <- character(0)
+  fake <- list(Page = list(navigate = function(url) loaded <<- c(loaded, url)))
+  edjobs_navigate(fake, "https://board.example/jobs")
+  err <- expect_error(edjobs_navigate(fake, "https://board.example/private/x"), class = "edjobs_robots_disallowed")
+  expect_match(conditionMessage(err), "board[.]example's robots[.]txt asks crawlers not to read /private/x")
+  expect_equal(loaded, "https://board.example/jobs")
+  rc <- request_counts()
+  expect_identical(rc$Requests[rc$Host == "board.example"], 2L)   # robots.txt + the page
+  expect_identical(rc$Skipped[rc$Host == "board.example"], 1L)
 })

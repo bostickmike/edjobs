@@ -114,3 +114,46 @@ test_that("carry_posting_pages paces new pages at new_delay, a first read and a 
   suppressMessages(carry_posting_pages(more, more, "neogov:x:", read_one, "NEOGOV", records = path))
   expect_equal(unique(waits), 1.5)  # 300 s over 200 new pages
 })
+
+test_that("PeopleAdmin under its robots.txt: the feed is read (exception), pages are not; saved pages stay", {
+  # PeopleAdmin's robots.txt (measured 2026-12-13).
+  robots <- paste("User-Agent: *", "Disallow: /", "User-agent: Twitterbot", "Allow: /postings",
+                  "User-agent: Googlebot", "Allow: /", sep = "\n")
+  atom <- read_fixture("peopleadmin_atom_mt.xml")
+  page <- read_fixture("peopleadmin_posting_msu_53598_2026-11-16.html")
+  feed <- "https://jobs.gfcmsu.edu/postings/search.atom"
+  reset_request_counts()
+  withr::defer(reset_request_counts())
+  withr::local_options(edjobs.robots = TRUE, edjobs.request_gap = 0)
+  sent <- character(0)
+  httr2::local_mocked_responses(function(req) {
+    sent <<- c(sent, req$url)
+    if (grepl("/robots[.]txt$", req$url)) return(httr2::response(200, headers = "Content-Type: text/plain",
+                                                                 body = charToRaw(robots)))
+    if (grepl("search.atom$", req$url)) return(httr2::response(200, headers = list("Content-Type" = "application/atom+xml"),
+                                                               body = charToRaw(atom)))
+    httr2::response(200, headers = list("Content-Type" = "text/html"), body = charToRaw(page))
+  })
+  v <- robots_verdict(feed)
+  expect_true(v$allowed)
+  expect_equal(v$rule, "Disallow: /; exception: peopleadmin_atom_feed")
+  expect_false(robots_verdict("https://jobs.gfcmsu.edu/postings/2546")$allowed)
+  expect_false(robots_verdict("https://jobs.gfcmsu.edu/postings/search.atom.bak")$allowed)
+  # One posting's page was read in an earlier run: it keeps its pay; the other 8 are not requested.
+  links <- parse_peopleadmin_atom(atom)$Link
+  path <- withr::local_tempfile(fileext = ".csv")
+  write.csv(data.frame(Posting_ID = paste0("peopleadmin:", feed, "|", links[1]), Read_Date = "2026-12-10",
+                       Location = NA, Posted_Date = "2026-08-06", Close_Date = "2026-12-31", Time_Type = NA,
+                       Pay_Min = 18, Pay_Max = 20, Pay_Unit = "hour", Pay_Text = "$18-$20 per hour", Page_Places = NA),
+            path, row.names = FALSE, na = "")
+  expect_message(d <- fetch_peopleadmin_atom(feed, "Great Falls College MSU", detail_delay = 0, first_delay = 0,
+                                             records = path),
+                 "8 page\\(s\\) not requested: robots.txt disallows them")
+  expect_equal(sent, c("https://jobs.gfcmsu.edu/robots.txt", feed))
+  expect_equal(nrow(d), 9)
+  expect_equal(d$Pay_Min[1], 18)
+  expect_equal(d$Close_Date[1], "2026-12-31")
+  expect_true(all(is.na(d$Pay_Min[-1])))
+  expect_true(all(!is.na(d$Title)) && all(!is.na(d$Posted_Date)))
+  expect_equal(nrow(read_posting_records(path)), 1)
+})
