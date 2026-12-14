@@ -222,3 +222,14 @@ test_that("Chrome loads go through robots.txt and are counted (edjobs_navigate)"
   expect_identical(rc$Requests[rc$Host == "board.example"], 2L)   # robots.txt + the page
   expect_identical(rc$Skipped[rc$Host == "board.example"], 1L)
 })
+
+test_that("the live check reads the state's own dashboard though its host's robots.txt disallows all", {
+  # Connect Cloud's robots.txt is `Disallow: /`; from 0.200.0 every live check failed "Not requested" (MT 2026-12-14).
+  seen <- local_robots("User-agent: *\nDisallow: /\n")
+  url <- "https://example-dashboard.share.connect.posit.cloud/"
+  expect_error(edjobs_request(url), class = "edjobs_robots_disallowed")
+  page <- fetch_live_page(url)
+  expect_identical(page$status, 200L)
+  expect_identical(page$body, "ok")
+  expect_true(getOption("edjobs.robots"))   # restored after the call
+})

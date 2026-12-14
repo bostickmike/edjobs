@@ -17,4 +17,6 @@ nothing answered.
 }
 \description{
 A sleeping app's first answer can take a minute or more (Connect Cloud holds the connection while it starts).
+robots.txt is not checked: this reads the state's own dashboard to monitor it, not a site's pages, and Connect
+Cloud's robots.txt disallows every path (\verb{Disallow: /}), which failed every live check from 0.200.0 (MT 2026-12-14).
 }

@@ -3,6 +3,9 @@
 * `weekly-run.yml` commits `boards_not_read.csv` (0.201.0's file for the Data tab card "Job boards not read, or read in
   part"). MT's 2026-12-14 run wrote it but no commit list named it; a new untracked file draws no "not in its commit
   list" warning, so the card never appeared. The data branch publishes every csv on main, so committing is enough.
+* The live dashboard check reads the state's own dashboard without the robots.txt check (`fetch_live_page()`).
+  Connect Cloud's robots.txt is `Disallow: /`, so from 0.200.0 every live check failed "Not requested" (MT's
+  2026-12-14 check, issue #234 there). This monitors the state's own app; it isn't reading a site's pages.
 
 # edjobs 0.202.0
 
