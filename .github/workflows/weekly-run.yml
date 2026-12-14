@@ -287,6 +287,11 @@ jobs:
           mkdir -p "$EDJOBS_SCRAPE_CACHE"
           if gh run download "$2" --repo "$GITHUB_REPOSITORY" -n "$1" -D "$EDJOBS_SCRAPE_CACHE"; then
             echo "EDJOBS_SCRAPE_REUSE=true" >> "$GITHUB_ENV"
+            # The posting pages that run read (0.198.0): a superset of the committed file, which it started from.
+            if [ -f "$EDJOBS_SCRAPE_CACHE/posting_records.csv" ]; then
+              cp "$EDJOBS_SCRAPE_CACHE/posting_records.csv" posting_records.csv
+              echo "Restored posting_records.csv ($(($(wc -l < posting_records.csv) - 1)) pages) from $1."
+            fi
             echo "Reusing $1 (run $2): $(find "$EDJOBS_SCRAPE_CACHE" -name '*.rds' | wc -l) saved results from today."
           else
             echo "::warning::Could not download $1; every source is requested."
@@ -312,7 +317,11 @@ jobs:
         run: |
           # Interrupted at 40 minutes (normally 10-25), leaving the job time to print where R was stuck
           # (render_with_stack.R) and upload what the run had written so far (the step below).
-          timeout -s INT -k 120 40m Rscript .github/scripts/render_with_stack.R "$RMD"
+          rc=0; timeout -s INT -k 120 40m Rscript .github/scripts/render_with_stack.R "$RMD" || rc=$?
+          # The posting pages this attempt read (0.198.0): saved with its results, so a re-run that reuses them
+          # also keeps the pages (the run commits posting_records.csv only when it succeeds).
+          if [ -f posting_records.csv ]; then mkdir -p "$EDJOBS_SCRAPE_CACHE" && cp posting_records.csv "$EDJOBS_SCRAPE_CACHE/"; fi
+          exit $rc
 
       # This run's saved results (R/scrape_cache.R), for a re-run today: uploaded whether the render passed or not.
       - name: Upload this run's saved results

@@ -1,3 +1,23 @@
+# edjobs 0.198.0
+
+* Request limits, step 2 (Mike 2026-12-13). Utah's 2026-12-12 update sent 802 requests to utah.peopleadmin.com and
+  412 to www.schooljobs.com, one posting page each, 0.3 s apart; 94% of the PeopleAdmin and NEOGOV pages in each
+  state's latest update (MT, WY, UT archives) had been read the update before.
+  * `fetch_peopleadmin_atom()` and `fetch_neogov_postings()` carry a posting page read in an earlier run forward from
+    `posting_records.csv`, as Workday does since 0.197.0, through the new internal `carry_posting_pages()`. Only new
+    postings' pages are requested, 2 s apart (`detail_delay`, was 0.3). A board's first read (nothing of it saved,
+    or `EDJOBS_POSTING_RECORDS` unset) keeps 0.3 s (`first_delay`), and so does a backlog too big for 300 s at 2 s
+    (`max_wait`), so the render stays within its time limit. A page that fails, or a NEOGOV page with no posted date,
+    isn't saved and is read next run; once a vendor is stopped (403/429) its other pages aren't tried. Not seen any
+    more: a later change to a saved page (edited pay, an extended closing date). The first update on this version
+    reads every page once.
+  * `posting_records.csv` gains `Page_Places` (PeopleAdmin); a file without it reads with it blank.
+  * Every request `edjobs_request()` builds is throttled per vendor (`httr2::req_throttle()`, realm = the vendor):
+    at least 0.5 s between two requests to one vendor (option `edjobs.request_gap`; off under testthat). Chrome page
+    loads aren't covered.
+  * `weekly-run.yml`: the render step copies `posting_records.csv` into the day's saved results, and a re-run that
+    reuses them restores it, so a failed attempt's page reads are kept (the gap noted with 0.197.0).
+
 # edjobs 0.197.1
 
 * `live_check_autofix_step()`: a PR body's issue references count only when bare (`#7`) or naming the PR's own

@@ -11,7 +11,8 @@ read_posting_records(path = posting_records_path())
 }
 \value{
 Data frame with the columns \code{Posting_ID}, \code{Read_Date}, \code{Location}, \code{Posted_Date}, \code{Close_Date},
-\code{Time_Type} and the four posted-pay columns; no rows when \code{path} is \code{NA} or doesn't exist.
+\code{Time_Type}, the four posted-pay columns and \code{Page_Places}; no rows when \code{path} is \code{NA} or doesn't exist. A file
+saved before 0.198.0 (no \code{Page_Places}) reads with it blank.
 }
 \description{
 Read saved posting records

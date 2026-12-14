@@ -8,8 +8,10 @@ fetch_peopleadmin_atom(
   feed_url,
   location_fallback = NA_character_,
   fetch_pay = TRUE,
-  detail_delay = 0.3,
-  location_from_author = TRUE
+  detail_delay = 2,
+  location_from_author = TRUE,
+  first_delay = 0.3,
+  records = posting_records_path()
 )
 }
 \arguments{
@@ -20,13 +22,17 @@ every entry when \code{location_from_author} is FALSE.}
 
 \item{fetch_pay}{Read each posting's page for pay and dates.}
 
-\item{detail_delay}{Seconds between posting pages.}
+\item{detail_delay}{Seconds between posting pages not read before.}
 
 \item{location_from_author}{Use each entry's \verb{<author><name>} (the
 department, e.g. "Facility Services") as its Location, falling back to
 \code{location_fallback} only where it is absent. MT's choice (its PeopleAdmin
 institutions are multi-department universities). FALSE gives every row
 \code{location_fallback}, WY's choice for its single-campus colleges.}
+
+\item{first_delay}{Seconds between pages on the board's first read (\code{\link[=carry_posting_pages]{carry_posting_pages()}}).}
+
+\item{records}{Saved posting pages (\code{\link[=posting_records_path]{posting_records_path()}}; \code{NA}: every page read, nothing saved).}
 }
 \value{
 Data frame of the feed's postings (\code{Title}, \code{Location}, \code{Posted_Date}, \code{Link}), with \code{Close_Date}, \code{Page_Places} and the posted pay columns when \code{fetch_pay} reads each posting's page.
@@ -46,5 +52,7 @@ Billings / Great Falls postings on 2026-11-04 opened earlier than
 \verb{<published>} said, one by two years). A failed page leaves only that
 posting's pay and dates blank. The page also gives \code{Page_Places}
 (\code{\link[=peopleadmin_page_places]{peopleadmin_page_places()}}), the places it names, for
-\code{\link[=place_he_postings]{place_he_postings()}}; NA without \code{fetch_pay}.
+\code{\link[=place_he_postings]{place_he_postings()}}; NA without \code{fetch_pay}. A page read in an earlier
+run is carried forward from \code{records} while the posting stays in the feed
+(\code{\link[=carry_posting_pages]{carry_posting_pages()}}, 0.198.0): only new postings' pages are requested.
 }

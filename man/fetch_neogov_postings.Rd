@@ -7,8 +7,10 @@
 fetch_neogov_postings(
   agency_slug,
   details = TRUE,
-  detail_delay = 0.3,
-  max_pages = 40
+  detail_delay = 2,
+  max_pages = 40,
+  first_delay = 0.3,
+  records = posting_records_path()
 )
 }
 \arguments{
@@ -17,9 +19,13 @@ fetch_neogov_postings(
 
 \item{details}{Read each posting's page for its dates.}
 
-\item{detail_delay}{Seconds between posting pages.}
+\item{detail_delay}{Seconds between posting pages not read before.}
 
 \item{max_pages}{Stop after this many list pages (with a warning).}
+
+\item{first_delay}{Seconds between pages on the board's first read (\code{\link[=carry_posting_pages]{carry_posting_pages()}}).}
+
+\item{records}{Saved posting pages (\code{\link[=posting_records_path]{posting_records_path()}}; \code{NA}: every page read, nothing saved).}
 }
 \value{
 Title, Location, Posted_Date, Link, the \code{POSTED_PAY_COLUMNS}, Close_Date.
@@ -43,4 +49,6 @@ for its exact posted date and closing date
 (\code{\link[=fetch_neogov_posting_details]{fetch_neogov_posting_details()}}): one request per posting. Posted_Date is
 then the exact date where the page gave one and the card's text otherwise;
 Close_Date is the stated closing date or NA ("Continuous", "until filled").
+A page read in an earlier run is carried forward from \code{records} while the
+posting stays listed (\code{\link[=carry_posting_pages]{carry_posting_pages()}}, 0.198.0).
 }

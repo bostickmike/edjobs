@@ -4,12 +4,22 @@
 \alias{fetch_neogov_posting_details}
 \title{Fetch NEOGOV posting details}
 \usage{
-fetch_neogov_posting_details(links, delay = 0.3)
+fetch_neogov_posting_details(
+  links,
+  delay = 2,
+  first_delay = 0.3,
+  prefix = "neogov:",
+  records = NA_character_
+)
 }
 \arguments{
 \item{links}{Posting links.}
 
-\item{delay}{Seconds between pages.}
+\item{delay, first_delay}{Seconds between pages not read before, and on the board's first read.}
+
+\item{prefix}{The board's \code{Posting_ID} prefix (\code{"neogov:<agency>:"}; the id is the job id).}
+
+\item{records}{Saved posting pages (\code{NA}: every page read, nothing saved).}
 }
 \value{
 One row per link: Link, Posted_Date, Close_Date (YYYY-MM-DD or NA).

@@ -4,7 +4,8 @@
 # tightening access for everyone: no bursts, limits per site and vendor. Step 1 (here): every request edjobs builds goes through edjobs_request(), which sends an honest User-Agent and
 # counts the request by host and vendor, so an update can say how many requests each vendor got. The pace limits come
 # next, set from those counts (a blanket per-host pause could push the weekly render past its time limit: one host
-# serves many boards, e.g. www.applitrack.com).
+# serves many boards, e.g. www.applitrack.com). Step 2 (0.198.0): request_gap(), a 0.5 s floor per vendor, and posting
+# pages read once (carry_posting_pages(), R/posting_records.R) for the readers that sent the most requests.
 #
 # Step 3 (also here, edjobs 0.193.0): a vendor (or a host no vendor owns) that answers HTTP 403 or 429 is not asked
 # again for the rest of the R process, i.e. the update's render, the presence check or the drift check. Measured on
@@ -153,7 +154,7 @@ edjobs_req_error <- function(req, is_error = NULL, body = NULL) {
 #' An httr2 request with edjobs' User-Agent, counted
 #'
 #' Every request edjobs builds starts here: [httr2::request()] with [edjobs_user_agent()], counted by host and vendor
-#' ([request_counts()]). A caller may still set another User-Agent after it (the live dashboard check names itself).
+#' ([request_counts()]), at most one per [request_gap()] seconds per vendor. A caller may still set another User-Agent after it (the live dashboard check names itself).
 #' The count is of requests built; a retry [perform_with_retry()] makes is not counted again. A vendor that refused an
 #' earlier request in this R process (HTTP 403 or 429, [note_response()]) is not asked: the call fails with an error
 #' of class `edjobs_vendor_stopped` whose message starts "Not requested", and the skip is counted. With
@@ -180,7 +181,25 @@ edjobs_request <- function(url) {
       call = NULL)))
   }
   count_request(url)
-  edjobs_req_error(httr2::req_user_agent(httr2::request(url), edjobs_user_agent()))
+  req <- edjobs_req_error(httr2::req_user_agent(httr2::request(url), edjobs_user_agent()))
+  gap <- request_gap()
+  if (gap > 0 && !is.na(v)) req <- httr2::req_throttle(req, capacity = 1, fill_time_s = gap, realm = v)
+  req
+}
+
+#' The minimum gap between two requests to one vendor
+#'
+#' Guardrails step 2 (0.198.0, Mike 2026-12-13): every request [edjobs_request()] builds waits until at least this
+#' many seconds have passed since the last one to the same vendor ([request_vendor()]; a host no vendor owns is its own),
+#' through [httr2::req_throttle()], so no reader can send a burst, whatever its own pause. Retries count too. 0.5 s by
+#' default (option `edjobs.request_gap`); off under testthat, where responses are mocked, unless the option is set.
+#' Chrome (chromote) page loads don't go through it.
+#' @return Seconds.
+#' @keywords internal
+request_gap <- function() {
+  g <- getOption("edjobs.request_gap")
+  if (is.null(g)) g <- if (identical(Sys.getenv("TESTTHAT"), "true")) 0 else 0.5
+  as.numeric(g)
 }
 
 #' Vendors stopped in this R process
