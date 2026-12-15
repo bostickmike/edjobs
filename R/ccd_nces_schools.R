@@ -153,7 +153,8 @@ nces_ccd_schools <- function(fips, year, store = ccd_school_store()) {
   }
   data <- if (!is.null(kept)) kept[kept$CCD_Year %in% year & kept$CCD_Files %in% key, , drop = FALSE]
   if (is.null(data) || !nrow(data)) {
-    zips <- lapply(files, nces_download_zip)
+    # NCES served the 192 MB school membership zip in about 10 minutes on 12-14 and slower that night (86 MB in 30).
+    zips <- lapply(files, nces_download_zip, timeout = 1800)
     on.exit(unlink(unlist(zips)), add = TRUE)
     data <- read_nces_ccd_schools(unlist(zips), fips)
     data$CCD_Year <- rep(as.integer(year), nrow(data))

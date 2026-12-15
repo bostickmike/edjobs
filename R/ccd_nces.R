@@ -99,11 +99,12 @@ parse_nces_edge_lea_url <- function(html, year) {
 
 #' Download an NCES zip to a temporary file
 #' @param url The zip's URL.
+#' @param timeout Seconds allowed for the download.
 #' @return The file's path.
 #' @keywords internal
-nces_download_zip <- function(url) {
+nces_download_zip <- function(url, timeout = 900) {
   path <- tempfile(fileext = ".zip")
-  perform_with_retry(edjobs_request(url), path = path, timeout = 900)
+  perform_with_retry(edjobs_request(url), path = path, timeout = timeout)
   path
 }
 
