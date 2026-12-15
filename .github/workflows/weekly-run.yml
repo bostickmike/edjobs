@@ -647,6 +647,7 @@ jobs:
                    advertised_windows.csv "$APP_DIR/posting_first_seen.csv" "$APP_DIR/k12_recent_postings.csv" \
                    "$APP_DIR/he_recent_postings.csv" "$APP_DIR/listing_durations_k12.csv" \
                    "$APP_DIR/listing_durations_he.csv" "$APP_DIR/district_towns.csv" "$APP_DIR/boards_not_read.csv" \
+                   "$APP_DIR/ccd_districts.csv" \
                    $(echo "$OPTIONAL_FILES" | xargs); do
             [ -f "$f" ] && git add "$f" || true
           done

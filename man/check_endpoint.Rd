@@ -3,7 +3,7 @@
 \name{check_endpoint}
 \alias{check_endpoint}
 \alias{validate_urban_ipeds}
-\alias{validate_urban_ccd}
+\alias{validate_nces_ccd}
 \alias{validate_census}
 \alias{validate_feed_page}
 \alias{run_canaries}
@@ -14,7 +14,7 @@ check_endpoint(name, url, validator, timeout_secs = 10, cainfo = NULL)
 
 validate_urban_ipeds(resp)
 
-validate_urban_ccd(resp)
+validate_nces_ccd(resp)
 
 validate_census(resp)
 

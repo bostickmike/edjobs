@@ -4,8 +4,8 @@
 # districts a point lies in
 # ---------------------------------------------------------------------------
 #
-# From the Urban Institute Education Data Portal
-# (https://educationdata.urban.org/documentation/). Moved from the states'
+# The district directory from NCES's own files since 0.203.0 (ccd_nces.R); the school directory still from the Urban
+# Institute Education Data Portal (https://educationdata.urban.org/documentation/). Moved from the states'
 # ccd_staff_scraper.R (package phase 5, 2026-11-15). The states differed only
 # in how a dashboard district found its CCD records: Montana by hand-written
 # pairs of CCD district names (an elementary district plus a high school
@@ -22,10 +22,6 @@
 # (number_of_schools >= 1): supervisory unions, co-ops, state agencies and
 # districts with no schools have no staff of their own.
 
-#' `CCD_DISTRICT_DIRECTORY_ENDPOINT`
-#' @keywords internal
-CCD_DISTRICT_DIRECTORY_ENDPOINT <- "https://educationdata.urban.org/api/v1/school-districts/ccd/directory"
-
 #' `CCD_SCHOOL_DIRECTORY_ENDPOINT`
 #' @keywords internal
 CCD_SCHOOL_DIRECTORY_ENDPOINT <- "https://educationdata.urban.org/api/v1/schools/ccd/directory"
@@ -39,19 +35,19 @@ FRL_MIN_REPORTED_SHARE <- 0.8
 
 #' Find the latest CCD district directory year for a state
 #'
-#' `list(year, data)` for the first year back from `start_year` with rows.
-#' A failed request stops the search (the caller's safe_scrape() logs it).
+#' `list(year, data)` for the newest school year (named by its fall: 2024 = 2024-25) in `start_year` down to
+#' `start_year - years_back` for which NCES lists the district directory, membership and staff files. Read from
+#' NCES's own files since 0.203.0 ([nces_ccd_districts()]; Urban's robots.txt disallows its API), with Urban's column
+#' names, the Bureau of Indian Education's districts located in the state included. A failed request stops with its
+#' error (the caller's safe_scrape() logs it).
 #' @param fips Two-digit state FIPS code; defaults to the current state config's.
 #' @param start_year,years_back Years searched: `start_year` down to `start_year - years_back`.
-#' @return `list(year, data)` for the first year with rows, or `list(year = NA, data = data.frame())`.
+#' @param store Where the state's extract is kept between runs ([ccd_district_store()]), or `NULL`.
+#' @return `list(year, data)` for the newest year, or `list(year = NA, data = data.frame())`.
 #' @export
 find_latest_ccd_directory_year <- function(fips = state_fips(), start_year = as.integer(format(Sys.Date(), "%Y")),
-                                           years_back = 5) {
-  for (year in seq(start_year, start_year - years_back)) {
-    df <- fetch_json_paginated(paste0(CCD_DISTRICT_DIRECTORY_ENDPOINT, "/", year, "/?fips=", fips))
-    if (nrow(df) > 0) return(list(year = year, data = with_ccd_bie_rows(df, CCD_DISTRICT_DIRECTORY_ENDPOINT, year, fips)))
-  }
-  list(year = NA_integer_, data = data.frame())
+                                           years_back = 5, store = ccd_district_store()) {
+  nces_ccd_districts(fips, start_year = start_year, years_back = years_back, store = store)
 }
 
 #' NCES ids as zero-padded strings
@@ -125,7 +121,8 @@ fetch_ccd_school_directory <- function(fips, year) {
 }
 
 # CCD files the Bureau of Indian Education's schools under their own code, FIPS 59, not under the state they are in
-# (St. Stephens Indian School, WY: LEAID 5900141). A state's directory request therefore leaves them out; this adds,
+# (St. Stephens Indian School, WY: LEAID 5900141). A state's school-directory request therefore leaves them out (the
+# district directory adds them itself since 0.203.0, read_nces_ccd_districts()); this adds,
 # from the same endpoint and year, the FIPS-59 rows whose state_location is the state's (0.184.0, 2026-12-10), so a
 # BIE school in a state's registry gets its towns, enrollment, teacher FTE and lunch share like any district. Only
 # LEAIDs starting 59 are added, so a test double that answers every request with the state's rows adds nothing. If

@@ -99,7 +99,7 @@ test_that("refresh_ccd_teacher_fte writes what the old block wrote, and keeps th
   expected <- utils::read.csv(file.path(f$app, "salarymap2.csv"), fileEncoding = "UTF-8") %>%
     dplyr::select(-dplyr::any_of(c("Teachers_Total_FTE", "Enrollment", "CCD_Year", "CCD_Source"))) %>%
     dplyr::left_join(fte, by = "District") %>%
-    dplyr::mutate(CCD_Source = "NCES Common Core of Data via Urban Institute Education Data Portal (educationdata.urban.org)")
+    dplyr::mutate(CCD_Source = "NCES Common Core of Data (nces.ed.gov/ccd)")
   utils::write.csv(expected, file.path(f$dir, "expected.csv"), row.names = FALSE)
   refresh_ccd_teacher_fte(list(), config = f$config, fetch = function(ids) fte)
   expect_identical(readLines(file.path(f$app, "salarymap2.csv")), readLines(file.path(f$dir, "expected.csv")))

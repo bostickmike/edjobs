@@ -67,14 +67,12 @@ test_that("parse_ccd_teacher_fte returns an empty, correctly-shaped frame when g
 })
 
 test_that("fetch_ccd_teacher_fte takes the latest directory year for the state and adds CCD_Year", {
-  urls <- character(0)
-  local_mocked_bindings(fetch_json_paginated = function(url, ...) {
-    urls <<- c(urls, url)
-    if (grepl("/2024/", url)) read.csv(test_path("fixtures", "ccd_mt_directory_2024_crosswalk_towns.csv"), colClasses = c(leaid = "character")) else data.frame()
+  local_mocked_bindings(nces_ccd_districts = function(fips, ...) {
+    list(year = 2024L, data = read.csv(test_path("fixtures", "ccd_mt_directory_2024_crosswalk_towns.csv"),
+                                       colClasses = c(leaid = "character")))
   })
   r <- fetch_ccd_teacher_fte(list(Billings = c("3003870", "3003900")), fips = "30")
   expect_equal(r$CCD_Year, "2024")
-  expect_true(all(grepl("school-districts/ccd/directory/[0-9]{4}/\\?fips=30$", urls)))
 })
 
 # ---- SAIPE -------------------------------------------------------------------
@@ -170,7 +168,7 @@ test_that("surrounding_district_poverty also returns the population behind its r
   expect_true(is.na(none$population))
 })
 
-test_that("CCD directory lookups add the BIE schools located in the state (FIPS 59), and only those", {
+test_that("the CCD school directory adds the BIE schools located in the state (FIPS 59), and only those", {
   state <- data.frame(leaid = c("5602870", "5601420"), state_location = "WY", city_location = c("Lander", "Basin"),
                       enrollment = c(1566L, 300L), teachers_total_fte = c(131, NA), stringsAsFactors = FALSE)
   bie <- data.frame(leaid = c("5900141", "5900041", "5900094"), state_location = c("WY", "MT", "UT"),
@@ -181,12 +179,10 @@ test_that("CCD directory lookups add the BIE schools located in the state (FIPS 
     urls <<- c(urls, url)
     if (grepl("fips=59", url)) bie else state
   })
-  l <- find_latest_ccd_directory_year("56", start_year = 2024, years_back = 0)
-  expect_equal(l$data$leaid, c("5602870", "5601420", "5900141"))
-  expect_equal(l$data$teachers_total_fte, c(131, NA, 13))
-  expect_true(any(grepl("/2024/\\?fips=59$", urls)))
   s <- fetch_ccd_school_directory("56", 2024)
   expect_equal(s$leaid, c("5602870", "5601420", "5900141"))
+  expect_equal(s$teachers_total_fte, c(131, NA, 13))
+  expect_true(any(grepl("/2024/\\?fips=59$", urls)))
 })
 
 test_that("a double that answers every request with the state's rows adds nothing, and a failed BIE request keeps the state's", {

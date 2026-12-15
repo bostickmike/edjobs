@@ -141,10 +141,10 @@ refresh_ccd_teacher_fte <- function(district_ids, file = "salarymap2.csv", confi
   refresh_file_columns(
     file, paste0("CCD district teacher FTE (", config_label(config), ")"), fetch = function() fetch(district_ids),
     expected_cols = c("District", "Teachers_Total_FTE", "Enrollment", "CCD_Year"), by = "District",
-    retrieved_source = "Urban CCD", replace = c("Teachers_Total_FTE", "Enrollment", "CCD_Year", "CCD_Source"),
+    retrieved_source = "NCES CCD", replace = c("Teachers_Total_FTE", "Enrollment", "CCD_Year", "CCD_Source"),
     config = config,
     then = function(d) {
-      d$CCD_Source <- "NCES Common Core of Data via Urban Institute Education Data Portal (educationdata.urban.org)"
+      d$CCD_Source <- "NCES Common Core of Data (nces.ed.gov/ccd)"
       d
     })
 }

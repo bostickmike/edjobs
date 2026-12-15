@@ -13,7 +13,7 @@ test_that("data_tile fills shared fields from the defaults and lets the state ov
 
 test_that("data_provenance_row takes a shared row and needs all four cells otherwise", {
   r <- data_provenance_row("ccd_staffing", layer = "Staffing")
-  expect_identical(r$source, "NCES Common Core of Data (CCD) via Urban Institute")
+  expect_identical(r$source, "NCES Common Core of Data (CCD)")
   expect_identical(r$badge, "info")
   expect_error(data_provenance_row(layer = "X"), "needs source, cadence, description")
 })
