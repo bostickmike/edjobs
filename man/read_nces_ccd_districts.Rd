@@ -19,6 +19,6 @@ Urban's column names, so \code{\link[=find_latest_ccd_directory_year]{find_lates
 \code{state_location}, \code{agency_type} (LEA_TYPE), \code{number_of_schools} (OPERATIONAL_SCHOOLS), \code{city_location} (LCITY),
 \code{county_name}, \code{latitude}, \code{longitude} (EDGE), \code{enrollment} (membership "Derived - Education Unit Total minus
 Adult Education Count"), \code{teachers_total_fte} (staff "Teachers"). The state's rows plus the Bureau of Indian
-Education's (FIPS 59) located in it, as \code{with_ccd_bie_rows()} adds them to the school directory.
+Education's (FIPS 59) located in it, as \code{\link[=read_nces_ccd_schools]{read_nces_ccd_schools()}} does for schools.
 }
 \keyword{internal}

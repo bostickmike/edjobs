@@ -1,3 +1,21 @@
+# edjobs 0.204.0
+
+* The CCD school directory comes from NCES's own files too (step 2 of the rebuild on the agencies' files; Urban
+  Institute's robots.txt disallows `/api/`). `fetch_ccd_school_directory()` keeps its arguments and Urban's column names,
+  so the free/reduced-price lunch share, the district towns' school towns and Wyoming's school-level staffing are
+  unchanged (`ccd_nces_schools.R`): NCES CCD school directory, membership, staff and lunch program eligibility files,
+  with the Bureau of Indian Education's schools located in the state (St. Stephens Indian School, WY), as before.
+  Measured on 2024-25 against the committed tables built from Urban's 2024 (MT/WY/UT): lunch shares (MT 195, WY 43,
+  UT 118) and school towns (484, 63, 161) identical; school-level enrollment identical and teacher FTE with NCES's
+  decimals where Urban truncated to a whole number (23.55, not 23), as for districts in 0.203.0.
+* NCES's school membership CSV is 2.3 GB unzipped, which R's `unz()` can't read, so the school files are streamed
+  through the `unzip` and `awk` programs (on GitHub's runners and macOS).
+* Each year read is kept in the state's extract `ccd_schools.csv` in the app folder (`weekly-run.yml` commits it); a
+  run downloads a year's files (about 225 MB) only when NCES lists different ones. The extract keeps the newest 6 years
+  read.
+* `district_towns.csv`'s retrieved-date key is "NCES CCD" (both its sources are NCES's now).
+* Removed: `CCD_SCHOOL_DIRECTORY_ENDPOINT` and the Urban request for BIE rows (`with_ccd_bie_rows()`).
+
 # edjobs 0.203.0
 
 * The CCD district directory comes from NCES's own files (Mike 2026-12-14: Urban Institute's robots.txt disallows

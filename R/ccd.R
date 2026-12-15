@@ -4,8 +4,8 @@
 # districts a point lies in
 # ---------------------------------------------------------------------------
 #
-# The district directory from NCES's own files since 0.203.0 (ccd_nces.R); the school directory still from the Urban
-# Institute Education Data Portal (https://educationdata.urban.org/documentation/). Moved from the states'
+# The district directory from NCES's own files since 0.203.0 (ccd_nces.R), the school directory since 0.204.0
+# (ccd_nces_schools.R); both were read from the Urban Institute Education Data Portal before. Moved from the states'
 # ccd_staff_scraper.R (package phase 5, 2026-11-15). The states differed only
 # in how a dashboard district found its CCD records: Montana by hand-written
 # pairs of CCD district names (an elementary district plus a high school
@@ -21,10 +21,6 @@
 # independent charter agencies (agency_type 7) with at least one school count
 # (number_of_schools >= 1): supervisory unions, co-ops, state agencies and
 # districts with no schools have no staff of their own.
-
-#' `CCD_SCHOOL_DIRECTORY_ENDPOINT`
-#' @keywords internal
-CCD_SCHOOL_DIRECTORY_ENDPOINT <- "https://educationdata.urban.org/api/v1/schools/ccd/directory"
 
 #' `FRL_MIN_REPORTED_SHARE`
 #'
@@ -111,43 +107,19 @@ fetch_ccd_teacher_fte <- function(district_ids, fips = state_fips()) {
 }
 
 #' Fetch the CCD school directory for a state and year
+#'
+#' From NCES's own files since 0.204.0 ([nces_ccd_schools()]; Urban's robots.txt disallows its API), in Urban's column
+#' names: `ncessch`, `leaid`, `school_name`, `state_location`, `city_location`, `enrollment`, `teachers_fte`,
+#' `free_or_reduced_price_lunch`. The state's schools plus the Bureau of Indian Education's located in it (CCD files
+#' them under FIPS 59, not the state: St. Stephens Indian School, WY), so a BIE school in a state's registry gets its
+#' towns, enrollment, teacher FTE and lunch share like any district.
 #' @param fips State FIPS code.
-#' @param year Directory year.
-#' @return Data frame of the CCD school directory records for that state and year.
+#' @param year Directory year (fall: 2024 = 2024-25).
+#' @param store The state's extract ([ccd_school_store()]), or `NULL` to keep none.
+#' @return Data frame of the school records for that state and year; no rows when NCES doesn't list the year's files.
 #' @export
-fetch_ccd_school_directory <- function(fips, year) {
-  df <- fetch_json_paginated(paste0(CCD_SCHOOL_DIRECTORY_ENDPOINT, "/", year, "/?fips=", fips))
-  with_ccd_bie_rows(df, CCD_SCHOOL_DIRECTORY_ENDPOINT, year, fips)
-}
-
-# CCD files the Bureau of Indian Education's schools under their own code, FIPS 59, not under the state they are in
-# (St. Stephens Indian School, WY: LEAID 5900141). A state's school-directory request therefore leaves them out (the
-# district directory adds them itself since 0.203.0, read_nces_ccd_districts()); this adds,
-# from the same endpoint and year, the FIPS-59 rows whose state_location is the state's (0.184.0, 2026-12-10), so a
-# BIE school in a state's registry gets its towns, enrollment, teacher FTE and lunch share like any district. Only
-# LEAIDs starting 59 are added, so a test double that answers every request with the state's rows adds nothing. If
-# the BIE request fails, the state's rows come back alone, with a message.
-with_ccd_bie_rows <- function(df, endpoint, year, fips) {
-  if (!is.data.frame(df) || !nrow(df) || identical(as.character(fips), "59") || !"state_location" %in% names(df))
-    return(df)
-  st <- names(sort(table(df$state_location), decreasing = TRUE))[1]
-  bie <- tryCatch(fetch_json_paginated(paste0(endpoint, "/", year, "/?fips=59")), error = function(e) {
-    message("CCD: the Bureau of Indian Education rows (FIPS 59) weren't read: ", conditionMessage(e))
-    data.frame()
-  })
-  if (!is.data.frame(bie) || !nrow(bie) || !all(c("state_location", "leaid") %in% names(bie))) return(df)
-  bie <- bie[bie$state_location %in% st & startsWith(pad_nces_id(bie$leaid), "59"), , drop = FALSE]
-  if (!nrow(bie)) return(df)
-  # The two requests can type a column differently (all NA in one: logical); match the state's where they differ.
-  to <- function(x, cls) switch(cls, character = as.character(x), numeric = suppressWarnings(as.numeric(x)),
-                                 integer = suppressWarnings(as.integer(x)), logical = as.logical(x), x)
-  for (col in intersect(names(df), names(bie))) {
-    a <- df[[col]]; b <- bie[[col]]
-    if (identical(class(a), class(b))) next
-    if (all(is.na(a))) df[[col]] <- to(a, class(b)[1]) else
-      bie[[col]] <- if (is.numeric(a) && is.numeric(b)) as.numeric(b) else to(b, class(a)[1])
-  }
-  dplyr::bind_rows(df, bie)
+fetch_ccd_school_directory <- function(fips, year, store = ccd_school_store()) {
+  nces_ccd_schools(fips, year, store = store)
 }
 
 #' Parse the free/reduced-price lunch share

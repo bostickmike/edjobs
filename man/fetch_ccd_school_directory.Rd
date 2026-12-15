@@ -4,16 +4,22 @@
 \alias{fetch_ccd_school_directory}
 \title{Fetch the CCD school directory for a state and year}
 \usage{
-fetch_ccd_school_directory(fips, year)
+fetch_ccd_school_directory(fips, year, store = ccd_school_store())
 }
 \arguments{
 \item{fips}{State FIPS code.}
 
-\item{year}{Directory year.}
+\item{year}{Directory year (fall: 2024 = 2024-25).}
+
+\item{store}{The state's extract (\code{\link[=ccd_school_store]{ccd_school_store()}}), or \code{NULL} to keep none.}
 }
 \value{
-Data frame of the CCD school directory records for that state and year.
+Data frame of the school records for that state and year; no rows when NCES doesn't list the year's files.
 }
 \description{
-Fetch the CCD school directory for a state and year
+From NCES's own files since 0.204.0 (\code{\link[=nces_ccd_schools]{nces_ccd_schools()}}; Urban's robots.txt disallows its API), in Urban's column
+names: \code{ncessch}, \code{leaid}, \code{school_name}, \code{state_location}, \code{city_location}, \code{enrollment}, \code{teachers_fte},
+\code{free_or_reduced_price_lunch}. The state's schools plus the Bureau of Indian Education's located in it (CCD files
+them under FIPS 59, not the state: St. Stephens Indian School, WY), so a BIE school in a state's registry gets its
+towns, enrollment, teacher FTE and lunch share like any district.
 }
