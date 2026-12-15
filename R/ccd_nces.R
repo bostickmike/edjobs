@@ -99,11 +99,12 @@ parse_nces_edge_lea_url <- function(html, year) {
 
 #' Download an NCES zip to a temporary file
 #' @param url The zip's URL.
+#' @param timeout Seconds allowed for the download.
 #' @return The file's path.
 #' @keywords internal
-nces_download_zip <- function(url) {
+nces_download_zip <- function(url, timeout = 900) {
   path <- tempfile(fileext = ".zip")
-  perform_with_retry(edjobs_request(url), path = path, timeout = 900)
+  perform_with_retry(edjobs_request(url), path = path, timeout = timeout)
   path
 }
 
@@ -132,7 +133,7 @@ read_zip_csv_lines <- function(zip, keep, chunk = 200000L) {
 #' `state_location`, `agency_type` (LEA_TYPE), `number_of_schools` (OPERATIONAL_SCHOOLS), `city_location` (LCITY),
 #' `county_name`, `latitude`, `longitude` (EDGE), `enrollment` (membership "Derived - Education Unit Total minus
 #' Adult Education Count"), `teachers_total_fte` (staff "Teachers"). The state's rows plus the Bureau of Indian
-#' Education's (FIPS 59) located in it, as `with_ccd_bie_rows()` adds them to the school directory.
+#' Education's (FIPS 59) located in it, as [read_nces_ccd_schools()] does for schools.
 #' @param paths Named zip paths: `directory`, `membership`, `staff`, and `edge` (or `NA`: no county or coordinates).
 #' @param fips Two-digit state FIPS code.
 #' @return Data frame, one row per district.

@@ -4,10 +4,12 @@
 \alias{nces_download_zip}
 \title{Download an NCES zip to a temporary file}
 \usage{
-nces_download_zip(url)
+nces_download_zip(url, timeout = 900)
 }
 \arguments{
 \item{url}{The zip's URL.}
+
+\item{timeout}{Seconds allowed for the download.}
 }
 \value{
 The file's path.

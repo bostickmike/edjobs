@@ -50,7 +50,7 @@ fetch_ccd_district_towns <- function(fips = state_fips()) {
 refresh_district_towns <- function(config = current_state_config(), fetch = function() fetch_ccd_district_towns(config$fips)) {
   if (is.null(config)) stop("refresh_district_towns(): no state config (set_state_config())")
   path <- file.path(config$app_dir, "district_towns.csv")
-  refresh_or_keep(path, function(p) write_reference_file(fetch(), p, retrieved_source = "Urban CCD"))
+  refresh_or_keep(path, function(p) write_reference_file(fetch(), p, retrieved_source = "NCES CCD"))
   if (file.exists(path)) read_district_towns(path) else NULL
 }
 
