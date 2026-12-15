@@ -7,18 +7,24 @@
 find_latest_ccd_directory_year(
   fips = state_fips(),
   start_year = as.integer(format(Sys.Date(), "\%Y")),
-  years_back = 5
+  years_back = 5,
+  store = ccd_district_store()
 )
 }
 \arguments{
 \item{fips}{Two-digit state FIPS code; defaults to the current state config's.}
 
 \item{start_year, years_back}{Years searched: \code{start_year} down to \code{start_year - years_back}.}
+
+\item{store}{Where the state's extract is kept between runs (\code{\link[=ccd_district_store]{ccd_district_store()}}), or \code{NULL}.}
 }
 \value{
-\code{list(year, data)} for the first year with rows, or \code{list(year = NA, data = data.frame())}.
+\code{list(year, data)} for the newest year, or \code{list(year = NA, data = data.frame())}.
 }
 \description{
-\code{list(year, data)} for the first year back from \code{start_year} with rows.
-A failed request stops the search (the caller's safe_scrape() logs it).
+\code{list(year, data)} for the newest school year (named by its fall: 2024 = 2024-25) in \code{start_year} down to
+\code{start_year - years_back} for which NCES lists the district directory, membership and staff files. Read from
+NCES's own files since 0.203.0 (\code{\link[=nces_ccd_districts]{nces_ccd_districts()}}; Urban's robots.txt disallows its API), with Urban's column
+names, the Bureau of Indian Education's districts located in the state included. A failed request stops with its
+error (the caller's safe_scrape() logs it).
 }

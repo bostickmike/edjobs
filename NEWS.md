@@ -1,3 +1,22 @@
+# edjobs 0.203.0
+
+* The CCD district directory comes from NCES's own files (Mike 2026-12-14: Urban Institute's robots.txt disallows
+  `/api/`, which every Urban call used; rebuild on the agencies' files for the best data). `find_latest_ccd_directory_year()`
+  keeps its result (Urban's column names, BIE districts located in the state included), so the MT crosswalk, the
+  district towns, the profile files' teacher FTE / enrollment and WY's school-level step are unchanged
+  (`ccd_nces.R`): NCES CCD directory, membership and staff files (`nces.ed.gov/ccd/files.asp`), county and coordinates
+  from the newest NCES EDGE district geocode file at or before the CCD year. Measured on 2024-25 against the committed
+  tables built from Urban's 2024 (MT/WY/UT): names, towns, counties, coordinates, enrollment and the MT crosswalk
+  identical; teacher FTE keeps NCES's decimals where Urban truncated to a whole number (35.8, not 35; Mike 12-14).
+* The newest year NCES lists all three files for is used: 2025-26 today, a year newer than Urban's (complete for
+  MT/WY/UT; its EDGE file isn't out, so 2024-25 coordinates, and a district new in 2025-26 has none until it is).
+* Each run asks NCES's file list (small requests) and downloads the national files (about 80 MB) only when they differ
+  from the ones behind the state's extract `ccd_districts.csv` in the app folder, which `weekly-run.yml` commits.
+* The pre-flight canary checks NCES's CCD file list instead of Urban's CCD directory (`validate_nces_ccd()` replaces
+  `validate_urban_ccd()`). Teacher FTE's source is "NCES Common Core of Data (nces.ed.gov/ccd)", retrieved-date key
+  "NCES CCD" (the footer reads both keys). The CCD school directory (lunch share, school-level staffing, school towns)
+  is still Urban's: next.
+
 # edjobs 0.202.1
 
 * `weekly-run.yml` commits `boards_not_read.csv` (0.201.0's file for the Data tab card "Job boards not read, or read in

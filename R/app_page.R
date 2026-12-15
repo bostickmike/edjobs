@@ -182,7 +182,7 @@ sources_footer <- function(job_sources, source_dates, ...) {
              if (geocoder) paste0("; Census Geocoder", r("Census Geocoder")), "."),
       paste0("U.S. Bureau of Labor Statistics, Occupational Employment and Wage Statistics", r("BLS OEWS"),
              " and Quarterly Census of Employment and Wages", r("BLS QCEW"), "."),
-      htmltools::HTML(paste0("NCES Common Core of Data", r("Urban CCD"), ", IPEDS", r("Urban IPEDS"),
+      htmltools::HTML(paste0("NCES Common Core of Data", r(c("NCES CCD", "Urban CCD")), ", IPEDS", r("Urban IPEDS"),
                              " and Federal Student Aid Title IV data", r("Urban FSA"), ", via Education Data Portal, Urban Institute, ",
                              "under <a href=\"https://opendatacommons.org/licenses/by/1-0/\" target=\"_blank\" rel=\"noopener\">ODC Attribution License</a>."))
     ),

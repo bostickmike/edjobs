@@ -62,7 +62,7 @@ data_provenance_defaults <- function() list(
                 description = "County median household income, median gross rent, share of employed residents 16 and over working in mining, quarrying, and oil and gas extraction (ACS S2403), and 5-year population trajectory."),
   student_need = list(layer = "Student Need Context", source = "Census SAIPE & US Dept of Education FSA", cadence = "Annual",
                       description = "Small Area Income and Poverty Estimates (SAIPE) district-level estimates of school-age children in poverty for K-12, and Federal Student Aid (FSA) undergraduate Pell Grant recipient shares for colleges."),
-  ccd_staffing = list(source = "NCES Common Core of Data (CCD) via Urban Institute", cadence = "Annual",
+  ccd_staffing = list(source = "NCES Common Core of Data (CCD)", cadence = "Annual",
                       description = "Federal National Center for Education Statistics district-level teacher FTE and student enrollment counts. Powers vacancy-rate calculations and student-to-teacher ratios."),
   ipeds_pay = list(layer = "Higher Ed Faculty Compensation", source = "NCES IPEDS Instructional Staff Salary Survey", cadence = "Annual")
 )

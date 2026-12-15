@@ -180,7 +180,8 @@ test_that("weekly checks and canaries run cleanly with no statewide feed (feed =
   httr2::local_mocked_responses(function(req) {
     httr2::response(status_code = 200, url = req$url,
                     headers = list("Content-Type" = "application/json"),
-                    body = charToRaw('{"results":[{"unitid":"990001","leaid":"9900001","year":2024}]}'))
+                    body = charToRaw('{"results":[{"unitid":"990001","leaid":"9900001","year":2024}],
+                                     "schoolYears":[{"schoolYearShort":"2025","id":40}]}'))
   })
   canaries <- run_canaries(cfg)
   expect_length(canaries, 2)

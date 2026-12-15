@@ -10,9 +10,10 @@ test_that("validate_urban_ipeds validates presence of results, unitid, and year"
   expect_false(validate_urban_ipeds(json_resp('{"results": [{"some_other_field": 123}]}'))$ok)
 })
 
-test_that("validate_urban_ccd validates presence of results, leaid, and year", {
-  expect_true(validate_urban_ccd(json_resp('{"results": [{"leaid": 3000001, "year": 2023}]}'))$ok)
-  expect_false(validate_urban_ccd(json_resp('{"results": [{"unitid": 180160, "year": 2023}]}'))$ok)
+test_that("validate_nces_ccd wants school years in NCES's CCD file list (the real lookup passes)", {
+  expect_true(validate_nces_ccd(json_resp(paste(readLines(test_path("fixtures", "nces_ccd_lookup.json"), warn = FALSE),
+                                                collapse = "\n")))$ok)
+  expect_false(validate_nces_ccd(json_resp('{"results": [{"leaid": 3000001, "year": 2023}]}'))$ok)
 })
 
 test_that("the feed page must show one of its signature words", {
@@ -38,14 +39,15 @@ test_that("run_canaries checks the state's FIPS and its feed, named from the con
   httr2::local_mocked_responses(function(req) {
     seen <<- c(seen, req$url)
     if (grepl("ipeds", req$url)) json_resp('{"results": [{"unitid": 1, "year": 2024}]}')
-    else if (grepl("ccd", req$url)) json_resp('{"results": [{"leaid": 1, "year": 2023}]}')
+    else if (grepl("ccd", req$url)) json_resp('{"schoolYears": [{"schoolYearShort": "2025", "id": 40}]}')
     else html_resp("<html>Teststate Feed board</html>")
   })
   feed <- list(short_name = "TF", label = "TF statewide", url = "https://feed.example.org/jobs", discrepancy_file = "x.csv")
   res <- run_canaries(state_config("Teststate", "99", "app", feed = feed))
-  expect_equal(vapply(res, `[[`, "", "name"), c("Urban Institute IPEDS Salary", "Urban Institute CCD Directory", "TF Statewide Feed"))
+  expect_equal(vapply(res, `[[`, "", "name"), c("Urban Institute IPEDS Salary", "NCES CCD File List", "TF Statewide Feed"))
   expect_true(all(vapply(res, `[[`, TRUE, "ok")))     # default signature: short name or state name
-  expect_true(all(grepl("fips=99", seen[1:2])))
+  expect_true(grepl("fips=99", seen[1]))
+  expect_equal(seen[2], "https://nces.ed.gov/ccd/datatables/api/Lookup/")
   expect_equal(seen[3], "https://feed.example.org/jobs")
   out <- capture.output(canary_step(strict = FALSE, config = state_config("Teststate", "99", "app", feed = feed)))
   expect_equal(out[length(out)], "All pre-flight API canary checks passed.")

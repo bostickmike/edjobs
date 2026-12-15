@@ -57,14 +57,11 @@ validate_urban_ipeds <- function(resp) {
 #' @rdname check_endpoint
 #' @return `list(ok = TRUE)`, or `list(ok = FALSE, error = <why>)`.
 #' @export
-validate_urban_ccd <- function(resp) {
+validate_nces_ccd <- function(resp) {
   body <- httr2::resp_body_json(resp, simplifyVector = TRUE)
-  if (!"results" %in% names(body) || length(body$results) == 0) {
-    return(list(ok = FALSE, error = "missing 'results' in payload"))
-  }
-  df <- as.data.frame(body$results)
-  if (!all(c("leaid", "year") %in% names(df))) {
-    return(list(ok = FALSE, error = "expected keys 'leaid' and 'year' missing"))
+  y <- body$schoolYears$schoolYearShort
+  if (is.null(y) || !any(grepl("^[0-9]{4}$", y))) {
+    return(list(ok = FALSE, error = "no school years in NCES's CCD file list"))
   }
   list(ok = TRUE)
 }
@@ -105,8 +102,8 @@ run_canaries <- function(config = current_state_config()) {
   checks <- list()
   ipeds_url <- sprintf("https://educationdata.urban.org/api/v1/college-university/ipeds/salaries-instructional-staff/2024/?fips=%s&limit=1", fips)
   checks[[1]] <- check_endpoint("Urban Institute IPEDS Salary", ipeds_url, validate_urban_ipeds)
-  ccd_url <- sprintf("https://educationdata.urban.org/api/v1/school-districts/ccd/directory/2023/?fips=%s&limit=1", fips)
-  checks[[2]] <- check_endpoint("Urban Institute CCD Directory", ccd_url, validate_urban_ccd)
+  # The CCD district directory comes from NCES's files since 0.203.0 (ccd_nces.R): its file list answers.
+  checks[[2]] <- check_endpoint("NCES CCD File List", paste0(NCES_CCD_FILES_API, "/Lookup/"), validate_nces_ccd)
   feed <- config$feed
   if (!is.null(feed)) {
     signature <- if (is.null(feed$signature)) c(feed$short_name, config$state) else feed$signature
