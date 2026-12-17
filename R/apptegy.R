@@ -169,7 +169,8 @@ apptegy_title_rows <- function(text, start = NA, stop = NA, skip_section = NA) {
   L <- trimws(gsub("[\u00a0\t ]+", " ", L)); L <- L[nzchar(L)]
   # Section headers run together on one line ("...at this time.Aide Positions:Paraprofessional (Full Time)Classified
   # Positions:..."): each "<Word> Positions:" header and what follows it on a line of its own.
-  L <- unlist(strsplit(gsub("(?<=[a-z.)])([A-Z][a-z]+ Positions:)\\s*", "\n\\1\n", L, perl = TRUE), "\n"))
+  # rvest 1.1.0's html_text2() keeps the space between them ("(Full Time) Classified Positions: ..."), 1.0.5 dropped it.
+  L <- unlist(strsplit(gsub("(?:(?<=[a-z.)])|(?<=[.)]) )([A-Z][a-z]+ Positions:)\\s*", "\n\\1\n", L, perl = TRUE), "\n"))
   L <- trimws(L); L <- L[nzchar(L)]
   if (!length(L)) return(none)
   ok <- function(x) length(x) == 1 && !is.na(x) && nzchar(x)
