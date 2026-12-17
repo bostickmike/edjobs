@@ -1,3 +1,11 @@
+# edjobs 0.204.1
+
+* rvest 1.1.0 (released December 2026): `html_text2()` now keeps the space between inline elements, so Google Sites and
+  Apptegy section headers that run together ("(Full Time) Classified Positions: ...") were no longer split and a title
+  after one was lost (Swan River, MT). The shared title reader (`apptegy_title_lines()`) splits them either way. MT, WY and
+  UT fixture suites give the same postings on rvest 1.0.5 and 1.1.0 with it and MT's Brockton rule change.
+* Docs: `MAINTAINING.md` added; README, DESCRIPTION and vignettes brought up to date.
+
 # edjobs 0.204.0
 
 * The CCD school directory comes from NCES's own files too (step 2 of the rebuild on the agencies' files; Urban

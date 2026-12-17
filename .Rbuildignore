@@ -1,5 +1,6 @@
 ^\.github$
 ^README\.md$
+^MAINTAINING\.md$
 ^inst/connect-spike/manifest\.json$
 ^tools$
 ^_pkgdown\.yml$
