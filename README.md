@@ -10,13 +10,9 @@ workflow), and the dashboards' shared app code and tabs.
 | Wyoming | [live](https://bostickmike-wyoming-education-jobs-dashboard.share.connect.posit.cloud) | [Wyoming-Education-Jobs-Dashboard](https://github.com/bostickmike/Wyoming-Education-Jobs-Dashboard) |
 | Utah | [live](https://bostickmike-utah-education-jobs-dashboard.share.connect.posit.cloud) | [Utah-Education-Jobs-Dashboard](https://github.com/bostickmike/Utah-Education-Jobs-Dashboard) (public since 2026-12-10) |
 
-**Where this is going.** The next states are more of the Mountain West, and the long-run goal is national coverage:
-the job postings of every public school district, charter school and college, read from the employer's own board, in one
-schema that stacks across states. The package is built for that: what differs by state is meant to be data (registries,
-rules files and a `state_config()`), not code. Utah, the third state, was the first built that way: its repository holds
-registries, rules files, a `state_config()`, its pipeline Rmd and app.R, and no R files of its own besides `state_config.R`
-and `schema_check.R`. It went
-from its first commit (2026-11-29) to its first update (2026-12-01) and a public dashboard (2026-12-10).
+What differs by state is meant to be data (registries, rules files and a `state_config()`), not code. Utah, the third
+state, was the first built that way: its repository holds registries, rules files, a `state_config()`, its pipeline Rmd
+and app.R, and no R files of its own besides `state_config.R` and `schema_check.R`.
 
 Each state repository pins a tagged version (`EDJOBS_VERSION` at its root) and installs it in its workflows, so a
 shared function is defined, tested and reviewed once. This is infrastructure for those dashboards, not a
@@ -43,7 +39,7 @@ If you found this page from your server logs, this is what that traffic is.
   limit (HTTP 403 or 429) from a site or a job-board vendor stops every request to that site or vendor for the rest of
   that update, for all of the vendor's customers. edjobs never works around
   a site's protection: no disguised browser, proxies or CAPTCHA solving. Every request is counted by site and vendor
-  in each update, and per-site and per-vendor pacing limits are being added.
+  in each update, and requests to one vendor are paced at least half a second apart.
 - **Contact, or to have your site left out:** open an issue at
   [github.com/bostickmike/edjobs/issues](https://github.com/bostickmike/edjobs/issues). A board whose owner asks not
   to be read is removed.
@@ -55,6 +51,7 @@ If you found this page from your server logs, this is what that traffic is.
 | Understand how the package and the state repos fit together | `vignette("edjobs")` ([source](vignettes/edjobs.Rmd)) |
 | Understand posting spells and listing durations | `vignette("posting-spells")` ([source](vignettes/posting-spells.Rmd)) |
 | Look up a function | `?function_name`, or `help(package = "edjobs")`. Exported: what a state calls (see `NAMESPACE`); helpers no state calls are internal (`edjobs:::name`, documented with `@keywords internal`) |
+| Keep the dashboards running (weekly updates, failures, tokens, hosting) | [MAINTAINING.md](MAINTAINING.md) |
 | See what changed in each version | [NEWS.md](NEWS.md) |
 | See how code moved here, phase by phase | `vignette("edjobs")`, "How code moves here" |
 
@@ -99,7 +96,7 @@ If you found this page from your server logs, this is what that traffic is.
 | `app_helpers.R` | The dashboards' shared app helpers: pay, date and margin-of-error text, sparklines, trend and mover summaries, job search matching |
 | `apptegy.R`, `cyberschool.R`, `edlio.R`, `finalsite.R`, `googledoc.R`, `googlesites.R`, `joomla.R`, `wordpress.R` | CMS-family routines: one reader per site family (district employment pages), with per-district list rules in the registry (`List_Start` / `List_Stop` / `List_Skip`) |
 | `smartsites.R` | SmartSites (ParentSquare) district pages: the site family's three posting widgets (document list, image gallery, posts), read the same way on every site, so no per-district rules |
-| `presence_check.R` | The daily presence check: each board with stable posting IDs and each statewide feed read once a day, recorded on each state's `presence` branch (not yet used by the posting spells; the plan is day-precision endings) |
+| `presence_check.R` | The presence check (daily until December 2026, now run by hand): each board with stable posting IDs and each statewide feed, recorded on each state's `presence` branch; the posting spells use it to date endings to the day |
 | `he_campus.R` | Which town a college posting is in (branch campuses, outreach sites), from its location text, title, a department table or its own page |
 | `ccd.R`, `saipe.R`, `census_acs.R`, `ipeds_he.R` | Federal context: NCES CCD staffing and enrollment, Census SAIPE child poverty, Census ACS county context, IPEDS faculty salaries, enrollment and Pell share |
 | `k12_salary_archive.R` | Yearly snapshots of a state's current-year K-12 salary source, so a multi-year trend exists |
@@ -123,7 +120,7 @@ Outside `R/`: `.github/workflows/weekly-run.yml` is the data refresh each state'
 pinned tag once a week (the state keeps its cron, secrets and state check). After committing the new files it
 publishes the app's data files to the state's `data` branch (`published_app_dir()` reads them when the app starts)
 and moves the state's `deploy` branch, the one Posit Connect Cloud deploys from, up to `main`. `presence.yml` is the
-daily presence check, which each state calls the same way; `live-check.yml` checks a state's live dashboard;
+presence check, run by hand since December 2026, which each state calls the same way; `live-check.yml` checks a state's live dashboard;
 `upkeep.yml` keeps a state's schedule from being switched off by GitHub's 60-day inactivity rule and warns before a
 token expires; `claude-autofix.yml` is the auto-fix fallback. `inst/toystate/` is a made-up four-district state run
 end to end in the package's tests (what a new state writes); `inst/extdata/` holds the OEWS area definitions.

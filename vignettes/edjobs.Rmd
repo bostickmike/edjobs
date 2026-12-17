@@ -13,15 +13,15 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 
 edjobs holds the code that the Montana, Wyoming and Utah Education Jobs Dashboards share. This vignette explains
 what lives in the package and what stays in a state repository, how a state uses the package, how code moves here,
-and how a new state is added. More Mountain West states are next; the long-run goal is national coverage, one state
-repository per state on this one package, with outputs that stack into one dataset.
+and how a new state is added. There is one state repository per state, all on this one package, with outputs that stack
+into one dataset.
 
 ## Two kinds of repository
 
 A **state repository** (for example `bostickmike/Montana-Education-Jobs-Dashboard`) is a weekly pipeline plus a
 Shiny app:
 
-- `<State>_ED_Jobs.Rmd` scrapes every source, classifies postings, and appends each update's rows (twice a week) to
+- `<State>_ED_Jobs.Rmd` scrapes every source, classifies postings, and appends each update's rows (once a week) to
   the accumulated CSVs the app reads.
 - `<app dir>/app.R` is the dashboard. It never scrapes: when it starts it reads the data files the weekly run
   published to the state's `data` branch (`published_app_dir()`), and falls back to the copy deployed with it. Since edjobs 0.71.0 its

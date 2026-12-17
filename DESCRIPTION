@@ -5,11 +5,10 @@ Authors@R: c(
     person("Mike", "Bostick", email = "bostickmike@gmail.com", role = c("aut", "cre")),
     person("Mark", "Perkins", role = c("ctb", "cph"),
            comment = "original Wyoming Education Jobs Dashboard, which this package grew out of"))
-Description: Code shared by state education jobs dashboards (today Montana,
-    Wyoming and Utah; more Mountain West states next, then national
-    coverage): platform and site-family scrapers, posting classification and
+Description: Code shared by state education jobs dashboards (Montana,
+    Wyoming and Utah): platform and site-family scrapers, posting classification and
     posted pay, posting spells and listing durations, federal context sources,
-    the daily presence check, the checks each weekly run makes on its own output,
+    the presence check, the checks each weekly run makes on its own output,
     and shared app helpers. What differs by state comes in as data through
     state_config(). Each state repository pins a tagged version.
 License: MIT + file LICENSE
